@@ -339,7 +339,11 @@ body.land #ftcard{top:auto;bottom:12px;left:10px;width:38%}
 .rkb2{display:inline-block;flex:none;background:url(art/rank_badges.webp) no-repeat;vertical-align:middle;filter:drop-shadow(0 2px 3px #0008)}
 .rkb2.fem{background-image:url(art/fac_emblems.webp)}
 /* mailbox */
-#mailchip{position:relative}
+#mailchip{position:relative;padding:2px 8px}#mailchip img{width:26px;height:26px;display:block;filter:drop-shadow(0 1px 2px #000a)}
+.nwic{display:inline-block;vertical-align:-5px;margin-right:4px;object-fit:contain;filter:drop-shadow(0 1px 2px #0009);flex:none}
+.tt-tab .nwic{display:block;margin:0 auto 2px}
+.tt-tab .nwav{display:block;margin:-1px auto 2px;border-width:1.5px}
+.nwempty{display:flex;align-items:center;gap:10px}
 .mbadge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e0283a;color:#fff;font-size:11px;font-weight:900;line-height:18px;text-align:center;box-shadow:0 0 0 2px #1b0c0a}
 .mbadge.in{position:static;display:inline-block;vertical-align:1px;box-shadow:none;margin-left:3px}
 .mnew{background:#e0283a;color:#fff;font-size:10px;font-weight:900;border-radius:6px;padding:1px 6px}
@@ -354,10 +358,32 @@ body.land #ftcard{top:auto;bottom:12px;left:10px;width:38%}
 .mdel{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#3a1712;border:1px solid #8a5a26;font-size:10px;line-height:16px;text-align:center;cursor:pointer;opacity:.7}
 textarea.mta{flex:1;min-height:56px;max-height:120px;resize:none;font-size:16px;font-family:inherit;padding:8px 10px;border-radius:10px;border:2px solid #c9953e;background:#120807;color:#ffe9b8;user-select:text;-webkit-user-select:text}
 .fcode{font-size:26px;font-weight:900;letter-spacing:3px;color:#ffd98a;margin:2px 0;user-select:text;-webkit-user-select:text}
+/* mailbox look: parchment letters, wax-seal gold, Georgia headings */
+.parch{position:relative;background:linear-gradient(160deg,#efdfba,#dcc392 60%,#cfb27c);color:#3a2414;border:2px solid #8a5a26;border-radius:6px 14px 8px 12px;padding:12px 14px;box-shadow:inset 0 0 22px #8a5a2655,0 3px 8px #0009}
+.parch .ptitle{font-family:Georgia,serif;font-size:17px;color:#4a1e0c}
+.parch .pdate{font-family:Georgia,serif;font-style:italic;font-size:12px;color:#7a5530;margin:2px 0 8px;border-bottom:1px solid #8a5a2655;padding-bottom:6px}
+.parch .mbody{color:#3a2414;font-size:14.5px;line-height:1.45}
+.mnew{display:inline-flex;align-items:center;white-space:nowrap}
+.nwh{font-family:Georgia,serif;font-weight:700;font-size:17px;color:#ffd98a;margin:14px 2px 6px;letter-spacing:.3px;text-shadow:0 1px 0 #000}
+.fname{font-family:Georgia,serif;font-size:16px;color:#ffe9b8}
+.nwrow{display:flex;align-items:center;gap:10px}
+.nwav{position:relative;display:inline-block;flex:none;border-radius:50%;overflow:hidden;border:2px solid #c9953e;background:radial-gradient(circle at 50% 35%,#5a3a5a,#1a1020);box-shadow:0 0 0 2px #000a,0 2px 6px #000a}
+.nwav i{position:absolute;display:block;background-repeat:no-repeat}
+.nwav b{position:absolute;inset:0;display:grid;place-items:center;font-family:Georgia,serif;font-size:20px;color:#ffd98a}
+.fcode{font-family:Georgia,serif}
+.mthread{background:linear-gradient(#1a0d0a,#120806);border:2px solid #5a3a22;border-radius:12px;padding:10px 8px;box-shadow:inset 0 2px 10px #000c}
+.mbub{font-family:Georgia,serif;font-size:15px;background:linear-gradient(160deg,#efdfba,#d9c08e);color:#3a2414;border:1.5px solid #8a5a26;box-shadow:0 2px 4px #0008}
+.mbub .mt{color:#7a5530;font-style:italic;opacity:1}
+.mbub.me{background:linear-gradient(#5a2a18,#3d1711);color:#ffe9b8;border-color:#c9953e}
+.mbub.me .mt{color:#d8b47a}
+textarea.mta{background:linear-gradient(160deg,#efdfba,#dcc392);color:#3a2414;border:2px solid #8a5a26;font-family:Georgia,serif;font-weight:400}
+textarea.mta::placeholder{color:#8a6a40;font-style:italic}
+.nwsend{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 12px}
+.nwsend img{width:30px;height:30px;filter:drop-shadow(0 1px 1px #0008)}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
-    <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip btn" id="mailchip" title="Mailbox">✉</div><div class="chip btn" id="fsbtn" title="Full screen">⛶</div><div class="chip" id="goldchip"></div></div></div>
+    <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip btn" id="mailchip" title="Mailbox"><img src="art/ic_mailbox.webp" alt="Mail"></div><div class="chip btn" id="fsbtn" title="Full screen">⛶</div><div class="chip" id="goldchip"></div></div></div>
     <div id="qhud" style="display:none"></div>
     <div id="fade" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s;z-index:55"></div>
   </div>
@@ -3769,7 +3795,7 @@ function openMenu(){
   const sc=screen('Menu');
   const items=[
     [5,'Tamer', openTamer], [4,'Shop', openRuneShop], [0,'Team', openTeam], [1,'Bag', ()=>openBag()], [2,'Monster Log', openDex], [3,'Crests', openCrests],
-    ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests', openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">✉️</span>','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
+    ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests', openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<img src="art/ic_mailbox.webp" class="nwic" style="width:44px;height:44px" alt="">','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
   ];
   const info=el('div','card',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' · Lv '+hero().lvl:''}${hasSkill('tamer')?' · Tamer':''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
@@ -6126,7 +6152,7 @@ function nwCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let 
 async function nwProfile(){
   if(!NW.sb || !nwMe() || !G) return;
   const h=hero(), m=curMap();
-  const data={ name:String(G.name||'Adventurer').slice(0,16), code:(NW.prof&&NW.prof.code)||nwCode(), lvl:h?h.lvl:1, race:h?SPECIES[h.sp].n:'', look:G.look||null, map:m?m.name:'', t:Date.now() };
+  const data={ name:String(G.name||'Adventurer').slice(0,16), code:(NW.prof&&NW.prof.code)||nwCode(), lvl:h?h.lvl:1, race:h?SPECIES[h.sp].n:'', look:G.look||null, rune:G.rune||null, map:m?m.name:'', t:Date.now() };
   const { error } = await NW.sb.from('docs').upsert({ path:'nwp/'+nwMe(), coll:'nwp', data });
   if(!error){ NW.prof=data; NW.profs[nwMe()]=data; }
   return !error;
@@ -6155,13 +6181,16 @@ function nwSubscribe(){
   const me=nwMe();
   NW.chan=NW.sb.channel('nw-'+me)
     .on('postgres_changes',{ event:'*', schema:'public', table:'docs', filter:'coll=eq.nwm' }, p=>{
-      const d=p.new&&p.new.data; if(p.eventType==='INSERT' && d && d.to===me){ sfx('blip'); toast(`✉ New message from ${nwName(d.from, d.fromName)}`); }
+      const d=p.new&&p.new.data; if(p.eventType==='INSERT' && d && d.to===me){ sfx('blip'); toast(`New message from ${nwName(d.from, d.fromName)}`); }
       nwRefresh(); })
     .on('postgres_changes',{ event:'*', schema:'public', table:'docs', filter:'coll=eq.nwf' }, p=>{
       const d=p.new&&p.new.data; if(d && (d.a===me||d.b===me)){ if(p.eventType==='INSERT' && d.from!==me) toast(`${nwName(d.from, d.names&&d.names[d.from])} wants to be friends!`); if(p.eventType==='UPDATE' && d.status==='accepted' && d.from===me) toast(`${nwName(d.a===me?d.b:d.a)} accepted your friend request!`); }
       nwRefresh(); })
     .subscribe();
 }
+function nwAvatar(p, px){ px=px||44; const look=p&&p.look; const nm=(p&&p.name||'?').slice(0,1).toUpperCase();
+  if(!look || look[0]!=='R' || !SHEETS.lk_base) return `<span class="nwav" style="width:${px}px;height:${px}px"><b>${esc(nm)}</b></span>`;
+  const cell=px*4.3; return `<span class="nwav" style="width:${px}px;height:${px}px"><i style="${sprCss(['lk_'+(p.rune||'base'), look[1]])};width:${cell}px;height:${cell}px;left:${px/2-cell*.55}px;top:${px/2-cell*.245}px"></i></span>`; }
 function nwName(id, fallback){ const p=NW.profs[id]; if(p&&p.name) return p.name; const f=NW.fr.find(x=>x.other===id); return (f&&f.names&&f.names[id]) || fallback || 'A friend'; }
 const nwFriends = () => NW.fr.filter(f=>f.status==='accepted');
 const nwIncoming = () => NW.fr.filter(f=>f.status==='pending' && f.from!==nwMe());
@@ -6172,7 +6201,7 @@ const nwNewsUnread = () => { const s=nwNewsSeen(); const i=NEWS.findIndex(n=>n.i
 const nwBadgeCount = () => nwNewsUnread() + nwUnreadMail().length + nwIncoming().length;
 function nwBadge(){
   const c=$('#mailchip'); if(!c) return; const n=nwBadgeCount();
-  c.innerHTML=`✉${n?`<span class="mbadge">${n>9?'9+':n}</span>`:''}`;
+  c.innerHTML=`<img src="art/ic_mailbox.webp" alt="Mail">${n?`<span class="mbadge">${n>9?'9+':n}</span>`:''}`;
 }
 
 // ---- cloud save: every save is mirrored to your account (at most every 20s) ----
@@ -6206,8 +6235,8 @@ function openMailbox(tab){
   const sc=screen('Mailbox', ()=>NW.listeners.delete(live));
   const tabs=el('div','tt-tabs'); sc.body.appendChild(tabs);
   const body=el('div',''); sc.body.appendChild(body);
-  const T=[['news','Updates',()=>nwNewsUnread()],['msg','Messages',()=>nwUnreadMail().length],['friends','Friends',()=>nwIncoming().length],['acct','Account',()=>0]];
-  function drawTabs(){ tabs.innerHTML=''; T.forEach(([k,n,c])=>{ const b=el('div','tt-tab'+(k===cur?' on':''),n+(c()?` <span class="mbadge in">${c()}</span>`:'')); b.onclick=()=>{ cur=k; thread=null; draw(); }; tabs.appendChild(b); }); }
+  const T=[['news','<img src="art/ic_mailbox.webp" class="nwic" style="width:22px;height:22px" alt="">Updates',()=>nwNewsUnread()],['msg','<img src="art/ic_letter.webp" class="nwic" style="width:22px;height:22px" alt="">Messages',()=>nwUnreadMail().length],['friends','<img src="art/ic_friends.webp" class="nwic" style="width:22px;height:22px" alt="">Friends',()=>nwIncoming().length],['acct',()=>nwAvatar(NW.prof||{name:G&&G.name},24)+'Account',()=>0]];
+  function drawTabs(){ tabs.innerHTML=''; T.forEach(([k,n,c])=>{ const b=el('div','tt-tab'+(k===cur?' on':''),(typeof n==='function'?n():n)+(c()?` <span class="mbadge in">${c()}</span>`:'')); b.onclick=()=>{ cur=k; thread=null; draw(); }; tabs.appendChild(b); }); }
   function draw(){
     drawTabs(); body.innerHTML='';
     if(cur==='news') return drawNews();
@@ -6220,7 +6249,7 @@ function openMailbox(tab){
   }
   function drawNews(){
     const seen=nwNewsSeen(), si=NEWS.findIndex(n=>n.id===seen);
-    NEWS.forEach((n,i)=>{ const c=el('div','card mailnews'); c.innerHTML=`<div class="row" style="justify-content:space-between"><b>${esc(n.title)}</b>${si<0||i<si?'<span class="mnew">NEW</span>':''}</div><div class="small" style="opacity:.75;margin:2px 0 6px">${esc(n.date)}</div><div class="mbody">${esc(n.body)}</div>`; body.appendChild(c); });
+    NEWS.forEach((n,i)=>{ const c=el('div','parch mailnews'); c.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b class="ptitle">${esc(n.title)}</b>${si<0||i<si?'<span class="mnew"><img src="art/ic_letter.webp" class="nwic" style="width:16px;height:16px;vertical-align:-3px;margin-right:3px" alt="">NEW</span>':''}</div><div class="pdate">${esc(n.date)}</div><div class="mbody">${esc(n.body)}</div>`; body.appendChild(c); });
     try{ localStorage.setItem('nw_news_seen', NEWS[0].id); }catch(e){} nwBadge();
   }
   function convs(){
@@ -6232,16 +6261,16 @@ function openMailbox(tab){
     const nb=el('div','btn gold','✎ New message'); nb.style.marginBottom='10px';
     nb.onclick=()=>{ const fs=nwFriends(); if(!fs.length){ toast('Add a friend first (Friends tab).'); return; } choose('Message who?', fs.map(f=>nwName(f.other)).concat(['Cancel'])).then(i=>{ if(i!=null && i<fs.length){ thread=fs[i].other; draw(); } }); };
     body.appendChild(nb);
-    const cs=convs(); if(!cs.length){ body.appendChild(el('div','card small','No messages yet. Messages from your friends show up here.')); return; }
+    const cs=convs(); if(!cs.length){ body.appendChild(el('div','card small nwempty',`<img src="art/ic_letter.webp" class="nwic" style="width:64px;height:64px" alt=""><div>No messages yet. Messages from your friends show up here.</div>`)); return; }
     cs.forEach(c=>{ const d=el('div','card mrow'+(c.unread?' unread':'')); const p=NW.profs[c.o];
-      d.innerHTML=`<div class="row" style="justify-content:space-between"><b>${nwOnline(p)?'<span class="odot"></span>':''}${esc(nwName(c.o,c.last.fromName))}</b><span class="small">${nwAgo(c.last.t)}${c.unread?` <span class="mbadge in">${c.unread}</span>`:''}</span></div><div class="small mprev">${c.last.from===nwMe()?'You: ':''}${esc(c.last.body)}</div>`;
+      d.innerHTML=`<div class="nwrow">${nwAvatar(p||{name:nwName(c.o,c.last.fromName)},44)}<div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between"><b class="fname">${nwOnline(p)?'<span class="odot"></span>':''}${esc(nwName(c.o,c.last.fromName))}</b><span class="small">${nwAgo(c.last.t)}${c.unread?` <img src="art/ic_letter.webp" class="nwic" style="width:22px;height:22px;vertical-align:-6px" alt=""><span class="mbadge in">${c.unread}</span>`:''}</span></div><div class="small mprev">${c.last.from===nwMe()?'You: ':''}${esc(c.last.body)}</div></div></div>`;
       d.onclick=()=>{ thread=c.o; draw(); }; body.appendChild(d); });
   }
   function drawThread(o){
     const me=nwMe(), list=NW.mail.filter(m=>(m.from===me&&m.to===o)||(m.from===o&&m.to===me)), p=NW.profs[o], isF=nwFriends().some(f=>f.other===o);
     const head=el('div','row'); head.style.cssText='justify-content:space-between;margin-bottom:8px';
     const back=el('div','btn sm','‹ Back'); back.onclick=()=>{ thread=null; draw(); };
-    head.appendChild(back); head.appendChild(el('div','',`<b>${esc(nwName(o))}</b> <span class="small">${nwOnline(p)?'<span class="odot"></span>online':p?'seen '+nwAgo(p.t):''}</span>`)); body.appendChild(head);
+    head.appendChild(back); head.appendChild(el('div','nwrow',`<div style="text-align:right"><b class="fname">${esc(nwName(o))}</b><div class="small">${nwOnline(p)?'<span class="odot"></span>online':p?'seen '+nwAgo(p.t):''}</div></div>${nwAvatar(p||{name:nwName(o)},40)}`)); body.appendChild(head);
     const box=el('div','mthread'); body.appendChild(box);
     if(!list.length) box.appendChild(el('div','small','Say hello!'));
     list.forEach(m=>{ const b=el('div','mbub'+(m.from===me?' me':'')); b.innerHTML=`${esc(m.body)}<div class="mt">${nwAgo(m.t)}</div>`;
@@ -6253,8 +6282,8 @@ function openMailbox(tab){
     nwBadge();
     if(!isF){ body.appendChild(el('div','small','You can only message friends.')); return; }
     const row=el('div','row'); row.style.cssText='gap:6px;margin-top:8px;align-items:stretch';
-    const ta=document.createElement('textarea'); ta.className='name mta'; ta.maxLength=500; ta.placeholder='Write a message…'; ta.value=draft; ta.oninput=()=>{ draft=ta.value; };
-    const send=el('div','btn gold','Send'); send.style.alignSelf='center';
+    const ta=document.createElement('textarea'); ta.className='mta'; ta.maxLength=500; ta.placeholder='Write a message…'; ta.value=draft; ta.oninput=()=>{ draft=ta.value; };
+    const send=el('div','btn gold nwsend','<img src="art/ic_letter.webp" alt="">Send'); send.style.alignSelf='stretch';
     send.onclick=async()=>{ const t=ta.value.trim(); if(!t) return; send.style.pointerEvents='none';
       const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
       const { error } = await NW.sb.from('docs').insert({ path:'nwm/'+id, coll:'nwm', data:{ from:me, to:o, fromName:String(G&&G.name||'').slice(0,16), body:t.slice(0,500), t:Date.now() } });
@@ -6267,7 +6296,7 @@ function openMailbox(tab){
     const c=el('div','card'); c.innerHTML=`<div class="small">Your friend code</div><div class="fcode">${me&&me.code?esc(me.code):'…'}</div><div class="small">Share it with friends so they can add you.</div>`;
     const cp=el('div','btn sm','Copy'); cp.style.cssText='position:absolute;right:10px;top:14px'; cp.onclick=()=>{ try{ navigator.clipboard.writeText(me.code); toast('Friend code copied!'); }catch(e){ toast(me.code); } }; c.appendChild(cp);
     body.appendChild(c);
-    const add=el('div','card'); add.style.marginTop='8px'; add.innerHTML='<div class="tt-title" style="margin:0 0 6px">Add a friend</div>';
+    const add=el('div','card'); add.style.marginTop='8px'; add.innerHTML='<div class="nwh" style="margin:0 0 6px">Add a friend</div>';
     const inp=el('input','name'); inp.placeholder='Their code, e.g. ABCD-2345'; inp.maxLength=12; inp.autocapitalize='characters';
     const go=el('div','btn gold','Send request'); go.style.marginTop='8px';
     go.onclick=async()=>{ const code=inp.value.trim().toUpperCase(); if(code.length<8){ toast('Enter the full code.'); return; }
@@ -6277,23 +6306,23 @@ function openMailbox(tab){
       toast({ sent:'Friend request sent!', accepted:'You are now friends!', already:'You already added them.', self:"That's your own code!", notfound:'No player has that code.' }[data]||'Done'); inp.value=''; nwRefresh(); };
     add.appendChild(inp); add.appendChild(go); body.appendChild(add);
     const inc=nwIncoming();
-    if(inc.length){ body.appendChild(el('div','tt-title','Friend requests'));
-      inc.forEach(f=>{ const d=el('div','card mrow'); d.innerHTML=`<b>${esc(nwName(f.other))}</b><div class="small">wants to be your friend</div>`;
+    if(inc.length){ body.appendChild(el('div','nwh','Friend requests'));
+      inc.forEach(f=>{ const d=el('div','card mrow'); d.innerHTML=`<div class="nwrow">${nwAvatar({...(NW.profs[f.other]||{}),name:nwName(f.other)},44)}<div><b class="fname">${esc(nwName(f.other))}</b><div class="small">wants to be your friend</div></div></div>`;
         const r=el('div','row'); r.style.cssText='gap:6px;margin-top:6px';
         const a=el('div','btn sm gold','Accept'); a.onclick=async()=>{ await NW.sb.rpc('nw_friend_accept',{ other:f.other }); toast('Friend added!'); nwRefresh(); };
         const x=el('div','btn sm','Decline'); x.onclick=async()=>{ await NW.sb.rpc('nw_friend_remove',{ other:f.other }); nwRefresh(); };
         r.appendChild(a); r.appendChild(x); d.appendChild(r); body.appendChild(d); }); }
-    body.appendChild(el('div','tt-title',`Friends (${nwFriends().length})`));
-    if(!nwFriends().length) body.appendChild(el('div','card small','No friends yet. Trade codes with someone to get started!'));
+    body.appendChild(el('div','nwh',`Friends (${nwFriends().length})`));
+    if(!nwFriends().length) body.appendChild(el('div','card small nwempty',`<img src="art/ic_friends.webp" class="nwic" style="width:64px;height:64px" alt=""><div>No friends yet. Trade codes with someone to get started!</div>`));
     nwFriends().sort((a,b)=>((NW.profs[b.other]||{}).t||0)-((NW.profs[a.other]||{}).t||0)).forEach(f=>{ const p=NW.profs[f.other]||{};
-      const d=el('div','card mrow'); d.innerHTML=`<div class="row" style="justify-content:space-between"><b>${nwOnline(p)?'<span class="odot"></span>':''}${esc(nwName(f.other))}</b><span class="small">${p.lvl?'Lv '+p.lvl+' ':''}${esc(p.race||'')}</span></div>
-        <div class="small">${nwOnline(p)?'Online now':'Last seen '+nwAgo(p.t)}${p.map?' · '+esc(p.map):''}</div>`;
+      const d=el('div','card mrow'); d.innerHTML=`<div class="nwrow">${nwAvatar({...p,name:nwName(f.other)},48)}<div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between"><b class="fname">${nwOnline(p)?'<span class="odot"></span>':''}${esc(nwName(f.other))}</b><span class="small">${p.lvl?'Lv '+p.lvl+' ':''}${esc(p.race||'')}</span></div>
+        <div class="small">${nwOnline(p)?'Online now':'Last seen '+nwAgo(p.t)}${p.map?' · '+esc(p.map):''}</div></div></div>`;
       const r=el('div','row'); r.style.cssText='gap:6px;margin-top:6px';
       const m=el('div','btn sm gold','✉ Message'); m.onclick=()=>{ cur='msg'; thread=f.other; draw(); };
       const x=el('div','btn sm','Remove'); x.onclick=async()=>{ if(!(await confirmBox(`Remove ${nwName(f.other)} from your friends?`))) return; await NW.sb.rpc('nw_friend_remove',{ other:f.other }); nwRefresh(); };
       r.appendChild(m); r.appendChild(x); d.appendChild(r); body.appendChild(d); });
     const out=nwOutgoing();
-    if(out.length){ body.appendChild(el('div','tt-title','Waiting for them to accept'));
+    if(out.length){ body.appendChild(el('div','nwh','Waiting for them to accept'));
       out.forEach(f=>{ const d=el('div','card mrow'); d.innerHTML=`<b>${esc(nwName(f.other))}</b>`; const x=el('div','btn sm','Cancel'); x.style.cssText='position:absolute;right:8px;top:6px'; x.onclick=async()=>{ await NW.sb.rpc('nw_friend_remove',{ other:f.other }); nwRefresh(); }; d.appendChild(x); body.appendChild(d); }); }
   }
   function drawAcct(){
