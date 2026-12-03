@@ -338,10 +338,26 @@ body.land #ftcard{top:auto;bottom:12px;left:10px;width:38%}
 .pgmsg{padding:3px 0;border-bottom:1px solid #ffffff0d}.pgmsg b{color:#f3c86b}.pgmsg.me b{color:#9fe39f}
 .rkb2{display:inline-block;flex:none;background:url(art/rank_badges.webp) no-repeat;vertical-align:middle;filter:drop-shadow(0 2px 3px #0008)}
 .rkb2.fem{background-image:url(art/fac_emblems.webp)}
+/* mailbox */
+#mailchip{position:relative}
+.mbadge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e0283a;color:#fff;font-size:11px;font-weight:900;line-height:18px;text-align:center;box-shadow:0 0 0 2px #1b0c0a}
+.mbadge.in{position:static;display:inline-block;vertical-align:1px;box-shadow:none;margin-left:3px}
+.mnew{background:#e0283a;color:#fff;font-size:10px;font-weight:900;border-radius:6px;padding:1px 6px}
+.mailnews{margin-bottom:8px}.mailnews .mbody{white-space:pre-wrap;font-size:13.5px;line-height:1.4}
+.mrow{margin-bottom:8px;cursor:pointer}.mrow.unread{border-color:#e0b860;box-shadow:0 0 10px #e0b86055}
+.mprev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;opacity:.85}
+.odot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4fdc6a;box-shadow:0 0 6px #4fdc6a;margin-right:6px;vertical-align:1px}
+.mthread{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px;touch-action:pan-y}
+.mbub{position:relative;max-width:80%;align-self:flex-start;background:#2f1a14;border:1.5px solid #6a4a26;border-radius:12px 12px 12px 4px;padding:7px 10px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+.mbub.me{align-self:flex-end;background:linear-gradient(#7a4a1a,#5a3510);border-color:#c9953e;border-radius:12px 12px 4px 12px}
+.mbub .mt{font-size:10px;opacity:.6;margin-top:3px;text-align:right}
+.mdel{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#3a1712;border:1px solid #8a5a26;font-size:10px;line-height:16px;text-align:center;cursor:pointer;opacity:.7}
+textarea.mta{flex:1;min-height:56px;max-height:120px;resize:none;font-size:16px;font-family:inherit;padding:8px 10px;border-radius:10px;border:2px solid #c9953e;background:#120807;color:#ffe9b8;user-select:text;-webkit-user-select:text}
+.fcode{font-size:26px;font-weight:900;letter-spacing:3px;color:#ffd98a;margin:2px 0;user-select:text;-webkit-user-select:text}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
-    <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip btn" id="fsbtn" title="Full screen">⛶</div><div class="chip" id="goldchip"></div></div></div>
+    <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip btn" id="mailchip" title="Mailbox">✉</div><div class="chip btn" id="fsbtn" title="Full screen">⛶</div><div class="chip" id="goldchip"></div></div></div>
     <div id="qhud" style="display:none"></div>
     <div id="fade" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s;z-index:55"></div>
   </div>
@@ -1087,7 +1103,8 @@ function newGame(name, look){
         house:false, decor:{}, gear:{equip:{},bag:[]}, runes:{}, rune:null, lastHeal:{map:'hearth',x:4,y:6}, steps:0, rested:0, playtime:0 };
 }
 function save(silent){
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(G)); if(!silent) toast('Game saved'); }
+  if(typeof nwCloudSave==='function') setTimeout(()=>nwCloudSave(),0);
+  try{ G.savedAt=Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(G)); if(!silent) toast('Game saved'); }
   catch(e){ if(!silent) toast('Could not save in this browser'); }
 }
 function loadSave(){ try{ const s=localStorage.getItem(SAVE_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
@@ -3752,7 +3769,7 @@ function openMenu(){
   const sc=screen('Menu');
   const items=[
     [5,'Tamer', openTamer], [4,'Shop', openRuneShop], [0,'Team', openTeam], [1,'Bag', ()=>openBag()], [2,'Monster Log', openDex], [3,'Crests', openCrests],
-    ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests', openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], [6,'Save', ()=>save()],
+    ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests', openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">✉️</span>','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
   ];
   const info=el('div','card',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' · Lv '+hero().lvl:''}${hasSkill('tamer')?' · Tamer':''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
@@ -5985,7 +6002,7 @@ function bindControls(){
   $('#btnMenu').onclick=()=>{ if(!UI_BUSY&&G) openMenu(); };
   const km={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
   document.addEventListener('keydown',e=>{
-    if(e.target.tagName==='INPUT') return;
+    if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
     if(km[e.key]){ e.preventDefault(); if(!e.repeat) press(km[e.key],true); }
     else if((e.key==='z'||e.key==='Enter'||e.key===' ') && !UI_BUSY){ e.preventDefault(); interact(); }
     else if(e.key==='x'||e.key==='Escape'||e.key==='Backspace'){ e.preventDefault(); backAction(); }
@@ -6060,10 +6077,283 @@ async function startWorld(isNew){
   setTimeout(()=>Object.values(MAPS).forEach(M=>{ try{ preloadMap(M); }catch(e){} }), 1500);
   G.quests=G.quests||{}; if(G.flags.starter && !hasSkill('tamer') && !G.quests.q_elric){ G.quests.q_elric={s:'active',c:[0]}; G.track='q_elric'; }
   $('#hud').style.display='flex'; resize(); updateHud(); skyInit(); skyHud(); mapMusic(); skyAudio(); G.team.forEach(bondInit); (G.box||[]).forEach(bondInit); gearInit(); gearRename(); contractTrim();
+  nwInit().then(()=>{ if(!G) return; nwProfile(); nwCloudSave(); nwBadge(); });
   if(isNew){ G.dir='up'; await sleep(300); await starterScene(); }
+}
+
+// ===================== ONLINE: accounts, friends, mailbox, cloud saves (Supabase) =====================
+// Same Supabase project as Vault Quest, so one account works in both games. Rules live in supabase/new-world.sql.
+const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
+// Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
+const NEWS = [
+  { id:'2026-12-03-online', date:'Dec 3, 2026', title:'Mailbox, friends and accounts',
+    body:'You now have a Mailbox! Update notes like this one arrive here.\n\nOpen the Friends tab to find your friend code. Share it, add friends by their code, and send them messages.\n\nYour game is also saved to the cloud. Add your email under Account to keep your hero safe and play it on another phone.' },
+  { id:'2026-12-03-polish', date:'Dec 3, 2026', title:'Battle and world polish',
+    body:'• Your hero stands taller in battle.\n• Tall grass hides your feet while you walk through it.\n• Potions now fill your health bar slowly so you can see how much they healed.\n• Cleaned up white edges on monster and character art.\n• The sky changes color through the day: golden mornings, orange sunsets, purple dusk and darker nights.' },
+];
+const NW = { sb:null, user:null, state:'off', err:'', prof:null, mail:[], fr:[], profs:{}, chan:null, hb:null, saveT:null, lastUp:0, cloud:null, listeners:new Set() };
+const nwMe = () => NW.user && NW.user.id;
+const nwIsGuest = () => !NW.user || NW.user.is_anonymous || !NW.user.email;
+const nwOnline = p => p && p.t && Date.now()-p.t < 3*60*1000;
+const nwAgo = t => { if(!t) return 'a while ago'; const s=(Date.now()-t)/1000; return s<90?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'; };
+function nwEmit(){ NW.listeners.forEach(f=>{ try{ f(); }catch(e){} }); nwBadge(); }
+function nwLoadLib(){
+  if(window.supabase) return Promise.resolve(true);
+  return new Promise(res=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload=()=>res(!!window.supabase); s.onerror=()=>res(false); document.head.appendChild(s); });
+}
+let NW_INIT=null;
+function nwInit(){ if(!NW_INIT) NW_INIT=nwInit2(); return NW_INIT; }
+async function nwInit2(){
+  NW.state='connecting';
+  try{
+    if(!(await nwLoadLib())) throw new Error('offline');
+    NW.sb = window.supabase.createClient(NW_SB.url, NW_SB.key, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'nw_auth', detectSessionInUrl:false } });
+    let { data:{ session } } = await NW.sb.auth.getSession();
+    if(!session){ const r=await NW.sb.auth.signInAnonymously(); if(r.error) throw r.error; session=r.data.session; }
+    NW.user=session.user;
+    NW.sb.auth.onAuthStateChange((ev,s)=>{ if(s && s.user){ const changed=!NW.user||NW.user.id!==s.user.id; NW.user=s.user; if(changed){ nwRefresh(); nwSubscribe(); } nwEmit(); } });
+    const probe=await NW.sb.rpc('nw_is_friend',{ other:'x' });   // missing until supabase/new-world.sql has been run
+    if(probe.error){ NW.state='nosetup'; NW.err=probe.error.message; nwEmit(); return NW.state; }
+    const ok=await nwRefresh();
+    NW.state = ok ? 'on' : 'nosetup';
+    nwSubscribe();
+    if(NW.hb) clearInterval(NW.hb); NW.hb=setInterval(()=>{ if(G && NW.state==='on') nwProfile(); nwRefresh(); }, 60000);
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden) nwCloudSave(true); });
+  }catch(e){ NW.state='off'; NW.err=String(e&&e.message||e); }
+  nwEmit(); return NW.state;
+}
+function nwCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<8;i++){ s+=A[Math.floor(Math.random()*A.length)]; if(i===3) s+='-'; } return s; }
+async function nwProfile(){
+  if(!NW.sb || !nwMe() || !G) return;
+  const h=hero(), m=curMap();
+  const data={ name:String(G.name||'Adventurer').slice(0,16), code:(NW.prof&&NW.prof.code)||nwCode(), lvl:h?h.lvl:1, race:h?SPECIES[h.sp].n:'', look:G.look||null, map:m?m.name:'', t:Date.now() };
+  const { error } = await NW.sb.from('docs').upsert({ path:'nwp/'+nwMe(), coll:'nwp', data });
+  if(!error){ NW.prof=data; NW.profs[nwMe()]=data; }
+  return !error;
+}
+async function nwRefresh(){
+  if(!NW.sb || !nwMe()) return false;
+  const me=nwMe();
+  const [p, f, m] = await Promise.all([
+    NW.sb.from('docs').select('data').eq('path','nwp/'+me).maybeSingle(),
+    NW.sb.from('docs').select('path,data').eq('coll','nwf'),
+    NW.sb.from('docs').select('path,data').eq('coll','nwm').order('updated_at',{ascending:false}).limit(300),
+  ]);
+  if(p.error || f.error || m.error){ return false; }
+  if(p.data) NW.prof=p.data.data;
+  if(!p.data && G) await nwProfile();
+  if(NW.prof && G && NW.prof.name!==String(G.name).slice(0,16)) await nwProfile();
+  NW.fr=(f.data||[]).map(r=>({ path:r.path, ...r.data, other: r.data.a===me ? r.data.b : r.data.a }));
+  NW.mail=(m.data||[]).map(r=>({ path:r.path, ...r.data })).sort((a,b)=>a.t-b.t);
+  const ids=[...new Set(NW.fr.map(x=>x.other))];
+  if(ids.length){ const r=await NW.sb.from('docs').select('path,data').in('path',ids.map(i=>'nwp/'+i)); (r.data||[]).forEach(x=>NW.profs[x.path.slice(4)]=x.data); }
+  if(NW.state==='nosetup') NW.state='on';
+  nwEmit(); return true;
+}
+function nwSubscribe(){
+  if(!NW.sb) return; if(NW.chan){ try{ NW.sb.removeChannel(NW.chan); }catch(e){} }
+  const me=nwMe();
+  NW.chan=NW.sb.channel('nw-'+me)
+    .on('postgres_changes',{ event:'*', schema:'public', table:'docs', filter:'coll=eq.nwm' }, p=>{
+      const d=p.new&&p.new.data; if(p.eventType==='INSERT' && d && d.to===me){ sfx('blip'); toast(`✉ New message from ${nwName(d.from, d.fromName)}`); }
+      nwRefresh(); })
+    .on('postgres_changes',{ event:'*', schema:'public', table:'docs', filter:'coll=eq.nwf' }, p=>{
+      const d=p.new&&p.new.data; if(d && (d.a===me||d.b===me)){ if(p.eventType==='INSERT' && d.from!==me) toast(`${nwName(d.from, d.names&&d.names[d.from])} wants to be friends!`); if(p.eventType==='UPDATE' && d.status==='accepted' && d.from===me) toast(`${nwName(d.a===me?d.b:d.a)} accepted your friend request!`); }
+      nwRefresh(); })
+    .subscribe();
+}
+function nwName(id, fallback){ const p=NW.profs[id]; if(p&&p.name) return p.name; const f=NW.fr.find(x=>x.other===id); return (f&&f.names&&f.names[id]) || fallback || 'A friend'; }
+const nwFriends = () => NW.fr.filter(f=>f.status==='accepted');
+const nwIncoming = () => NW.fr.filter(f=>f.status==='pending' && f.from!==nwMe());
+const nwOutgoing = () => NW.fr.filter(f=>f.status==='pending' && f.from===nwMe());
+const nwUnreadMail = () => NW.mail.filter(m=>m.to===nwMe() && !m.read);
+function nwNewsSeen(){ try{ return localStorage.getItem('nw_news_seen')||''; }catch(e){ return ''; } }
+const nwNewsUnread = () => { const s=nwNewsSeen(); const i=NEWS.findIndex(n=>n.id===s); return i<0?NEWS.length:i; };
+const nwBadgeCount = () => nwNewsUnread() + nwUnreadMail().length + nwIncoming().length;
+function nwBadge(){
+  const c=$('#mailchip'); if(!c) return; const n=nwBadgeCount();
+  c.innerHTML=`✉${n?`<span class="mbadge">${n>9?'9+':n}</span>`:''}`;
+}
+
+// ---- cloud save: every save is mirrored to your account (at most every 20s) ----
+function nwCloudSave(now){
+  if(!NW.sb || !nwMe() || !G || NW.state!=='on') return;
+  const go=async()=>{ NW.saveT=null; try{ const g=JSON.parse(JSON.stringify(G)); const body=JSON.stringify(g); if(body.length>550000) return;
+      const h=hero(); const { error } = await NW.sb.from('docs').upsert({ path:'nwsave/'+nwMe(), coll:'nwsave', data:{ g, t:Date.now(), name:G.name, lvl:h?h.lvl:1, map:curMap()?curMap().name:'' } });
+      if(!error){ NW.lastUp=Date.now(); NW.cloud={ t:NW.lastUp, name:G.name, lvl:h?h.lvl:1 }; } }catch(e){} };
+  if(now){ if(NW.saveT){ clearTimeout(NW.saveT); } go(); return; }
+  if(NW.saveT) return;
+  NW.saveT=setTimeout(go, Math.max(1000, 20000-(Date.now()-NW.lastUp)));
+}
+async function nwFetchCloud(){
+  if(!NW.sb || !nwMe()) return null;
+  const { data, error } = await NW.sb.from('docs').select('data').eq('path','nwsave/'+nwMe()).maybeSingle();
+  if(error || !data) return null; NW.cloud={ t:data.data.t, name:data.data.name, lvl:data.data.lvl, map:data.data.map }; return data.data;
+}
+async function nwLoadCloud(){
+  const c=await nwFetchCloud(); if(!c || !c.g){ toast('No cloud save on this account yet.'); return; }
+  const ok=await confirmBox(`Load ${c.name} (Lv ${c.lvl}) from the cloud? The hero on this device will be replaced.`); if(!ok) return;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(c.g)); }catch(e){}
+  location.reload();
+}
+
+// ---------- the Mailbox screen ----------
+function openMailbox(tab){
+  nwInit();
+  let cur=tab || (nwNewsUnread()?'news':nwIncoming().length||nwUnreadMail().length?(nwUnreadMail().length?'msg':'friends'):'news'), thread=null;
+  let draft='';
+  const live=()=>{ const a=document.activeElement; if(cur==='acct' || (a && /INPUT|TEXTAREA/.test(a.tagName) && sc.body.contains(a))){ drawTabs(); return; } draw(); };
+  const sc=screen('Mailbox', ()=>NW.listeners.delete(live));
+  const tabs=el('div','tt-tabs'); sc.body.appendChild(tabs);
+  const body=el('div',''); sc.body.appendChild(body);
+  const T=[['news','Updates',()=>nwNewsUnread()],['msg','Messages',()=>nwUnreadMail().length],['friends','Friends',()=>nwIncoming().length],['acct','Account',()=>0]];
+  function drawTabs(){ tabs.innerHTML=''; T.forEach(([k,n,c])=>{ const b=el('div','tt-tab'+(k===cur?' on':''),n+(c()?` <span class="mbadge in">${c()}</span>`:'')); b.onclick=()=>{ cur=k; thread=null; draw(); }; tabs.appendChild(b); }); }
+  function draw(){
+    drawTabs(); body.innerHTML='';
+    if(cur==='news') return drawNews();
+    if(NW.state==='connecting'){ body.appendChild(el('div','card small','Connecting…')); return; }
+    if(NW.state==='off'){ body.appendChild(el('div','card small','You seem to be offline, so friends, messages and cloud saves are unavailable right now. Update notes still work.')); return; }
+    if(NW.state==='nosetup'){ body.appendChild(el('div','card small','The online services are still being set up. Check back soon!')); return; }
+    if(cur==='msg') return thread ? drawThread(thread) : drawInbox();
+    if(cur==='friends') return drawFriends();
+    if(cur==='acct') return drawAcct();
+  }
+  function drawNews(){
+    const seen=nwNewsSeen(), si=NEWS.findIndex(n=>n.id===seen);
+    NEWS.forEach((n,i)=>{ const c=el('div','card mailnews'); c.innerHTML=`<div class="row" style="justify-content:space-between"><b>${esc(n.title)}</b>${si<0||i<si?'<span class="mnew">NEW</span>':''}</div><div class="small" style="opacity:.75;margin:2px 0 6px">${esc(n.date)}</div><div class="mbody">${esc(n.body)}</div>`; body.appendChild(c); });
+    try{ localStorage.setItem('nw_news_seen', NEWS[0].id); }catch(e){} nwBadge();
+  }
+  function convs(){
+    const me=nwMe(), by={};
+    NW.mail.forEach(m=>{ const o=m.from===me?m.to:m.from; (by[o]=by[o]||[]).push(m); });
+    return Object.entries(by).map(([o,list])=>({ o, list, last:list[list.length-1], unread:list.filter(m=>m.to===me&&!m.read).length })).sort((a,b)=>b.last.t-a.last.t);
+  }
+  function drawInbox(){
+    const nb=el('div','btn gold','✎ New message'); nb.style.marginBottom='10px';
+    nb.onclick=()=>{ const fs=nwFriends(); if(!fs.length){ toast('Add a friend first (Friends tab).'); return; } choose('Message who?', fs.map(f=>nwName(f.other)).concat(['Cancel'])).then(i=>{ if(i!=null && i<fs.length){ thread=fs[i].other; draw(); } }); };
+    body.appendChild(nb);
+    const cs=convs(); if(!cs.length){ body.appendChild(el('div','card small','No messages yet. Messages from your friends show up here.')); return; }
+    cs.forEach(c=>{ const d=el('div','card mrow'+(c.unread?' unread':'')); const p=NW.profs[c.o];
+      d.innerHTML=`<div class="row" style="justify-content:space-between"><b>${nwOnline(p)?'<span class="odot"></span>':''}${esc(nwName(c.o,c.last.fromName))}</b><span class="small">${nwAgo(c.last.t)}${c.unread?` <span class="mbadge in">${c.unread}</span>`:''}</span></div><div class="small mprev">${c.last.from===nwMe()?'You: ':''}${esc(c.last.body)}</div>`;
+      d.onclick=()=>{ thread=c.o; draw(); }; body.appendChild(d); });
+  }
+  function drawThread(o){
+    const me=nwMe(), list=NW.mail.filter(m=>(m.from===me&&m.to===o)||(m.from===o&&m.to===me)), p=NW.profs[o], isF=nwFriends().some(f=>f.other===o);
+    const head=el('div','row'); head.style.cssText='justify-content:space-between;margin-bottom:8px';
+    const back=el('div','btn sm','‹ Back'); back.onclick=()=>{ thread=null; draw(); };
+    head.appendChild(back); head.appendChild(el('div','',`<b>${esc(nwName(o))}</b> <span class="small">${nwOnline(p)?'<span class="odot"></span>online':p?'seen '+nwAgo(p.t):''}</span>`)); body.appendChild(head);
+    const box=el('div','mthread'); body.appendChild(box);
+    if(!list.length) box.appendChild(el('div','small','Say hello!'));
+    list.forEach(m=>{ const b=el('div','mbub'+(m.from===me?' me':'')); b.innerHTML=`${esc(m.body)}<div class="mt">${nwAgo(m.t)}</div>`;
+      if(m.from!==me){ const del=el('span','mdel','✕'); del.title='Delete'; del.onclick=async e=>{ e.stopPropagation(); await NW.sb.from('docs').delete().eq('path',m.path); nwRefresh(); }; b.appendChild(del); }
+      box.appendChild(b); });
+    setTimeout(()=>{ box.scrollTop=box.scrollHeight; },0);
+    // mark read
+    list.filter(m=>m.to===me&&!m.read).forEach(m=>{ m.read=1; const { path, ...d } = m; NW.sb.from('docs').update({ data:{ ...d, read:1 } }).eq('path',path).then(()=>{}); });
+    nwBadge();
+    if(!isF){ body.appendChild(el('div','small','You can only message friends.')); return; }
+    const row=el('div','row'); row.style.cssText='gap:6px;margin-top:8px;align-items:stretch';
+    const ta=document.createElement('textarea'); ta.className='name mta'; ta.maxLength=500; ta.placeholder='Write a message…'; ta.value=draft; ta.oninput=()=>{ draft=ta.value; };
+    const send=el('div','btn gold','Send'); send.style.alignSelf='center';
+    send.onclick=async()=>{ const t=ta.value.trim(); if(!t) return; send.style.pointerEvents='none';
+      const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+      const { error } = await NW.sb.from('docs').insert({ path:'nwm/'+id, coll:'nwm', data:{ from:me, to:o, fromName:String(G&&G.name||'').slice(0,16), body:t.slice(0,500), t:Date.now() } });
+      send.style.pointerEvents='';
+      if(error){ toast('Could not send. Are you still friends?'); return; } sfx('blip'); ta.value=''; draft=''; ta.blur(); await nwRefresh(); };
+    row.appendChild(ta); row.appendChild(send); body.appendChild(row);
+  }
+  function drawFriends(){
+    const me=NW.prof;
+    const c=el('div','card'); c.innerHTML=`<div class="small">Your friend code</div><div class="fcode">${me&&me.code?esc(me.code):'…'}</div><div class="small">Share it with friends so they can add you.</div>`;
+    const cp=el('div','btn sm','Copy'); cp.style.cssText='position:absolute;right:10px;top:14px'; cp.onclick=()=>{ try{ navigator.clipboard.writeText(me.code); toast('Friend code copied!'); }catch(e){ toast(me.code); } }; c.appendChild(cp);
+    body.appendChild(c);
+    const add=el('div','card'); add.style.marginTop='8px'; add.innerHTML='<div class="tt-title" style="margin:0 0 6px">Add a friend</div>';
+    const inp=el('input','name'); inp.placeholder='Their code, e.g. ABCD-2345'; inp.maxLength=12; inp.autocapitalize='characters';
+    const go=el('div','btn gold','Send request'); go.style.marginTop='8px';
+    go.onclick=async()=>{ const code=inp.value.trim().toUpperCase(); if(code.length<8){ toast('Enter the full code.'); return; }
+      if(!NW.prof) await nwProfile();
+      const { data, error } = await NW.sb.rpc('nw_friend_request',{ code });
+      if(error){ toast('Could not send that request.'); return; }
+      toast({ sent:'Friend request sent!', accepted:'You are now friends!', already:'You already added them.', self:"That's your own code!", notfound:'No player has that code.' }[data]||'Done'); inp.value=''; nwRefresh(); };
+    add.appendChild(inp); add.appendChild(go); body.appendChild(add);
+    const inc=nwIncoming();
+    if(inc.length){ body.appendChild(el('div','tt-title','Friend requests'));
+      inc.forEach(f=>{ const d=el('div','card mrow'); d.innerHTML=`<b>${esc(nwName(f.other))}</b><div class="small">wants to be your friend</div>`;
+        const r=el('div','row'); r.style.cssText='gap:6px;margin-top:6px';
+        const a=el('div','btn sm gold','Accept'); a.onclick=async()=>{ await NW.sb.rpc('nw_friend_accept',{ other:f.other }); toast('Friend added!'); nwRefresh(); };
+        const x=el('div','btn sm','Decline'); x.onclick=async()=>{ await NW.sb.rpc('nw_friend_remove',{ other:f.other }); nwRefresh(); };
+        r.appendChild(a); r.appendChild(x); d.appendChild(r); body.appendChild(d); }); }
+    body.appendChild(el('div','tt-title',`Friends (${nwFriends().length})`));
+    if(!nwFriends().length) body.appendChild(el('div','card small','No friends yet. Trade codes with someone to get started!'));
+    nwFriends().sort((a,b)=>((NW.profs[b.other]||{}).t||0)-((NW.profs[a.other]||{}).t||0)).forEach(f=>{ const p=NW.profs[f.other]||{};
+      const d=el('div','card mrow'); d.innerHTML=`<div class="row" style="justify-content:space-between"><b>${nwOnline(p)?'<span class="odot"></span>':''}${esc(nwName(f.other))}</b><span class="small">${p.lvl?'Lv '+p.lvl+' ':''}${esc(p.race||'')}</span></div>
+        <div class="small">${nwOnline(p)?'Online now':'Last seen '+nwAgo(p.t)}${p.map?' · '+esc(p.map):''}</div>`;
+      const r=el('div','row'); r.style.cssText='gap:6px;margin-top:6px';
+      const m=el('div','btn sm gold','✉ Message'); m.onclick=()=>{ cur='msg'; thread=f.other; draw(); };
+      const x=el('div','btn sm','Remove'); x.onclick=async()=>{ if(!(await confirmBox(`Remove ${nwName(f.other)} from your friends?`))) return; await NW.sb.rpc('nw_friend_remove',{ other:f.other }); nwRefresh(); };
+      r.appendChild(m); r.appendChild(x); d.appendChild(r); body.appendChild(d); });
+    const out=nwOutgoing();
+    if(out.length){ body.appendChild(el('div','tt-title','Waiting for them to accept'));
+      out.forEach(f=>{ const d=el('div','card mrow'); d.innerHTML=`<b>${esc(nwName(f.other))}</b>`; const x=el('div','btn sm','Cancel'); x.style.cssText='position:absolute;right:8px;top:6px'; x.onclick=async()=>{ await NW.sb.rpc('nw_friend_remove',{ other:f.other }); nwRefresh(); }; d.appendChild(x); body.appendChild(d); }); }
+  }
+  function drawAcct(){
+    const u=NW.user, guest=nwIsGuest();
+    const c=el('div','card'); c.innerHTML=guest
+      ? `<b>Guest account</b><div class="small" style="margin-top:4px">You're playing as a guest. Your hero is saved to the cloud, but only this device can get back in. Add your email to keep your account and play on other devices.</div>`
+      : `<b>Signed in</b><div class="small" style="margin-top:4px">${esc(u.email)}<br>Sign in with this email on any phone or computer to play your hero there. The same account also works in Vault Quest.</div>`;
+    body.appendChild(c);
+    const cs=el('div','card'); cs.style.marginTop='8px'; body.appendChild(cs);
+    const drawCloud=()=>{ const k=NW.cloud; cs.innerHTML=`<b>Cloud save</b><div class="small" style="margin-top:4px">${k?`${esc(k.name)} · Lv ${k.lvl} · saved ${nwAgo(k.t)}`:'Saving automatically while you play.'}</div>`;
+      const r=el('div','row'); r.style.cssText='gap:6px;margin-top:8px';
+      const up=el('div','btn sm gold','Save now'); up.onclick=async()=>{ save(true); nwCloudSave(true); setTimeout(()=>{ drawCloud(); toast('Saved to the cloud.'); },1200); };
+      const dl=el('div','btn sm','Load cloud save'); dl.onclick=nwLoadCloud;
+      if(G) r.appendChild(up); r.appendChild(dl); cs.appendChild(r); };
+    drawCloud(); nwFetchCloud().then(drawCloud);
+    const f=el('div','card'); f.style.marginTop='8px'; body.appendChild(f);
+    let mode=null, email='';
+    const drawF=()=>{ f.innerHTML='';
+      if(!mode){
+        if(guest){ const a=el('div','btn gold','Add email to keep my account'); a.onclick=()=>{ mode='link'; drawF(); }; f.appendChild(a); }
+        const s=el('div','btn','Sign in to a different account'); s.style.marginTop='8px'; s.onclick=()=>{ mode='login'; drawF(); }; f.appendChild(s);
+        if(!guest){ const o=el('div','btn sm','Sign out'); o.style.marginTop='8px'; o.onclick=async()=>{ if(!(await confirmBox('Sign out? This device will start a new guest account. Your hero stays saved in your account.'))) return; await NW.sb.auth.signOut(); NW_INIT=null; NW.user=null; NW.prof=null; NW.fr=[]; NW.mail=[]; await nwInit(); draw(); }; f.appendChild(o); }
+        return; }
+      f.appendChild(el('div','small',mode==='link'?'We\'ll email you a 6-digit code to confirm it\'s yours.':'Enter the email on your account. We\'ll send you a 6-digit code.'));
+      const ei=el('input','name'); ei.type='email'; ei.placeholder='you@example.com'; ei.value=email; ei.style.marginTop='6px'; f.appendChild(ei);
+      const sendB=el('div','btn gold','Email me a code'); sendB.style.marginTop='8px'; f.appendChild(sendB);
+      const ci=el('input','name'); ci.inputMode='numeric'; ci.placeholder='6-digit code'; ci.maxLength=8; ci.style.cssText='margin-top:8px;display:none'; f.appendChild(ci);
+      const ok=el('div','btn gold','Confirm'); ok.style.cssText='margin-top:8px;display:none'; f.appendChild(ok);
+      const cancel=el('div','btn sm','Cancel'); cancel.style.marginTop='8px'; cancel.onclick=()=>{ mode=null; drawF(); }; f.appendChild(cancel);
+      sendB.onclick=async()=>{ email=ei.value.trim(); if(!/^\S+@\S+\.\S+$/.test(email)){ toast('Enter a valid email.'); return; }
+        sendB.textContent='Sending…';
+        const r = mode==='link' ? await NW.sb.auth.updateUser({ email }) : await NW.sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false } });
+        sendB.textContent='Email me a code';
+        if(r.error){ toast(/already|registered|exists/i.test(r.error.message)?'That email already has an account. Use "Sign in" instead.':/not found|signups not allowed/i.test(r.error.message)?'No account uses that email yet.':'Could not send: '+r.error.message); return; }
+        toast('Check your email for the code!'); ci.style.display=''; ok.style.display=''; ci.focus(); };
+      ok.onclick=async()=>{ const token=ci.value.replace(/\D/g,''); if(token.length<6){ toast('Enter the code from the email.'); return; }
+        const before=nwMe();
+        const r=await NW.sb.auth.verifyOtp({ email, token, type: mode==='link'?'email_change':'email' });
+        if(r.error){ toast('That code didn\'t work. Try again.'); return; }
+        const { data:{ user } } = await NW.sb.auth.getUser(); NW.user=user;
+        if(mode==='link'){ toast('Email added! Your account is safe.'); mode=null; draw(); return; }
+        mode=null; await nwRefresh(); nwSubscribe(); toast('Signed in!');
+        if(user.id!==before){ const cl=await nwFetchCloud(); if(cl && cl.g){ await nwLoadCloud(); return; } else if(G){ nwProfile(); nwCloudSave(true); } }
+        draw(); };
+    };
+    drawF();
+  }
+  NW.listeners.add(live); draw();
+  if(NW.state==='on') nwRefresh();
 }
 
 window.addEventListener('load',()=>{
   bindControls(); resize(); requestAnimationFrame(loop); titleScreen();
+  { const mc=$('#mailchip'); if(mc) mc.onclick=()=>{ if(!UI_BUSY && G) openMailbox(); }; }
+  // offer a cloud save on the title screen when it's newer than this device's save
+  nwInit().then(async()=>{ const t=$('#title'); if(!t || NW.state!=='on') return; const c=await nwFetchCloud(); const loc=loadSave();
+    if(!c || !c.g || (loc && (loc.savedAt||0) >= c.t-5000) || !$('#title')) return;
+    const col=t.querySelector('.btn') && t.querySelector('.btn').parentNode; if(!col) return;
+    const b=el('div','btn gold',`☁ Continue from cloud<div class="small" style="color:#3a1a0a">${esc(c.name)} · Lv ${c.lvl} · ${nwAgo(c.t)}</div>`);
+    b.onclick=()=>{ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(c.g)); }catch(e){} location.reload(); };
+    col.insertBefore(b, col.firstChild); });
 });
 </script></body></html>
