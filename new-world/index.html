@@ -3677,7 +3677,7 @@ function say(lines, who, portrait){
   return new Promise(res=>{
     UI_BUSY++;
     const ov=el('div','ov'); const d=el('div','panel dlg');
-    if(portrait){ const pi=el('img','dlg-portrait'+(portrait==='npc_slime'?' small':'')); pi.onerror=()=>pi.remove(); pi.src=`art/${portrait}.webp?v=12`; ov.appendChild(pi); }
+    if(portrait){ const pi=el('img','dlg-portrait'+(portrait==='npc_slime'?' small':'')); pi.onerror=()=>pi.remove(); pi.src=`art/${portrait}.webp?v=13`; ov.appendChild(pi); }
     if(who) d.appendChild(el('div','who',who));
     const txt=el('div'); d.appendChild(txt); d.appendChild(el('div','more','▼'));
     ov.appendChild(d); view().appendChild(ov);
@@ -5667,7 +5667,7 @@ function masterSplash(n){
   return new Promise(res=>{
     UI_BUSY++;
     const s=el('div','splash'); s.style.setProperty('--c',n.color||'#c9953e');
-    s.innerHTML=`<div class="bgx"></div><div class="stripe"></div><img src="art/${n.portrait}.webp?v=12" alt=""><div class="txt"><div class="k">TOWER MASTER</div><div class="n">${n.name.replace('Master ','')}</div><div class="t">${n.tower}</div></div>`;
+    s.innerHTML=`<div class="bgx"></div><div class="stripe"></div><img src="art/${n.portrait}.webp?v=13" alt=""><div class="txt"><div class="k">TOWER MASTER</div><div class="n">${n.name.replace('Master ','')}</div><div class="t">${n.tower}</div></div>`;
     $('#view').appendChild(s);
     let done=false; const fin=()=>{ if(done) return; done=true; s.style.transition='opacity .3s'; s.style.opacity=0; setTimeout(()=>{ s.remove(); UI_BUSY--; res(); },300); };
     s.onclick=fin; setTimeout(fin,2600);
