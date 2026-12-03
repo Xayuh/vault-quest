@@ -383,6 +383,11 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 #nwgate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:radial-gradient(ellipse at 50% 30%,#3a1a12,#0c0605 75%)}
 #nwgate .logo{max-width:min(320px,80%);height:auto}
 .nwgcard{width:min(340px,100%);padding:14px}
+.nwav{background-repeat:no-repeat;border:0!important;border-radius:0!important;box-shadow:none!important;background-color:transparent!important;filter:drop-shadow(0 2px 3px #000a)}
+.avgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.avopt{aspect-ratio:1;border-radius:12px;border:2px solid transparent;padding:3px;cursor:pointer;background:#1a0d0a}
+.avopt span{display:block;width:100%;height:100%;background-repeat:no-repeat}
+.avopt.on{border-color:#ffd98a;box-shadow:0 0 10px #ffd98a88;background:#3a2010}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -6246,7 +6251,7 @@ function nwCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let 
 async function nwProfile(){
   if(!NW.sb || !nwMe() || !G || !nwSignedIn()) return;
   const h=hero(), m=curMap();
-  const data={ name:String(G.name||'Adventurer').slice(0,16), code:(NW.prof&&NW.prof.code)||nwCode(), lvl:h?h.lvl:1, race:h?SPECIES[h.sp].n:'', look:G.look||null, rune:G.rune||null, map:m?m.name:'', t:Date.now() };
+  const data={ name:String(G.name||'Adventurer').slice(0,16), code:(NW.prof&&NW.prof.code)||nwCode(), lvl:h?h.lvl:1, race:h?SPECIES[h.sp].n:'', look:G.look||null, rune:G.rune||null, avatar:G.avatar!=null?G.avatar:(NW.prof&&NW.prof.avatar!=null?NW.prof.avatar:0), map:m?m.name:'', t:Date.now() };
   const { error } = await NW.sb.from('docs').upsert({ path:'nwp/'+nwMe(), coll:'nwp', data });
   if(!error){ NW.prof=data; NW.profs[nwMe()]=data; }
   return !error;
@@ -6282,9 +6287,11 @@ function nwSubscribe(){
       nwRefresh(); })
     .subscribe();
 }
-function nwAvatar(p, px){ px=px||44; const look=p&&p.look; const nm=(p&&p.name||'?').slice(0,1).toUpperCase();
-  if(!look || look[0]!=='R' || !SHEETS.lk_base) return `<span class="nwav" style="width:${px}px;height:${px}px"><b>${esc(nm)}</b></span>`;
-  const cell=px*4.3; return `<span class="nwav" style="width:${px}px;height:${px}px"><i style="${sprCss(['lk_'+(p.rune||'base'), look[1]])};width:${cell}px;height:${cell}px;left:${px/2-cell*.55}px;top:${px/2-cell*.245}px"></i></span>`; }
+// profile pictures: players pick one of these badges (their hero is never used)
+const AVATARS=['Ember Drake','Bubble Slime','Frost Owl','Flame Fox','Grinning Mimic','Crystal Golem','Wisp Lantern','Sun Phoenix','Bat King','Bloom Fairy'];
+function avCss(i){ i=((i|0)%AVATARS.length+AVATARS.length)%AVATARS.length; return `background-image:url(art/avatars.webp);background-size:500% 200%;background-position:${(i%5)*25}% ${Math.floor(i/5)*100}%`; }
+function nwAvatar(p, px){ px=px||44; const i=p&&p.avatar!=null?p.avatar:0;
+  return `<span class="nwav" style="width:${px}px;height:${px}px;${avCss(i)}" title="${esc(AVATARS[i]||'')}"></span>`; }
 function nwName(id, fallback){ const p=NW.profs[id]; if(p&&p.name) return p.name; const f=NW.fr.find(x=>x.other===id); return (f&&f.names&&f.names[id]) || fallback || 'A friend'; }
 const nwFriends = () => NW.fr.filter(f=>f.status==='accepted');
 const nwIncoming = () => NW.fr.filter(f=>f.status==='pending' && f.from!==nwMe());
@@ -6329,7 +6336,7 @@ function openMailbox(tab){
   const sc=screen('Mailbox', ()=>NW.listeners.delete(live));
   const tabs=el('div','tt-tabs'); sc.body.appendChild(tabs);
   const body=el('div',''); sc.body.appendChild(body);
-  const T=[['news','<img src="art/ic_mailbox.webp" class="nwic" style="width:22px;height:22px" alt="">Updates',()=>nwNewsUnread()],['msg','<img src="art/ic_letter.webp" class="nwic" style="width:22px;height:22px" alt="">Messages',()=>nwUnreadMail().length],['friends','<img src="art/ic_friends.webp" class="nwic" style="width:22px;height:22px" alt="">Friends',()=>nwIncoming().length],['acct',()=>nwAvatar(NW.prof||{name:G&&G.name},24)+'Account',()=>0]];
+  const T=[['news','<img src="art/ic_mailbox.webp" class="nwic" style="width:22px;height:22px" alt="">Updates',()=>nwNewsUnread()],['msg','<img src="art/ic_letter.webp" class="nwic" style="width:22px;height:22px" alt="">Messages',()=>nwUnreadMail().length],['friends','<img src="art/ic_friends.webp" class="nwic" style="width:22px;height:22px" alt="">Friends',()=>nwIncoming().length],['acct',()=>nwAvatar({avatar:G&&G.avatar!=null?G.avatar:(NW.prof&&NW.prof.avatar)},26)+'Account',()=>0]];
   function drawTabs(){ tabs.innerHTML=''; T.forEach(([k,n,c])=>{ const b=el('div','tt-tab'+(k===cur?' on':''),(typeof n==='function'?n():n)+(c()?` <span class="mbadge in">${c()}</span>`:'')); b.onclick=()=>{ cur=k; thread=null; draw(); }; tabs.appendChild(b); }); }
   function draw(){
     drawTabs(); body.innerHTML='';
@@ -6424,6 +6431,14 @@ function openMailbox(tab){
   }
   function drawAcct(){
     const u=NW.user;
+    const pk=el('div','card'); pk.style.marginBottom='8px'; body.appendChild(pk);
+    const drawPick=()=>{ const curAv=G&&G.avatar!=null?G.avatar:(NW.prof&&NW.prof.avatar!=null?NW.prof.avatar:0);
+      pk.innerHTML=`<div class="nwrow">${nwAvatar({avatar:curAv},64)}<div><b class="fname">Profile picture</b><div class="small">${esc(AVATARS[curAv])} · friends see this next to your name</div></div></div><div class="avgrid"></div>`;
+      const g=pk.querySelector('.avgrid');
+      AVATARS.forEach((n,i)=>{ const b=el('div','avopt'+(i===curAv?' on':''),`<span style="${avCss(i)}"></span>`); b.title=n;
+        b.onclick=async()=>{ if(G) G.avatar=i; if(NW.prof) NW.prof.avatar=i; sfx('blip'); drawPick(); drawTabs(); if(G){ save(true); await nwProfile(); } else if(NW.prof){ await NW.sb.from('docs').upsert({ path:'nwp/'+nwMe(), coll:'nwp', data:{...NW.prof, avatar:i} }); } toast(n+' chosen!'); };
+        g.appendChild(b); }); };
+    drawPick();
     const c=el('div','card'); c.innerHTML=`<b>Signed in</b><div class="small" style="margin-top:4px">${esc(u.email)}<br>Sign in with this email on any phone or computer to play your hero there. The same account also works in Vault Quest.</div>`;
     body.appendChild(c);
     const cs=el('div','card'); cs.style.marginTop='8px'; body.appendChild(cs);
