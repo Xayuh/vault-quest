@@ -5112,9 +5112,10 @@ function rollWeather(){
 }
 let SKY_LAST=0, SKY_HUD=-1, SKY_NIGHT=null;
 function skyTick(t){
-  if(!G || G.tAbs==null){ SKY_LAST=t; return; }
-  const dt=Math.min(250, t-(SKY_LAST||t)); SKY_LAST=t;
-  if(UI_BUSY || TRANS || B || $('#title')) return;
+  if(!G || G.tAbs==null){ SKY_LAST=Date.now(); return; }
+  // the clock never stops while the game is open: menus, battles, dialogs and a backgrounded tab all count
+  const now=Date.now(), dt=Math.min(86400000, now-(SKY_LAST||now)); SKY_LAST=now;
+  if($('#title')) return;   // (time starts once you're in the world)
   G.tAbs += dt/1000*SKY_RATE;
   if(G.tAbs >= G.wx.until) rollWeather();
   const nightNow=isNight(); if(nightNow!==SKY_NIGHT){ if(SKY_NIGHT!==null) toast(nightNow?'Night falls. Shops close at 22:00.':'Dawn breaks over the land.'); SKY_NIGHT=nightNow; }
@@ -6129,7 +6130,7 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
   { id:'2026-12-03-night', date:'Dec 3, 2026', title:'Longer days, real nights',
-    body:'• A full day now lasts about 24 minutes of play.\n• Shops close from 22:00 to 6:00, and there is no skipping ahead any more. The locked door tells you how long until it opens.\n• You now walk behind buildings instead of over their roofs.' },
+    body:'• A full day now lasts about 24 minutes, and the clock never pauses, not even in menus or battles.\n• Shops close from 22:00 to 6:00, and there is no skipping ahead any more. The locked door tells you how long until it opens.\n• You now walk behind buildings instead of over their roofs.' },
   { id:'2026-12-03-online', date:'Dec 3, 2026', title:'Mailbox, friends and accounts',
     body:'You now have a Mailbox! Update notes like this one arrive here.\n\nOpen the Friends tab to find your friend code. Share it, add friends by their code, and send them messages.\n\nYour game is also saved to the cloud. Add your email under Account to keep your hero safe and play it on another phone.' },
   { id:'2026-12-03-polish', date:'Dec 3, 2026', title:'Battle and world polish',
