@@ -1615,11 +1615,14 @@ function mapLevel(m){
 }
 // tamer look reflects the armor you wear
 const PLAYER_WALKS=[0,1,2,3,4,5,6,7,8,9]; // R-sheet look indices that have a walk_p<i>.webp
+// rune-skin walk sheets that exist as art/walk_p<i>_<rune>.webp (add each one here as it's made)
+const RUNE_WALKS=new Set([]);
 function playerPx(){
   const o=Object.assign({}, pxFromSp(G.look));
   const a=G.gear && G.gear.equip.armor; if(a) o.vest = ['#7a4a2a','#2f8a4a','#2f5fa8','#6a3a9a','#c8861a'][a.r];
   if(G.rune){ const r=RUNES.find(x=>x.id===G.rune); if(r) o.vest=r.c; }
   if(G.look && G.look[0]==='R' && PLAYER_WALKS.includes(G.look[1])) o.walk='p'+G.look[1];
+  if(o.walk && G.rune && RUNE_WALKS.has(G.look[1]+'_'+G.rune)) o.walk='p'+G.look[1]+'_'+G.rune;   // pixel rune skin, when its sheet exists
   return o;
 }
 
