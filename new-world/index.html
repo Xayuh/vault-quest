@@ -4627,7 +4627,13 @@ async function afterStep(){
   }
 }
 
-async function fade(on){ const f=$('#fade'); f.style.opacity=on?1:0; await sleep(220); }
+async function fade(on){ const f=$('#fade'); f.style.opacity=on?1:0; FADE_AT=on?performance.now():0; await sleep(220); }
+// safety net: never leave the player on a black screen
+let FADE_AT=0, LAST_ERR='';
+function nwLogErr(e){ LAST_ERR=String(e&&(e.stack||e.message)||e).slice(0,400); try{ localStorage.setItem('nw_lasterr', new Date().toISOString()+' '+LAST_ERR); }catch(_){} console.error(e); }
+window.addEventListener('error',e=>nwLogErr(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>nwLogErr(e.reason));
+setInterval(()=>{ const f=$('#fade'); if(f && f.style.opacity==='1' && FADE_AT && performance.now()-FADE_AT>7000 && !UI_BUSY && !$('#battle') && !$('.scene')){ f.style.opacity=0; FADE_AT=0; TRANS=false; if(G) updateHud(); toast('Oops, that got stuck. '+(LAST_ERR?'Error: '+LAST_ERR.split('\n')[0].slice(0,80):'')); } }, 1000);
 // wait for a map's art before revealing it, so nothing pops in late
 function preloadMap(M){
   const ims=[];
@@ -4644,6 +4650,10 @@ async function warpTo(map, x, y, stairs){
   TRANS=true; HELD=null;
   { const a=curMap(), bk=['interior','house'], M0=MAPS[map]; if(stairs) sfx('stairs'); else if(bk.includes(a.kind)||bk.includes(M0.kind)||['dungeon','tower'].includes(M0.kind)!==['dungeon','tower'].includes(a.kind)) sfx('door'); }
   await fade(true);
+  try{ await warpInner(map, x, y, stairs); }
+  catch(e){ nwLogErr(e); $('#fade').style.opacity=0; TRANS=false; }
+}
+async function warpInner(map, x, y, stairs){
   const M=MAPS[map];
   if(x==null||y==null){ [x,y]=M.start; }
   G.map=map; G.x=x; G.y=y;
@@ -5071,7 +5081,7 @@ function skyInit(){ if(G.tAbs==null) G.tAbs = (G.time!=null?G.time:9*60); if(!G.
 const tod = () => ((G.tAbs||0)%1440+1440)%1440;
 const isNight = () => { const t=tod(); return t>=21*60 || t<5*60; };
 // skip the clock forward to a time of day (next occurrence), with a fade
-async function waitUntil(h){ await fade(true); const d=Math.floor(G.tAbs/1440)+(tod()>=h*60?1:0); G.tAbs=d*1440+h*60; if(G.wx.until<G.tAbs) rollWeather(); SKY_HUD=-1; skyHud(); await sleep(500); await fade(false); }
+async function waitUntil(h){ await fade(true); try{ const d=Math.floor((G.tAbs||0)/1440)+(tod()>=h*60?1:0); G.tAbs=d*1440+h*60; if(!G.wx || G.wx.until<G.tAbs) rollWeather(); SKY_HUD=-1; skyHud(); await sleep(500); }catch(e){ nwLogErr(e); } finally{ await fade(false); } }
 const shopsOpen = () => { const t=tod(); return t>=6*60 && t<22*60; };
 const clockStr = () => { const t=Math.floor(tod()), h=Math.floor(t/60), m=t%60; return `${h}:${String(m).padStart(2,'0')}`; };
 const outdoorMap = m => m && ['town','route'].includes(m.kind);
