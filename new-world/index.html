@@ -380,6 +380,9 @@ textarea.mta{background:linear-gradient(160deg,#efdfba,#dcc392);color:#3a2414;bo
 textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .nwsend{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 12px}
 .nwsend img{width:30px;height:30px;filter:drop-shadow(0 1px 1px #0008)}
+#nwgate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;background:radial-gradient(ellipse at 50% 30%,#3a1a12,#0c0605 75%)}
+#nwgate .logo{max-width:min(320px,80%);height:auto}
+.nwgcard{width:min(340px,100%);padding:14px}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -3628,6 +3631,7 @@ async function openPlayerGuild(){
   let stopAll=()=>{};
   const sc=screen('Player Guilds', ()=>stopAll());
   sc.body.appendChild(el('div','card small','Connecting to the Registry…'));
+  if(!nwSignedIn()){ sc.body.innerHTML=''; const c=el('div','card'); c.innerHTML='<b class="fname">Player guilds need an account</b><div class="small">Sign in or create an account to found or join a guild with real players.</div>'; const box=el('div',''); box.style.marginTop='10px'; c.appendChild(box); sc.body.appendChild(c); nwAuthBox(box, async()=>{ await nwAfterSignIn(); sc.close(); openPlayerGuild(); }); return; }
   const P=await pgInit();
   if(!P){ sc.body.innerHTML=''; sc.body.appendChild(el('div','card small','The Registry is closed in this view. Player guilds need you to be signed in to Claude with access to this game, so other players can see your company.')); return; }
   const { db, uid } = P; let unsub=[], meDoc=null, guilds=[];
@@ -6129,6 +6133,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-03-accounts', date:'Dec 3, 2026', title:'Sign in or play as a guest',
+    body:'When the game opens you can now sign in with your email or continue as a guest.\n\nGuests play offline on their own device. Friends, messages, player guilds and cloud saves need an account. You can sign in any time from the Mailbox.' },
   { id:'2026-12-03-night', date:'Dec 3, 2026', title:'Longer days, real nights',
     body:'• A full day now lasts about 24 minutes, and the clock never pauses, not even in menus or battles.\n• Shops close from 22:00 to 6:00, and there is no skipping ahead any more. The locked door tells you how long until it opens.\n• You now walk behind buildings instead of over their roofs.' },
   { id:'2026-12-03-online', date:'Dec 3, 2026', title:'Mailbox, friends and accounts',
@@ -6154,22 +6160,91 @@ async function nwInit2(){
     if(!(await nwLoadLib())) throw new Error('offline');
     NW.sb = window.supabase.createClient(NW_SB.url, NW_SB.key, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'nw_auth', detectSessionInUrl:false } });
     let { data:{ session } } = await NW.sb.auth.getSession();
-    if(!session){ const r=await NW.sb.auth.signInAnonymously(); if(r.error) throw r.error; session=r.data.session; }
+    // old anonymous guest sessions are dropped: guests now play offline
+    if(session && (session.user.is_anonymous || !session.user.email)){ try{ await NW.sb.auth.signOut(); }catch(e){} session=null; }
+    if(!session){ NW.user=null; NW.state='guest'; nwEmit(); return NW.state; }
     NW.user=session.user;
-    NW.sb.auth.onAuthStateChange((ev,s)=>{ if(s && s.user){ const changed=!NW.user||NW.user.id!==s.user.id; NW.user=s.user; if(changed){ nwRefresh(); nwSubscribe(); } nwEmit(); } });
-    const probe=await NW.sb.rpc('nw_is_friend',{ other:'x' });   // missing until supabase/new-world.sql has been run
-    if(probe.error){ NW.state='nosetup'; NW.err=probe.error.message; nwEmit(); return NW.state; }
-    const ok=await nwRefresh();
-    NW.state = ok ? 'on' : 'nosetup';
-    nwSubscribe();
-    if(NW.hb) clearInterval(NW.hb); NW.hb=setInterval(()=>{ if(G && NW.state==='on') nwProfile(); nwRefresh(); }, 60000);
-    document.addEventListener('visibilitychange',()=>{ if(document.hidden) nwCloudSave(true); });
+    await nwGoOnline();
   }catch(e){ NW.state='off'; NW.err=String(e&&e.message||e); }
   nwEmit(); return NW.state;
 }
+// signed in with an account: switch on friends, messages and cloud saves
+async function nwGoOnline(){
+  const probe=await NW.sb.rpc('nw_is_friend',{ other:'x' });   // missing until supabase/new-world.sql has been run
+  if(probe.error){ NW.state='nosetup'; NW.err=probe.error.message; nwEmit(); return NW.state; }
+  NW.state='on';
+  const ok=await nwRefresh(); if(!ok) NW.state='nosetup';
+  nwSubscribe();
+  if(!NW.hb){ NW.hb=setInterval(()=>{ if(NW.state!=='on') return; if(G) nwProfile(); nwRefresh(); }, 60000);
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden) nwCloudSave(true); }); }
+  nwEmit(); return NW.state;
+}
+const nwSignedIn = () => NW.state==='on' && NW.user && !NW.user.is_anonymous && !!NW.user.email;
+async function nwSignOut(){ try{ await NW.sb.auth.signOut(); }catch(e){} if(NW.chan){ try{ NW.sb.removeChannel(NW.chan); }catch(e){} NW.chan=null; }
+  NW.user=null; NW.prof=null; NW.fr=[]; NW.mail=[]; NW.profs={}; NW.cloud=null; NW.state='guest'; nwEmit(); }
+// one email box for both signing in and creating an account (a 6-digit code is emailed either way)
+function nwAuthBox(box, onDone){
+  let email='';
+  box.innerHTML='';
+  box.appendChild(el('div','small','Enter your email. We\'ll send you a 6-digit code. New here? The same code creates your account.'));
+  const ei=el('input','name'); ei.type='email'; ei.placeholder='you@example.com'; ei.autocomplete='email'; ei.style.marginTop='8px'; box.appendChild(ei);
+  const sendB=el('div','btn gold','Email me a code'); sendB.style.marginTop='8px'; box.appendChild(sendB);
+  const ci=el('input','name'); ci.inputMode='numeric'; ci.autocomplete='one-time-code'; ci.placeholder='6-digit code'; ci.maxLength=8; ci.style.cssText='margin-top:8px;display:none'; box.appendChild(ci);
+  const ok=el('div','btn gold','Sign in'); ok.style.cssText='margin-top:8px;display:none'; box.appendChild(ok);
+  sendB.onclick=async()=>{ email=ei.value.trim(); if(!/^\S+@\S+\.\S+$/.test(email)){ toast('Enter a valid email.'); return; }
+    if(!NW.sb){ toast('You seem to be offline.'); return; }
+    sendB.textContent='Sending…'; sendB.style.pointerEvents='none';
+    const r=await NW.sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:true } });
+    sendB.textContent='Send a new code'; sendB.style.pointerEvents='';
+    if(r.error){ toast(/rate|seconds/i.test(r.error.message)?'Please wait a minute before asking for another code.':'Could not send: '+r.error.message); return; }
+    toast('Check your email for the code!'); ci.style.display=''; ok.style.display=''; ci.focus(); };
+  ok.onclick=async()=>{ const token=ci.value.replace(/\D/g,''); if(token.length<6){ toast('Enter the code from the email.'); return; }
+    ok.textContent='Signing in…';
+    let r=await NW.sb.auth.verifyOtp({ email, token, type:'email' });
+    if(r.error) r=await NW.sb.auth.verifyOtp({ email, token, type:'signup' });
+    ok.textContent='Sign in';
+    if(r.error){ toast('That code didn\'t work. Try again.'); return; }
+    const { data:{ user } } = await NW.sb.auth.getUser(); NW.user=user;
+    await nwGoOnline(); toast('Signed in!');
+    if(onDone) onDone();
+  };
+}
+// after signing in mid-game: bring down the account's hero, or back this one up to it
+async function nwAfterSignIn(){
+  if(!G) return; const cl=await nwFetchCloud();
+  if(cl && cl.g){ await nwLoadCloud(); return; }
+  nwProfile(); save(true); nwCloudSave(true);
+}
+// the first screen: sign in, or play as a guest (offline: no friends, messages, player guilds or cloud saves)
+function nwGate(){
+  const t=$('#title'); if(!t || $('#nwgate')) return;
+  nwInit();
+  const g=el('div',''); g.id='nwgate';
+  g.innerHTML=`<img class="logo" src="art/logo.webp" alt="Vault Quest: A New World">`;
+  const card=el('div','card nwgcard');
+  const head=el('div','nwh','Welcome, traveler'); head.style.margin='0 0 4px'; card.appendChild(head);
+  const box=el('div',''); card.appendChild(box);
+  const guest=el('div','btn','Continue as guest'); guest.style.marginTop='12px';
+  const note=el('div','small','Guests play offline on this device only: no friends, messages, player guilds or cloud saves. You can sign in later from the Mailbox.'); note.style.cssText='margin-top:6px;opacity:.8';
+  card.appendChild(guest); card.appendChild(note); g.appendChild(card); t.appendChild(g);
+  const close=()=>{ g.remove(); };
+  guest.onclick=()=>{ sfx('blip'); close(); };
+  const fill=()=>{
+    if(NW.state==='connecting'){ box.innerHTML='<div class="small">Connecting…</div>'; return; }
+    if(NW.state==='off'){ box.innerHTML='<div class="small">You seem to be offline, so signing in isn\'t available right now.</div>'; return; }
+    nwAuthBox(box, ()=>{ close(); titleCloudOffer(); });
+  };
+  fill(); if(NW.state==='connecting') nwInit().then(fill);
+}
+function titleCloudOffer(){ (async()=>{ const t=$('#title'); if(!t || NW.state!=='on') return; const c=await nwFetchCloud(); const loc=loadSave();
+    if(!c || !c.g || (loc && (loc.savedAt||0) >= c.t-5000) || !$('#title') || $('#nwcloudbtn')) return;
+    const col=t.querySelector('.btn') && t.querySelector('.btn').parentNode; if(!col) return;
+    const b=el('div','btn gold',`☁ Continue from cloud<div class="small" style="color:#3a1a0a">${esc(c.name)} · Lv ${c.lvl} · ${nwAgo(c.t)}</div>`); b.id='nwcloudbtn';
+    b.onclick=()=>{ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(c.g)); }catch(e){} location.reload(); };
+    col.insertBefore(b, col.firstChild); })(); }
 function nwCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<8;i++){ s+=A[Math.floor(Math.random()*A.length)]; if(i===3) s+='-'; } return s; }
 async function nwProfile(){
-  if(!NW.sb || !nwMe() || !G) return;
+  if(!NW.sb || !nwMe() || !G || !nwSignedIn()) return;
   const h=hero(), m=curMap();
   const data={ name:String(G.name||'Adventurer').slice(0,16), code:(NW.prof&&NW.prof.code)||nwCode(), lvl:h?h.lvl:1, race:h?SPECIES[h.sp].n:'', look:G.look||null, rune:G.rune||null, map:m?m.name:'', t:Date.now() };
   const { error } = await NW.sb.from('docs').upsert({ path:'nwp/'+nwMe(), coll:'nwp', data });
@@ -6177,7 +6252,7 @@ async function nwProfile(){
   return !error;
 }
 async function nwRefresh(){
-  if(!NW.sb || !nwMe()) return false;
+  if(!NW.sb || !nwMe() || (NW.state!=='on' && NW.state!=='nosetup')) return false;
   const me=nwMe();
   const [p, f, m] = await Promise.all([
     NW.sb.from('docs').select('data').eq('path','nwp/'+me).maybeSingle(),
@@ -6225,7 +6300,7 @@ function nwBadge(){
 
 // ---- cloud save: every save is mirrored to your account (at most every 20s) ----
 function nwCloudSave(now){
-  if(!NW.sb || !nwMe() || !G || NW.state!=='on') return;
+  if(!NW.sb || !nwSignedIn() || !G) return;
   const go=async()=>{ NW.saveT=null; try{ const g=JSON.parse(JSON.stringify(G)); const body=JSON.stringify(g); if(body.length>550000) return;
       const h=hero(); const { error } = await NW.sb.from('docs').upsert({ path:'nwsave/'+nwMe(), coll:'nwsave', data:{ g, t:Date.now(), name:G.name, lvl:h?h.lvl:1, map:curMap()?curMap().name:'' } });
       if(!error){ NW.lastUp=Date.now(); NW.cloud={ t:NW.lastUp, name:G.name, lvl:h?h.lvl:1 }; } }catch(e){} };
@@ -6262,6 +6337,9 @@ function openMailbox(tab){
     if(NW.state==='connecting'){ body.appendChild(el('div','card small','Connecting…')); return; }
     if(NW.state==='off'){ body.appendChild(el('div','card small','You seem to be offline, so friends, messages and cloud saves are unavailable right now. Update notes still work.')); return; }
     if(NW.state==='nosetup'){ body.appendChild(el('div','card small','The online services are still being set up. Check back soon!')); return; }
+    if(!nwSignedIn()){ const c=el('div','card'); c.innerHTML=`<div class="nwrow">${'<img src="art/ic_friends.webp" class="nwic" style="width:56px;height:56px" alt="">'}<div><b class="fname">You're playing as a guest</b><div class="small">${cur==='acct'?'Sign in or create an account to keep your hero in the cloud and play it on any device.':'Friends, messages and player guilds need an account.'}</div></div></div>`;
+      const box=el('div',''); box.style.marginTop='10px'; c.appendChild(box); body.appendChild(c);
+      nwAuthBox(box, async()=>{ await nwAfterSignIn(); draw(); }); return; }
     if(cur==='msg') return thread ? drawThread(thread) : drawInbox();
     if(cur==='friends') return drawFriends();
     if(cur==='acct') return drawAcct();
@@ -6345,10 +6423,8 @@ function openMailbox(tab){
       out.forEach(f=>{ const d=el('div','card mrow'); d.innerHTML=`<b>${esc(nwName(f.other))}</b>`; const x=el('div','btn sm','Cancel'); x.style.cssText='position:absolute;right:8px;top:6px'; x.onclick=async()=>{ await NW.sb.rpc('nw_friend_remove',{ other:f.other }); nwRefresh(); }; d.appendChild(x); body.appendChild(d); }); }
   }
   function drawAcct(){
-    const u=NW.user, guest=nwIsGuest();
-    const c=el('div','card'); c.innerHTML=guest
-      ? `<b>Guest account</b><div class="small" style="margin-top:4px">You're playing as a guest. Your hero is saved to the cloud, but only this device can get back in. Add your email to keep your account and play on other devices.</div>`
-      : `<b>Signed in</b><div class="small" style="margin-top:4px">${esc(u.email)}<br>Sign in with this email on any phone or computer to play your hero there. The same account also works in Vault Quest.</div>`;
+    const u=NW.user;
+    const c=el('div','card'); c.innerHTML=`<b>Signed in</b><div class="small" style="margin-top:4px">${esc(u.email)}<br>Sign in with this email on any phone or computer to play your hero there. The same account also works in Vault Quest.</div>`;
     body.appendChild(c);
     const cs=el('div','card'); cs.style.marginTop='8px'; body.appendChild(cs);
     const drawCloud=()=>{ const k=NW.cloud; cs.innerHTML=`<b>Cloud save</b><div class="small" style="margin-top:4px">${k?`${esc(k.name)} · Lv ${k.lvl} · saved ${nwAgo(k.t)}`:'Saving automatically while you play.'}</div>`;
@@ -6361,9 +6437,7 @@ function openMailbox(tab){
     let mode=null, email='';
     const drawF=()=>{ f.innerHTML='';
       if(!mode){
-        if(guest){ const a=el('div','btn gold','Add email to keep my account'); a.onclick=()=>{ mode='link'; drawF(); }; f.appendChild(a); }
-        const s=el('div','btn','Sign in to a different account'); s.style.marginTop='8px'; s.onclick=()=>{ mode='login'; drawF(); }; f.appendChild(s);
-        if(!guest){ const o=el('div','btn sm','Sign out'); o.style.marginTop='8px'; o.onclick=async()=>{ if(!(await confirmBox('Sign out? This device will start a new guest account. Your hero stays saved in your account.'))) return; await NW.sb.auth.signOut(); NW_INIT=null; NW.user=null; NW.prof=null; NW.fr=[]; NW.mail=[]; await nwInit(); draw(); }; f.appendChild(o); }
+        const o=el('div','btn','Sign out'); o.onclick=async()=>{ if(!(await confirmBox('Sign out? You\'ll keep playing on this device as a guest. Your hero stays saved in your account.'))) return; save(true); nwCloudSave(true); await new Promise(r=>setTimeout(r,800)); await nwSignOut(); draw(); }; f.appendChild(o);
         return; }
       f.appendChild(el('div','small',mode==='link'?'We\'ll email you a 6-digit code to confirm it\'s yours.':'Enter the email on your account. We\'ll send you a 6-digit code.'));
       const ei=el('input','name'); ei.type='email'; ei.placeholder='you@example.com'; ei.value=email; ei.style.marginTop='6px'; f.appendChild(ei);
@@ -6397,11 +6471,8 @@ window.addEventListener('load',()=>{
   bindControls(); resize(); requestAnimationFrame(loop); titleScreen();
   { const mc=$('#mailchip'); if(mc) mc.onclick=()=>{ if(!UI_BUSY && G) openMailbox(); }; }
   // offer a cloud save on the title screen when it's newer than this device's save
-  nwInit().then(async()=>{ const t=$('#title'); if(!t || NW.state!=='on') return; const c=await nwFetchCloud(); const loc=loadSave();
-    if(!c || !c.g || (loc && (loc.savedAt||0) >= c.t-5000) || !$('#title')) return;
-    const col=t.querySelector('.btn') && t.querySelector('.btn').parentNode; if(!col) return;
-    const b=el('div','btn gold',`☁ Continue from cloud<div class="small" style="color:#3a1a0a">${esc(c.name)} · Lv ${c.lvl} · ${nwAgo(c.t)}</div>`);
-    b.onclick=()=>{ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(c.g)); }catch(e){} location.reload(); };
-    col.insertBefore(b, col.firstChild); });
+  // sign in or continue as a guest, right away
+  nwGate();
+  nwInit().then(st=>{ if(st==='on' || st==='nosetup'){ const g=$('#nwgate'); if(g) g.remove(); titleCloudOffer(); } });
 });
 </script></body></html>
