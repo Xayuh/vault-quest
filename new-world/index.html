@@ -64,6 +64,13 @@ html,body{margin:0;height:100%;background:#120807;color:#f6e7c8;font-family:"Tre
 .bar > i{display:block;height:100%;background:linear-gradient(#7dff8a,#2fbf47);transition:width .5s}
 .bar.mid > i{background:linear-gradient(#ffe36b,#d6a51f)}
 .bar.low > i{background:linear-gradient(#ff7a6b,#c42d1f)}
+.bar > b.healgain{position:absolute;top:0;bottom:0;background:linear-gradient(#eaffc8,#8dff7a);box-shadow:0 0 8px #b6ff9a;opacity:.55;animation:healgain 1.8s forwards;pointer-events:none}
+@keyframes healgain{0%{opacity:.9}70%{opacity:.6}100%{opacity:0}}
+.bar.healing{position:relative;box-shadow:0 0 10px #7dff8a,0 0 2px #fff}
+.bar.healing > i{transition:width 1.3s cubic-bezier(.3,.7,.4,1);filter:brightness(1.25)}
+.hpn.heal{color:#9dff9a;text-shadow:0 0 6px #5fff6a}
+.healpop{position:absolute;z-index:5;transform:translate(-50%,0);font-weight:900;font-size:28px;color:#9dff9a;text-shadow:0 2px 0 #0a3a10,0 0 10px #4dff5a;pointer-events:none;animation:healpop 1.6s ease-out forwards}
+@keyframes healpop{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-60px}}
 .bar.xp{height:5px}.bar.xp > i{background:linear-gradient(#8fd6ff,#3a88d8)}
 .small{font-size:12px;opacity:.85}
 .gold{color:#ffd98a}
@@ -161,7 +168,8 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 .human-pv.f{background-image:url(art/human_f.webp?v=5),radial-gradient(ellipse at 50% 85%,#3a3046,#1a1420)}
 
 #csp{width:34%;aspect-ratio:1;left:34%;bottom:20%}
-#psp.hero{width:58%;left:-2%;bottom:2%}
+#psp.hero{width:74%;left:-10%;bottom:6%}
+body.land #psp.hero{width:auto;height:90%;left:-2%;bottom:0}
 #csp.lunge{transform:translate(14%,-8%)}
 #ccard{left:10px;bottom:12px;width:40%;padding:5px 8px;display:none}
 #ccard .nm{font-size:12px}
@@ -345,12 +353,12 @@ body.land #ftcard{top:auto;bottom:12px;left:10px;width:38%}
 </div>
 <script>// ===================== DATA =====================
 const SHEETS = {
-  M:  { src:'art/sheet_monsters.webp', c:5, r:4 },
+  M:  { src:'art/sheet_monsters.webp?v=2', c:5, r:4 },
   M2: { src:'art/sheet_mons2.webp',    c:6, r:4 },
-  P:  { src:'art/sheet_pets.webp',     c:5, r:2 },
+  P:  { src:'art/sheet_pets.webp?v=2',     c:5, r:2 },
   R:  { src:'art/sheet_races.webp',    c:5, r:2 },
   Y:  { src:'art/sheet_hero_young.webp', c:6, r:5 },
-  L:  { src:'art/leviathan.webp',      c:1, r:1 },
+  L:  { src:'art/leviathan.webp?v=2',      c:1, r:1 },
   B:  { src:'art/sheet_backs.webp',    c:4, r:2 },
   O:  { src:'art/sheet_owls.webp',     c:3, r:2 },
   D:  { src:'art/sheet_dragons.webp',  c:3, r:2 },
@@ -2166,7 +2174,7 @@ const FAMILIES = [
     [[1,'tackle'],[1,'roar'],[7,'quickstrike'],[12,'harden'],[18,'headbutt'],[26,'focus'],[34,'crushblow']]],
 ];
 // new family line sheets (3x2: fronts on top, backs below)
-const FAM_ART = { storm:'art/sheet_fox.webp', blood:'art/sheet_bat.webp', shadow:'art/sheet_lantern.webp', earth:'art/sheet_golem.webp', verdant:'art/sheet_fairy.webp', void:'art/sheet_mimic.webp', frost:'art/sheet_bird.webp', celestial:'art/sheet_owl2.webp', neutral:'art/sheet_hound.webp' };
+const FAM_ART = { storm:'art/sheet_fox.webp?v=2', blood:'art/sheet_bat.webp', shadow:'art/sheet_lantern.webp', earth:'art/sheet_golem.webp', verdant:'art/sheet_fairy.webp', void:'art/sheet_mimic.webp', frost:'art/sheet_bird.webp', celestial:'art/sheet_owl2.webp', neutral:'art/sheet_hound.webp' };
 for(const r in FAM_ART) SHEETS['fam_'+r]={ src:FAM_ART[r], c:3, r:2 };
 for(const [rune, ids, names, base, lv, L] of FAMILIES){
   const t=RUNE_TYPE[rune];
@@ -3669,7 +3677,7 @@ function say(lines, who, portrait){
   return new Promise(res=>{
     UI_BUSY++;
     const ov=el('div','ov'); const d=el('div','panel dlg');
-    if(portrait){ const pi=el('img','dlg-portrait'+(portrait==='npc_slime'?' small':'')); pi.onerror=()=>pi.remove(); pi.src=`art/${portrait}.webp?v=11`; ov.appendChild(pi); }
+    if(portrait){ const pi=el('img','dlg-portrait'+(portrait==='npc_slime'?' small':'')); pi.onerror=()=>pi.remove(); pi.src=`art/${portrait}.webp?v=12`; ov.appendChild(pi); }
     if(who) d.appendChild(el('div','who',who));
     const txt=el('div'); d.appendChild(txt); d.appendChild(el('div','more','▼'));
     ov.appendChild(d); view().appendChild(ov);
@@ -3819,7 +3827,7 @@ function openBag(inBattle){
           if(it.rs){ if(inBattle) return toast('Runestones can only be used outside battle.'); pickMon('Awaken which Tamable?', async m=>{ sc.close(); await useRunestone(id,m); }, m=>!m.hero); return; }
           if(it.ward){ if(inBattle) return toast('Not during a battle!'); G.ward=150; addItem(id,-1); toast('The incense smoulders. Wild monsters will keep away.'); draw(); return; }
           if(it.orb){ if(inBattle!=='wild'){ toast(inBattle==='boss'?'It refuses any contract!':'That monster is already bound to a tamer!'); return; } fin({item:id}); sc.close(); return; }
-          pickMon('Use '+it.n+' on…', m=>{ const msg=useItemOn(id,m); if(inBattle && !/effect|full|down\. Use|Can't/.test(msg)){ fin({item:id,target:m,msg}); sc.close(); } else { toast(msg); draw(); } });
+          pickMon('Use '+it.n+' on…', m=>{ const before=m.hp, msg=useItemOn(id,m); if(inBattle && !/effect|full|down\. Use|Can't/.test(msg)){ fin({item:id,target:m,msg,before}); sc.close(); } else { toast(msg); draw(); } });
         }; c.appendChild(b); }
         sc.body.appendChild(c); });
     };
@@ -4510,7 +4518,7 @@ function render(t){
     drawPx(c,playerPx(),G.dir,frame,pcx,pby,s);
     // tall grass overlay
     const tt=tileAt(m,Math.round(px),Math.round(py));
-    if(tt===',' && !walking){ if(tilesReady()){ const T=TILEIMG.naturalWidth/4; c.drawImage(TILEIMG,2*T,T*.55,T,T*.45,pcx-s/2,pby-s*.5,s,s*.45); } else { c.fillStyle='#2f7a2a'; for(let i=0;i<4;i++){ const bx=pcx-s*.5+i*s*.25; c.beginPath(); c.moveTo(bx,pby); c.lineTo(bx+s*.12,pby-s*.32); c.lineTo(bx+s*.24,pby); c.fill(); } } }
+    if(tt===','){ if(tilesReady()){ const T=TILEIMG.naturalWidth/4; c.drawImage(TILEIMG,2*T,T*.55,T,T*.45,pcx-s/2,pby-s*.5,s,s*.45); } else { c.fillStyle='#2f7a2a'; for(let i=0;i<4;i++){ const bx=pcx-s*.5+i*s*.25; c.beginPath(); c.moveTo(bx,pby); c.lineTo(bx+s*.12,pby-s*.32); c.lineTo(bx+s*.24,pby); c.fill(); } } }
   }});
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
   if(m.kind!=='interior'&&m.kind!=='house') BANNER_Q.forEach(q=>floatBanner(c,q,ox,oy,s,t));
@@ -5009,7 +5017,7 @@ function openAltar(){
 // One game hour passes every real minute while you explore (the clock stops in menus and battles).
 // Night and weather tint the outdoors, shift which monsters roam, close shops late at night and power up some elements.
 
-const SKY_RATE = 1;            // game minutes per real second
+const SKY_RATE = 2;            // game minutes per real second (a full day ≈ 12 real minutes)
 const WX = {
   clear:  { n:'Clear',  ic:'☀️', w:45 },
   cloudy: { n:'Cloudy', ic:'☁️', w:20 },
@@ -5024,9 +5032,15 @@ async function waitUntil(h){ await fade(true); const d=Math.floor(G.tAbs/1440)+(
 const shopsOpen = () => { const t=tod(); return t>=6*60 && t<22*60; };
 const clockStr = () => { const t=Math.floor(tod()), h=Math.floor(t/60), m=t%60; return `${h}:${String(m).padStart(2,'0')}`; };
 const outdoorMap = m => m && ['town','route'].includes(m.kind);
-function skyDark(){ const t=tod()/60;
-  if(t>=7 && t<17) return 0; if(t>=5 && t<7) return .55*(7-t)/2; if(t>=17 && t<19) return .22*(t-17)/2; if(t>=19 && t<21) return .22+.33*(t-19)/2; return .55; }
-function duskGlow(){ const t=tod()/60; return t>=16.5 && t<20.5 ? Math.sin((t-16.5)/4*Math.PI) : t>=5 && t<7.5 ? .6*Math.sin((t-5)/2.5*Math.PI) : 0; }
+// keyframed sky over the day (hour → value), so the light keeps shifting instead of sitting flat all day
+const SKY_DARK_K=[[0,.64],[4.5,.64],[6,.34],[7.5,.04],[10,0],[14,0],[17,.06],[19,.22],[20.5,.48],[22,.64],[24,.64]];
+const SKY_TINT_K=[[0,[0,0,0,0]],[4.5,[0,0,0,0]],[5.5,[130,80,170,.12]],[6.5,[255,140,80,.22]],[8,[255,205,140,.10]],[10.5,[255,240,200,.03]],[13,[0,0,0,0]],
+  [15,[255,215,140,.07]],[17,[255,165,70,.17]],[18.5,[255,105,45,.26]],[19.5,[180,70,120,.2]],[21,[70,40,130,.08]],[22,[0,0,0,0]],[24,[0,0,0,0]]];
+function skyKey(K,h){ for(let i=1;i<K.length;i++){ if(h<=K[i][0]){ const [h0,a]=K[i-1], [h1,b]=K[i], k=(h-h0)/Math.max(.001,h1-h0);
+  return Array.isArray(a) ? a.map((v,j)=>v+(b[j]-v)*k) : a+(b-a)*k; } } return K[K.length-1][1]; }
+function skyDark(){ return skyKey(SKY_DARK_K, tod()/60); }
+function skyTint(){ return skyKey(SKY_TINT_K, tod()/60); }
+function skyCss(){ const [r,g,b,a]=skyTint(), d=skyDark(); return `linear-gradient(rgba(${r|0},${g|0},${b|0},${a.toFixed(3)}),rgba(${r|0},${g|0},${b|0},${a.toFixed(3)})),linear-gradient(rgba(8,12,42,${(d*.85).toFixed(3)}),rgba(8,12,42,${(d*.85).toFixed(3)}))`; }
 const wxNow = () => (G.wx && WX[G.wx.k]) ? G.wx.k : 'clear';
 
 function rollWeather(){
@@ -5090,11 +5104,12 @@ function skyBattleNote(){
 let SKY_C=null, RAIN=[], FLASH=0, THUNDER_AT=0;
 function drawSky(c, m, ox, oy, pcx, pcy, s, t){
   if(!outdoorMap(m)) return;
-  const W=c.canvas.width, H=c.canvas.height, k=wxNow(), dark=skyDark(), glow=duskGlow();
+  const W=c.canvas.width, H=c.canvas.height, k=wxNow(), dark=skyDark(), tint=skyTint();
   // clouds and rain dim the day
   const dim={clear:0,cloudy:.1,rain:.18,storm:.3}[k];
   if(dim){ c.fillStyle=`rgba(40,50,70,${dim})`; c.fillRect(0,0,W,H); }
-  if(glow>0){ c.fillStyle=`rgba(255,120,50,${glow*.13})`; c.fillRect(0,0,W,H); }
+  // morning gold, afternoon warmth, sunset orange, dusk violet
+  if(tint[3]>.005){ c.fillStyle=`rgba(${tint[0]|0},${tint[1]|0},${tint[2]|0},${tint[3]*(dim?.6:1)})`; c.fillRect(0,0,W,H); }
   // night: a dark layer with holes where the lights are
   if(dark>0.01){
     if(!SKY_C || SKY_C.width!==W || SKY_C.height!==H){ SKY_C=document.createElement('canvas'); SKY_C.width=W; SKY_C.height=H; }
@@ -5109,7 +5124,7 @@ function drawSky(c, m, ox, oy, pcx, pcy, s, t){
     const al=ALTARS[G.map]; if(al) lights.push([ox+(al[0]+.5)*s, oy+(al[1]+.2)*s, s*2.2]);
     lights.forEach(([x,y,r])=>hole(x,y,r,.9));
     c.drawImage(SKY_C,0,0);
-    c.save(); c.globalCompositeOperation='lighter'; lights.forEach(([x,y,r])=>{ const g=c.createRadialGradient(x,y,0,x,y,r*.8); g.addColorStop(0,`rgba(255,170,80,${.22*dark/.55})`); g.addColorStop(1,'rgba(255,170,80,0)'); c.fillStyle=g; c.fillRect(x-r,y-r,r*2,r*2); }); c.restore();
+    c.save(); c.globalCompositeOperation='lighter'; lights.forEach(([x,y,r])=>{ const g=c.createRadialGradient(x,y,0,x,y,r*.8); g.addColorStop(0,`rgba(255,170,80,${.22*dark/.64})`); g.addColorStop(1,'rgba(255,170,80,0)'); c.fillStyle=g; c.fillRect(x-r,y-r,r*2,r*2); }); c.restore();
   }
   // rain
   if(k==='rain'||k==='storm'){
@@ -5154,20 +5169,34 @@ const isFoeSide = side => side==='e'||side==='f';
 function nextComp(from){ if(!hasSkill('tamer')) return -1; for(let i=0;i<G.team.length;i++){ const m=G.team[i]; if(!m.hero && m.hp>0 && i!==from) return i; } return -1; }
 
 function bCard(id, m, isPlayer){
-  const c=$(id), s=stats(m), p=clamp(m.hp/s.hp,0,1);
+  const c=$(id), s=stats(m), p=clamp(m.hp/s.hp,0,1), same=c._m===m, pp=same&&c._p!=null?c._p:p, shownHp=same&&c._hp!=null?c._hp:m.hp;
   const caught = (!isPlayer && B.opts.kind==='wild' && G.caught[m.sp] ? ' '+ui2(11,16,'vertical-align:-3px') : '') + (!isPlayer && B.opts.kind==='wild' && SPECIES[m.sp].pet ? ' <span class="pet-tag">TAMABLE</span>' : '');
   c.innerHTML=`<div class="nm"><span>${mName(m)}${caught}${stTag(m)}${m.bleed?'<span class="st bleed">BLEED</span>':''}${m.soak?'<span class="st soak">SOAK</span>':''}${m.ward>0?`<span class="st ward">WARD ${m.ward}</span>`:''}</span><span class="small">Lv${m.lvl}</span></div>
     <div style="margin:2px 0 4px">${typeTag(SPECIES[m.sp].t)}</div>
-    <div class="bar ${p<.2?'low':p<.5?'mid':''}"><i style="width:${p*100}%"></i>${m.ward>0?`<u class="wardbar" style="width:${clamp(m.ward/s.hp,0,1)*100}%"></u>`:''}</div>
+    <div class="bar ${p<.2?'low':p<.5?'mid':''}"><i style="width:${pp*100}%"></i>${m.ward>0?`<u class="wardbar" style="width:${clamp(m.ward/s.hp,0,1)*100}%"></u>`:''}</div>
     ${(m.bleedB>0||m.bleed)?`<div class="bleedbar${m.bleed?' on':''}"><i style="width:${m.bleed?100:clamp(m.bleedB,0,100)}%"></i></div>`:''}
-    ${isPlayer?`<div class="hpn">${Math.max(0,m.hp)} / ${s.hp}</div>${xpBar(m)}`:''}`;
+    ${isPlayer?`<div class="hpn">${Math.max(0,shownHp)} / ${s.hp}</div>${xpBar(m)}`:''}`;
+  // animate the bar (and HP number) from where it was to where it is now, so heals and hits are visible
+  if(pp!==p){ const bar=c.querySelector('.bar'), fill=bar.firstElementChild, heal=p>pp;
+    if(heal){ bar.classList.add('healing'); const g=document.createElement('b'); g.className='healgain'; g.style.cssText=`left:${pp*100}%;width:${(p-pp)*100}%`; bar.appendChild(g); }
+    void fill.offsetWidth; fill.style.width=p*100+'%';
+    const hn=c.querySelector('.hpn'), from=Math.max(0,c._hp), to=Math.max(0,m.hp), dur=heal?1300:500, t0=performance.now();
+    if(hn && from!==to){ const tick=now=>{ if(c._m!==m) return; const k=Math.min(1,(now-t0)/dur), v=Math.round(from+(to-from)*(1-Math.pow(1-k,2))); hn.textContent=`${v} / ${s.hp}`; if(heal) hn.classList.add('heal'); if(k<1) requestAnimationFrame(tick); else hn.classList.remove('heal'); }; requestAnimationFrame(tick); }
+    if(heal) setTimeout(()=>{ bar.classList.remove('healing'); const g=bar.querySelector('.healgain'); if(g) g.remove(); },dur+500);
+  }
+  c._m=m; c._p=p; c._hp=m.hp;
 }
+// floating "+N" over a battle sprite
+function healPop(side, n){ const d=$(spSel(side)), st=$('#battle .stage'); if(!d||!st||n<=0) return; const r=d.getBoundingClientRect(), sr=st.getBoundingClientRect();
+  const f=el('div','healpop','+'+n); f.style.left=(r.left-sr.left+r.width/2)+'px'; f.style.top=(r.top-sr.top+r.height*.3)+'px'; st.appendChild(f); setTimeout(()=>f.remove(),1600); }
 function bRefresh(){ bCard('#pcard',P(),true); bCard('#fcard',E(),false);
   const fc=$('#ftcard'); if(fc){ const f=F(); if(!f||f.hp<=0){ fc.style.display='none'; } else { const s=stats(f), p=clamp(f.hp/s.hp,0,1); fc.style.display='block';
     fc.innerHTML=`<div class="nm"><span>${mName(f)}${stTag(f)}${f.ward>0?'<span class="st ward">WARD</span>':''}</span><span class="small">Lv${f.lvl}</span></div><div class="role-tag r-${f.role}">${ROLE_N[f.role]}</div><div class="bar ${p<.2?'low':p<.5?'mid':''}"><i style="width:${p*100}%"></i></div>`; } }
   const cc=$('#ccard'); if(!cc) return; const c=C();
   if(!c){ cc.style.display='none'; return; } const s=stats(c), p=clamp(c.hp/s.hp,0,1);
-  cc.style.display='block'; cc.innerHTML=`<div class="nm"><span>${mName(c)}${stTag(c)}</span><span class="small">Lv${c.lvl}</span></div><div class="bar ${p<.2?'low':p<.5?'mid':''}"><i style="width:${p*100}%"></i></div>`; }
+  const cp=cc._m===c&&cc._p!=null?cc._p:p; cc.style.display='block'; cc.innerHTML=`<div class="nm"><span>${mName(c)}${stTag(c)}</span><span class="small">Lv${c.lvl}</span></div><div class="bar ${p<.2?'low':p<.5?'mid':''}${p>cp?' healing':''}"><i style="width:${cp*100}%"></i>${p>cp?`<b class="healgain" style="left:${cp*100}%;width:${(p-cp)*100}%"></b>`:''}</div>`;
+  if(cp!==p){ const bar=cc.querySelector('.bar'), fi=bar.firstElementChild; void fi.offsetWidth; fi.style.width=p*100+'%'; if(p>cp) setTimeout(()=>{ bar.classList.remove('healing'); const g=bar.querySelector('.healgain'); if(g) g.remove(); },1800); }
+  cc._m=c; cc._p=p; }
 function setBSprite(side, m){ const d=$(spSel(side)); if(!m){ d.style.cssText='display:none'; return; }
   if(m.person){ d.classList.remove('mir','hero'); d.classList.add('person'); d.style.cssText=`background:url(art/${m.person}.webp) center bottom/contain no-repeat`; return; }
   d.classList.remove('person');
@@ -5505,7 +5534,7 @@ async function startBattle(opts){
   { const h=P(); if(h && h.hero) h.ward=Math.floor(stats(h).hp*cs('ward')/100); }
   G.team.forEach(bondInit); { const c=C(); if(c && bk(c,'g',3)) c.ward=Math.floor(stats(c).hp*.15); }
   const root=el('div',''); root.id='battle'; root.style.backgroundImage=`url(art/${opts.bg||'bg_meadow'}.webp)`;
-  root.innerHTML=`<div class="stage"><div class="shade"></div><div class="plat" id="fplat"></div><div class="plat" id="pplat"></div>
+  root.innerHTML=`<div class="stage"><div class="shade"${B.sky?` style="background:linear-gradient(#0000 40%,#0006),${skyCss()}"`:''}></div><div class="plat" id="fplat"></div><div class="plat" id="pplat"></div>
     <div class="bsp enter" id="fsp"></div><div class="bsp faint" id="ftsp"></div><div class="bcard" id="ftcard"></div><div class="bsp faint" id="csp"></div><div class="bsp faint" id="psp"></div><div class="bcard" id="fcard"></div><div class="bcard" id="ccard"></div><div class="bcard" id="pcard"></div></div>
     <div id="bpanel"><div id="bmsg"></div><div id="bact"></div></div>`;
   // intro flash
@@ -5534,7 +5563,9 @@ async function startBattle(opts){
       else { const ch = .5 + (effStat(P(),B.pS,'spd')-effStat(E(),B.eS,'spd'))/Math.max(1,effStat(E(),B.eS,'spd'))*.5;
         if(Math.random()<ch){ sfx('run'); await bMsg('Got away safely!',900); result='run'; break; } await bMsg("Couldn't get away!"); }
     } else if(act.type==='switch'){ await switchIn(act.idx,true); }
-    else if(act.type==='item'){ await bMsg(`${G.name} used ${ITEMS[act.item].n}. ${act.msg}`,1300); bRefresh(); }
+    else if(act.type==='item'){ const tm=act.target, side=tm===P()?'p':tm===C()?'c':null, healed=tm&&act.before!=null?tm.hp-act.before:0;
+      if(side && healed>0){ const now=tm.hp; tm.hp=act.before; bRefresh(); tm.hp=now; const fxP=playFx(side,'heal'); await sleep(250); bRefresh(); healPop(side,healed); const msgP=bMsg(`${G.name} used ${ITEMS[act.item].n}. ${act.msg}`,2200); await Promise.all([fxP,sleep(1700)]); await msgP; }
+      else { await bMsg(`${G.name} used ${ITEMS[act.item].n}. ${act.msg}`,1300); bRefresh(); } }
     else if(act.type==='orb'){ if(!hasSkill('tamer')){ await bMsg("You don't know how to form a contract yet. Someone in Hearthvale might teach you.",1600); continue; } if(!SPECIES[E().sp].pet){ await bMsg(`The ${mName(E())} isn't Tamable. It won't accept a contract.`,1700); continue; } if(await tryCatch(act.id)){ result='caught'; break; } }
     else if(act.type==='move'){ playerMove=act.i; B.ptgt=act.tgt||'e'; }
 
@@ -5636,7 +5667,7 @@ function masterSplash(n){
   return new Promise(res=>{
     UI_BUSY++;
     const s=el('div','splash'); s.style.setProperty('--c',n.color||'#c9953e');
-    s.innerHTML=`<div class="bgx"></div><div class="stripe"></div><img src="art/${n.portrait}.webp" alt=""><div class="txt"><div class="k">TOWER MASTER</div><div class="n">${n.name.replace('Master ','')}</div><div class="t">${n.tower}</div></div>`;
+    s.innerHTML=`<div class="bgx"></div><div class="stripe"></div><img src="art/${n.portrait}.webp?v=12" alt=""><div class="txt"><div class="k">TOWER MASTER</div><div class="n">${n.name.replace('Master ','')}</div><div class="t">${n.tower}</div></div>`;
     $('#view').appendChild(s);
     let done=false; const fin=()=>{ if(done) return; done=true; s.style.transition='opacity .3s'; s.style.opacity=0; setTimeout(()=>{ s.remove(); UI_BUSY--; res(); },300); };
     s.onclick=fin; setTimeout(fin,2600);
