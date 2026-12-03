@@ -339,7 +339,7 @@ body.land #ftcard{top:auto;bottom:12px;left:10px;width:38%}
 .rkb2{display:inline-block;flex:none;background:url(art/rank_badges.webp) no-repeat;vertical-align:middle;filter:drop-shadow(0 2px 3px #0008)}
 .rkb2.fem{background-image:url(art/fac_emblems.webp)}
 /* mailbox */
-#mailchip{position:relative;padding:2px 8px}#mailchip img{width:26px;height:26px;display:block;filter:drop-shadow(0 1px 2px #000a)}
+#mailchip{position:relative;padding:2px 6px}#mailchip img{width:22px;height:22px;display:block;filter:drop-shadow(0 1px 2px #000a)}
 .nwic{display:inline-block;vertical-align:-5px;margin-right:4px;object-fit:contain;filter:drop-shadow(0 1px 2px #0009);flex:none}
 .tt-tab .nwic{display:block;margin:0 auto 2px}
 .tt-tab .nwav{display:block;margin:-1px auto 2px;border-width:1.5px}
@@ -393,10 +393,12 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .slotrow{display:flex;gap:6px;align-items:stretch}.slotrow>.btn:first-child{flex:1}
 .slotdel{flex:none;width:48px;display:flex;align-items:center;justify-content:center;font-size:18px;padding:0}
 .slotempty{opacity:.85;border-style:dashed}
+#hud .chip{white-space:nowrap}#hud .chip .uix{margin:0 3px}
+.uix{display:inline-block;vertical-align:-4px;background-image:url(art/ui_icons.webp);background-size:500% 400%;background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0009);flex:none}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
-    <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip btn" id="mailchip" title="Mailbox"><img src="art/ic_mailbox.webp" alt="Mail"></div><div class="chip btn" id="fsbtn" title="Full screen">⛶</div><div class="chip" id="goldchip"></div></div></div>
+    <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip btn" id="mailchip" title="Mailbox"><img src="art/ic_mailbox.webp" alt="Mail"></div><div class="chip btn" id="fsbtn" title="Full screen"><span class="uix" style="width:18px;height:18px;background-position:50% 33.333%"></span></div><div class="chip" id="goldchip"></div></div></div>
     <div id="qhud" style="display:none"></div>
     <div id="fade" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s;z-index:55"></div>
   </div>
@@ -1137,6 +1139,9 @@ function healMon(m){ m.hp=stats(m).hp; m.st=null; m.moves.forEach(x=>x.pp=MOVES[
 // ---------- game state ----------
 let G = null;
 // three save slots; slot 1 keeps the original key so existing saves carry over
+// painted UI icons (art/ui_icons.webp, 5×4): use ui('trash') etc. instead of emoji
+const UI_IC={sun:0,moon:1,cloud:2,rain:3,storm:4,trash:5,quill:6,full:7,cloudup:8,play:9,forge:10,flask:11,crown:12,pick:13,house:14,shield:15,paw:16,book:17,music:18,swap:19};
+const ui=(k,px=20,extra='')=>{ const i=UI_IC[k]; return `<span class="uix" style="width:${px}px;height:${px}px;background-position:${(i%5)*25}% ${Math.floor(i/5)*100/3}%;${extra}"></span>`; };
 const SAVE_KEY = 'vaulttamers_save_v1', SLOTS=3;
 const slotKey = i => i===1 ? SAVE_KEY : SAVE_KEY+'_'+i;
 let SLOT = (()=>{ try{ return +localStorage.getItem('nw_slot')||1; }catch(e){ return 1; } })();
@@ -1910,7 +1915,7 @@ function setsCard(){
   const cnt=setCounts(), ids=Object.keys(cnt), c=el('div','card'); c.style.marginTop='10px';
   c.innerHTML=`<div class="row" style="justify-content:space-between"><div class="small">Gear sets you're wearing</div><span class="small">${Object.keys(G.setsSeen||{}).length}/${GSETS.length} found</span></div>`+
     (ids.length? ids.map(id=>GSET_BY[id]?setRow(GSET_BY[id],cnt[id]):'').join('') : '<div class="small" style="margin-top:6px">Wear matching pieces of one set to unlock its bonuses.</div>');
-  const b=el('div','btn sm','📖 Set Collection'); b.style.marginTop='10px'; b.onclick=openSetBook; c.appendChild(b);
+  const b=el('div','btn sm',ui('book',20)+' Set Collection'); b.style.marginTop='10px'; b.onclick=openSetBook; c.appendChild(b);
   return c;
 }
 function openSetBook(){
@@ -2004,7 +2009,7 @@ function openRuneShop(){
     const info=el('div',''); info.style.cssText='padding:10px 12px;display:flex;align-items:center;gap:10px;border-top:1px solid #0006;background:#0004';
     if(R){
       info.innerHTML=`${runeIcon(R,48)}<div style="flex:1"><div style="font-weight:900;font-size:17px;color:${R.c}">${R.n}</div><div class="small">Awakens <b>${R.lw}</b>, ${R.wt}</div></div>`;
-      const play=el('div','btn sm','▶ Attack'); play.onclick=()=>runeAttack(stage,R.id); info.appendChild(play);
+      const play=el('div','btn sm',ui('play',18)+' Attack'); play.onclick=()=>runeAttack(stage,R.id); info.appendChild(play);
     }
     pv.appendChild(info); sc.body.appendChild(pv);
     tamerPortrait(stage, sel==='none'?null:sel);
@@ -2939,6 +2944,7 @@ function matsCard(){
 
 // keepers: talk → learn the skill, or open the bench
 async function workshopTalk(n, kind){
+  if(kind==='forge' && !G.flags.pickaxe && await questTalk(n,'q_pick')) return;
   const sk = kind==='forge' ? 'blacksmith' : 'alchemist';
   if(!hasSkill(sk)){ await offerSkill(n, sk); if(!hasSkill(sk)) return; }
   const c=await choose(kind==='forge'?'The forge is hot. What do you need?':'The bench is ready. What will it be?', [kind==='forge'?'Use the anvil':'Use the bench','Just visiting'], n.name, n.portrait);
@@ -2967,6 +2973,13 @@ const QUESTS = [
     pitch:["Hah! You pay sticker price every time, don't you? Breaks my heart.","Tell you what. Gobbos jumped my supply cart on Whisperwood Trail and shredded my ledger. Every debt I'm owed is on those pages!","Bring back three pages. Then sell me something you found out there, and I'll show you how a real merchant does business."],
     nag:["Gobbos stuff anything shiny in their pouches. Beat enough of them and the pages will turn up."],
     done:["My ledger! Ha, look, the Miller still owes me forty gold.","Alright, lesson one: never take the first price. Lesson two: never GIVE the first price. Lesson three..."] },
+  { id:'q_pick', title:'Tools of the Trade', giver:'Forgemaster Hadrik', where:'Hearthvale Forge',
+    blurb:'You can\'t break ore out of rock with bare hands. Bring Hadrik the makings of a pickaxe and he\'ll forge you one.',
+    obj:[ {t:'mat', k:'ore', n:3}, {t:'mat', k:'hide', n:2}, {t:'kill', type:'Earth', n:2, label:'Defeat Earth monsters'} ],
+    reward:{ pickaxe:1 },
+    pitch:["Clawing at that rock with your fingernails? You'll get blood, not ore.","Every miner needs a proper pick. I'll forge you one, but I don't work for free and I don't work with nothing.","Bring me three Iron Ore for the head and two Beast Hide for the grip. Rock-hide beasts carry ore, furry ones carry hide.","And beat two Earth monsters while you're out there. I want to know you can swing something heavy."],
+    nag:["Iron Ore drops from beasts of rock and storm. Hide from the furry ones. Earth monsters hide in the trail grass and the old dungeon."],
+    done:["Good iron. Good hide. Stand back.","*CLANG* ... *CLANG* ... *hiss*","There. Balanced, sharp, and stubborn, like its maker. Go find yourself some veins."] },
   { id:'q_hadrik', title:'Proof of Grit', giver:'Forgemaster Hadrik', where:'Hearthvale Forge', skill:'blacksmith',
     blurb:'Hadrik doesn\'t teach anyone who hasn\'t dug their own ore. Bring metal and hide, and the hearts of three Earth monsters.',
     obj:[ {t:'mat', k:'ore', n:8}, {t:'mat', k:'hide', n:4}, {t:'kill', type:'Earth', n:3, label:'Defeat Earth monsters'} ],
@@ -3028,7 +3041,8 @@ async function finishQuest(id, n){
   (r.items||[]).forEach(([k,c])=>{ addItem(k,c); lines.push(`You received ${c}× ${ITEMS[k].n}.`); });
   if(r.gp||r.rep||r.cgp){ for(const t of guildReward(q)) lines.push(t); }
   if(r.skill){ G.skills=G.skills||{}; G.skills[r.skill]=1; flashScreen(); lines.push(`You learned the ${SKILL[r.skill].n} skill!`, SKILL[r.skill].d); }
-  if(!r.skill && typeof makeGear==='function'){ const lv=hero()?hero().lvl:5; const g=makeGear(lv, q.trial?2:(q.elite?1:0), null, 'quest'); G.gear.bag.push(g); lines.push(`Reward gear: ${g.name} (${GRAR[g.r].n}).`); }
+  if(r.pickaxe){ G.flags.pickaxe=1; flashScreen(); lines.push('Hadrik forged you a Pickaxe!', 'You can now mine ore veins on the trails and in the dungeons.'); }
+  if(!r.skill && !r.pickaxe && typeof makeGear==='function'){ const lv=hero()?hero().lvl:5; const g=makeGear(lv, q.trial?2:(q.elite?1:0), null, 'quest'); G.gear.bag.push(g); lines.push(`Reward gear: ${g.name} (${GRAR[g.r].n}).`); }
   updateHud(); questHud();
   await say([`${q.tag?q.tag[0].toUpperCase()+q.tag.slice(1):'Quest'} complete: ${q.title}`, ...lines]);
   if(G.dynq && G.dynq[id]){ delete G.dynq[id]; delete G.quests[id]; }
@@ -3858,7 +3872,7 @@ function openMonDetail(m, redraw){
   const ci=G.team.findIndex(x=>!x.hero);
   if(!m.hero){ const bb=bondInit(m), st=evoState(m), b=el('div','btn'+(bondPts(m)>0?' gold':''),`${bondIc(24)}Bond Lv ${bb.lv}${bondPts(m)>0?' · '+bondPts(m)+' pt':''}`); b.onclick=()=>openBondTree(m, redraw); acts.appendChild(b); }
   if(!m.hero && idx!==ci){ const b=el('div','btn',ui2(13,24,'margin-right:6px')+'Make Companion'); b.onclick=()=>{ G.team.splice(idx,1); G.team.splice(G.team.findIndex(x=>!x.hero),0,m); sc.close(); }; acts.appendChild(b); }
-  if(!m.hero){ const on=!!m.fol, fb=el('div','btn'+(on?' gold':''), on?'🐾 Following you':'🐾 Designate (follow me)'); fb.onclick=()=>{ G.team.forEach(x=>{ if(x!==m) delete x.fol; }); if(on) delete m.fol; else m.fol=1; FOL=null; save(true); sc.close(); }; acts.appendChild(fb); }
+  if(!m.hero){ const on=!!m.fol, fb=el('div','btn'+(on?' gold':''), on?ui('paw',18)+' Following you':ui('paw',18)+' Designate (follow me)'); fb.onclick=()=>{ G.team.forEach(x=>{ if(x!==m) delete x.fol; }); if(on) delete m.fol; else m.fol=1; FOL=null; save(true); sc.close(); }; acts.appendChild(fb); }
   if(!m.hero){ const rl=el('div','btn','Release'+((m.runes||[]).length?` · returns ${m.runes.length} Runestone${m.runes.length>1?'s':''}`:'')); rl.onclick=async()=>{ if(await releaseTame(m)) sc.close(); }; acts.appendChild(rl); }
   sc.body.appendChild(acts);
   if(m.hero) return;
@@ -4822,6 +4836,7 @@ const NODE_POOL = {
   luna1:['moonpetal'], luna2:['blackmetal'], luna3:['mithril','moonpetal'],
 };
 function gathInit(){ G.gath=G.gath||{ mine:{lv:1,xp:0}, herb:{lv:1,xp:0} }; G.nodes=G.nodes||{};
+  if(!G.flags.pickaxe && (G.gath.mine.lv>1 || G.gath.mine.xp>0)) G.flags.pickaxe=1;   // already mining before pickaxes existed
   if(G.mats && !G.flags.metalMig){ G.flags.metalMig=1; if(G.mats.mithril){ G.mats.blackmetal=(G.mats.blackmetal||0)+G.mats.mithril; G.mats.mithril=0; } if(G.mats.starmetal){ G.mats.mithril=(G.mats.mithril||0)+G.mats.starmetal; delete G.mats.starmetal; } }
   return G.gath; }
 async function gathXp(kind, amt){
@@ -4870,6 +4885,7 @@ function nodeReady(n){ gathInit(); const t=G.nodes[nodeKey(n)]; return !t || Dat
 // ---------- harvesting ----------
 async function harvestNode(n){
   const T=NODE_T[n.t], c=gathInit()[T.k], M=MATS[n.t];
+  if(T.k==='mine' && !G.flags.pickaxe) return say(["The rock is too hard to break with your bare hands.", "Forgemaster Hadrik at the Hearthvale Forge could make you a pickaxe."]);
   if(!nodeReady(n)){ const left=Math.ceil((regrowMs(n)-(Date.now()-G.nodes[nodeKey(n)]))/60000);
     return say([T.k==='mine'?`The vein is picked clean. It should be worth mining again in about ${left} min.`:`Only stems are left. It will grow back in about ${left} min.`]); }
   if(c.lv<T.lv) return say([`${T.k==='mine'?'This '+M.n+' vein':'This '+M.n} needs ${GATHER_N[T.k]} Lv ${T.lv}. (You're Lv ${c.lv}.)`,
@@ -4911,7 +4927,7 @@ function drawNode(c, n, x, y, s, t){
   }
 }
 function gathCard(){
-  const g=gathInit(), row=k=>{ const c=g[k], need=craftNeed(c.lv); return `<div class="row" style="justify-content:space-between;margin-top:4px"><b>${k==='mine'?'⛏':'🌿'} ${GATHER_N[k]} Lv ${c.lv}</b><span class="small">${c.lv>=CRAFT_MAX?'MASTER':c.xp+' / '+need+' XP'}</span></div>`; };
+  const g=gathInit(), row=k=>{ const c=g[k], need=craftNeed(c.lv); return `<div class="row" style="justify-content:space-between;margin-top:4px"><b>${k==='mine'?ui('pick',18):'🌿'} ${GATHER_N[k]} Lv ${c.lv}${k==='mine'&&!G.flags.pickaxe?' <span class="small" style="color:#ff9a7a">(needs a pickaxe)</span>':''}</b><span class="small">${c.lv>=CRAFT_MAX?'MASTER':c.xp+' / '+need+' XP'}</span></div>`; };
   return el('div','card',`<div class="small">Gathering</div>${row('mine')}${row('herb')}`);
 }
 
@@ -4927,7 +4943,7 @@ const BOND_TREE = {
   f:{ n:'Ferocity', c:'#e8653a', ic:'🔥', nodes:[
     ['Sharpened Instinct','+8% Attack'], ['Killer Eye','+6% critical hit chance'], ['Elemental Surge','+12% chance to trigger its element\'s effect'],
     ['Apex Strength','+12% more Attack'], ['Frenzy','+25% damage while you are below half HP'] ] },
-  g:{ n:'Guardian', c:'#4fa3ff', ic:'🛡', nodes:[
+  g:{ n:'Guardian', c:'#4fa3ff', ic:'🛡️', nodes:[
     ['Thick Hide','+10% HP'], ['Iron Scales','+10% Defense'], ['Bodyguard','25% chance to leap in front of attacks aimed at you'],
     ['Warding Aura','Starts each battle with a Ward worth 15% of its HP'], ['Last Stand','Once per battle, survives a fatal hit with 1 HP'] ] },
   k:{ n:'Kinship', c:'#5fd47a', ic:'🤝', nodes:[
@@ -5069,7 +5085,7 @@ function openAltar(){
       <div style="margin-top:6px"><b>Awakenings in use: ${awkUsed()} / ${awkLimit()}</b></div>
       <div class="small">From: base 3 · Crests +${awkParts().crests} · Guild rank +${awkParts().guild} · Final forms at Bond ${BOND_MAX} +${awkParts().bonds}</div>
       <div style="margin-top:6px">${G.flags.grandTamer?'<b style="color:#ffd36a">★ Grand Tamer</b>':`<b>Grand Tamer:</b> ${finalsHeld().length} / ${finalForms().length} final forms held at once`}</div>`));
-    { const cv=el('div','btn sm','🔁 Convert Runestones'); cv.style.marginTop='8px'; cv.onclick=()=>openRuneConvert(()=>{}); sc.body.appendChild(cv); }
+    { const cv=el('div','btn sm',ui('swap',18)+' Convert Runestones'); cv.style.marginTop='8px'; cv.onclick=()=>openRuneConvert(()=>{}); sc.body.appendChild(cv); }
     const tames=G.team.filter(m=>!m.hero);
     if(!tames.length) sc.body.appendChild(el('div','small','You have no tames with you.')).style.marginTop='10px';
     tames.forEach(m=>{
@@ -5099,10 +5115,10 @@ function openAltar(){
 
 const SKY_RATE = 1;            // game minutes per real second (a full day ≈ 24 real minutes)
 const WX = {
-  clear:  { n:'Clear',  ic:'☀️', w:45 },
-  cloudy: { n:'Cloudy', ic:'☁️', w:20 },
-  rain:   { n:'Rain',   ic:'🌧️', w:24 },
-  storm:  { n:'Storm',  ic:'⛈️', w:11 },
+  clear:  { n:'Clear',  ic:'sun', w:45 },
+  cloudy: { n:'Cloudy', ic:'cloud', w:20 },
+  rain:   { n:'Rain',   ic:'rain', w:24 },
+  storm:  { n:'Storm',  ic:'storm', w:11 },
 };
 function skyInit(){ if(G.tAbs==null) G.tAbs = (G.time!=null?G.time:9*60); if(!G.wx) G.wx={ k:'clear', until:G.tAbs+180 }; }
 const tod = () => ((G.tAbs||0)%1440+1440)%1440;
@@ -5145,7 +5161,7 @@ function skyTick(t){
 function skyHud(){
   let c=$('#clock'); if(!c){ const loc=$('#loc'); if(!loc) return; c=el('div','chip'); c.id='clock'; c.style.marginLeft='6px'; c.onclick=skyInfo; loc.parentNode.insertBefore(c, loc.nextSibling); const wrap=el('div','row'); wrap.style.gap='0'; loc.parentNode.insertBefore(wrap,loc); wrap.appendChild(loc); wrap.appendChild(c); }
   const out=outdoorMap(curMap());
-  c.textContent=`${isNight()?'🌙':'☀️'} ${clockStr()}${out&&wxNow()!=='clear'?' '+WX[wxNow()].ic:''}`;
+  c.innerHTML=`${ui(isNight()?'moon':'sun',18)}${clockStr()}${out&&wxNow()!=='clear'?ui(WX[wxNow()].ic,18):''}`;
 }
 function skyInfo(){
   const k=wxNow(), lines=[`${isNight()?'Night':'Day'} · ${clockStr()} · ${WX[k].n}`];
@@ -6099,9 +6115,9 @@ function drawSlots(){
     const sv=readSlot(i), row=el('div','slotrow');
     if(sv){
       const h=sv.team&&sv.team.find(m=>m.hero), lv=h?h.lvl:1;
-      const play=el('div','btn'+(i===SLOT?' gold':''),`▶ ${esc(sv.name||'Adventurer')}<div class="small" style="color:${i===SLOT?'#3a1a0a':'#d8b47a'}">Lv ${lv} · ${MAPS[sv.map]?MAPS[sv.map].name:''}${sv.savedAt?' · '+nwAgo(sv.savedAt):''}</div>`);
+      const play=el('div','btn'+(i===SLOT?' gold':''),`${ui('play',18)} ${esc(sv.name||'Adventurer')}<div class="small" style="color:${i===SLOT?'#3a1a0a':'#d8b47a'}">Lv ${lv} · ${MAPS[sv.map]?MAPS[sv.map].name:''}${sv.savedAt?' · '+nwAgo(sv.savedAt):''}</div>`);
       play.onclick=()=>{ setSlot(i); G=sv; G.bag=G.bag||{}; gearInit(); $('#title').remove(); if(G.story==='prologue') return prologue(); ensureHero(); startWorld(); };
-      const del=el('div','btn slotdel','🗑'); del.title='Delete this save';
+      const del=el('div','btn slotdel',ui('trash',26)); del.title='Delete this save';
       del.onclick=async()=>{ if(!(await confirmBox(`Delete ${sv.name||'this save'} (Lv ${lv})? This can't be undone.`))) return; deleteSlot(i); sfx('blip'); toast('Save deleted.'); drawSlots(); };
       row.appendChild(play); row.appendChild(del);
     } else {
@@ -6168,6 +6184,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-03-pickaxe', date:'Dec 3, 2026', title:'Mining needs a pickaxe',
+    body:'Ore veins can\'t be broken with bare hands any more. Visit Forgemaster Hadrik at the Hearthvale Forge and take on "Tools of the Trade": bring him 3 Iron Ore and 2 Beast Hide, and defeat 2 Earth monsters. He\'ll forge you a pickaxe.\n\nAlready been mining? You keep your pickaxe.\n\nAlso new: 3 save slots on the title screen, profile badges, and painted icons.' },
   { id:'2026-12-03-accounts', date:'Dec 3, 2026', title:'Sign in or play as a guest',
     body:'When the game opens you can now sign in with your email or continue as a guest.\n\nGuests play offline on their own device. Friends, messages, player guilds and cloud saves need an account. You can sign in any time from the Mailbox.' },
   { id:'2026-12-03-night', date:'Dec 3, 2026', title:'Longer days, real nights',
@@ -6275,7 +6293,7 @@ function titleCloudOffer(){ (async()=>{ const t=$('#title'); if(!t || NW.state!=
     let newest=0; for(let k=1;k<=SLOTS;k++){ const sv=readSlot(k); if(sv && sv.name===c.g.name) newest=Math.max(newest,sv.savedAt||0); }
     if(!c || !c.g || newest >= c.t-5000 || !$('#title') || $('#nwcloudbtn')) return;
     const col=$('#titlecol'); if(!col) return;
-    const b=el('div','btn gold',`☁ Continue from cloud<div class="small" style="color:#3a1a0a">${esc(c.name)} · Lv ${c.lvl} · ${nwAgo(c.t)}</div>`); b.id='nwcloudbtn';
+    const b=el('div','btn gold',`${ui('cloudup',20)} Continue from cloud<div class="small" style="color:#3a1a0a">${esc(c.name)} · Lv ${c.lvl} · ${nwAgo(c.t)}</div>`); b.id='nwcloudbtn';
     b.onclick=()=>{ let i=0; for(let k=1;k<=SLOTS;k++){ const sv=readSlot(k); if(sv && sv.name===c.g.name){ i=k; break; } } if(!i) for(let k=1;k<=SLOTS;k++) if(!readSlot(k)){ i=k; break; }
       if(!i){ toast('All 3 save slots are full. Delete one first.'); return; } writeSlot(i,c.g); setSlot(i); location.reload(); };
     col.insertBefore(b, col.firstChild); })(); }
@@ -6394,7 +6412,7 @@ function openMailbox(tab){
     return Object.entries(by).map(([o,list])=>({ o, list, last:list[list.length-1], unread:list.filter(m=>m.to===me&&!m.read).length })).sort((a,b)=>b.last.t-a.last.t);
   }
   function drawInbox(){
-    const nb=el('div','btn gold','✎ New message'); nb.style.marginBottom='10px';
+    const nb=el('div','btn gold',ui('quill',20)+' New message'); nb.style.marginBottom='10px';
     nb.onclick=()=>{ const fs=nwFriends(); if(!fs.length){ toast('Add a friend first (Friends tab).'); return; } choose('Message who?', fs.map(f=>nwName(f.other)).concat(['Cancel'])).then(i=>{ if(i!=null && i<fs.length){ thread=fs[i].other; draw(); } }); };
     body.appendChild(nb);
     const cs=convs(); if(!cs.length){ body.appendChild(el('div','card small nwempty',`<img src="art/ic_letter.webp" class="nwic" style="width:64px;height:64px" alt=""><div>No messages yet. Messages from your friends show up here.</div>`)); return; }
