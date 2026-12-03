@@ -4372,15 +4372,16 @@ function floatBanner(c, q, ox, oy, s, t){
   c.font=`700 ${fs}px Georgia, 'Times New Roman', serif`; c.textAlign='center'; c.textBaseline='middle';
   c.fillStyle='#3a1f0e'; c.fillText(label,cx,by+bh*.5+1);
 }
-function drawBuilding(c,b,s){
+function drawBuilding(c,b,s,over){
   const x=b.x*s, y=b.y*s, w=b.w*s, h=b.h*s;
   const key = b.art ? b.art : b.to && BLD_TO[b.to] ? BLD_TO[b.to] : b.kind==='house' && !G.house ? 'house_sale' : b.kind;
-  if(b.noArt){ if(b.label) BANNER_Q.push([b.label, b, x, w]); return; }
+  if(b.noArt){ if(b.label && !over) BANNER_Q.push([b.label, b, x, w]); return; }
   let bi = BLD_IMG[key];
   if(bi && bi.complete && bi.naturalWidth){
     const big = b.kind==='tower' ? [1.5,2.2] : b.kind==='cave' ? [1.1,1.4] : b.kind==='forge'||b.kind==='alch' ? [1.4,2.2] : b.kind==='guild' ? [1.0,6.6] : [1.02,1];
     const sc=b.artW ? b.artW*s/bi.naturalWidth : Math.min(w*big[0]/bi.naturalWidth, (h+s*big[1])/bi.naturalHeight), dw=bi.naturalWidth*sc, dh=bi.naturalHeight*sc;
     const dx=x+(w-dw)/2+(b.artDx||0)*s, dy=y+h-dh+s*.08;
+    if(over){ c.drawImage(bi,dx,dy,dw,dh); return true; }
     c.fillStyle='#00000035'; c.beginPath(); c.ellipse(x+w/2,y+h,dw*.48,s*.22,0,0,7); c.fill();
     c.drawImage(bi,dx,dy,dw,dh);
     if(b.label) BANNER_Q.push([b.label, b, dx, dw]);
@@ -4531,6 +4532,8 @@ function render(t){
   if(m.furn && FURN.complete && FURN.naturalWidth) m.furn.forEach(([k,fx,fy,sz])=>furn(c,k,ox+(fx+.5)*s,oy+(fy+1.05)*s,sz*s));
   // entities sorted by y
   const ents=[];
+  // building art is drawn again in depth order, so anyone standing behind a building is hidden by its roof
+  (m.buildings||[]).forEach(b=>{ if(b.noArt || Math.abs(py-(b.y+b.h))>8) return; ents.push({y:b.y+b.h-1+.01,d:()=>{ c.save(); c.translate(ox,oy); drawBuilding(c,b,s,true); c.restore(); }}); });
   (m.props||[]).forEach(p=>{ const im=propImg(p[0]); if(!im) return; ents.push({y:p[4]!=null?p[4]:p[2]+.01,d:()=>{ const w=p[3]*s, h=w*im.naturalHeight/im.naturalWidth; c.drawImage(im, ox+p[1]*s, oy+(p[2]+1.05)*s-h, w, h); }}); });
   { const a=ALTARS[G.map]; if(a && m===curMap()) ents.push({y:a[1],d:()=>drawAltar(c,ox+a[0]*s,oy+a[1]*s,s,t)}); }
   ensureNodes(m); (m.nodes||[]).forEach(n=>ents.push({y:n.y,d:()=>drawNode(c,n,ox+n.x*s,oy+n.y*s,s,t)}));
@@ -4676,9 +4679,8 @@ async function enterBuilding(b){
   HELD=null;
   if(G.story==='walk' && G.map!=='hearth') return say(["Not like this. You need to find people first — there's a road leading south."]);
   if(b.to && ['mart','hall','decor','alch','forge','jewel'].includes(b.kind) && !shopsOpen()){
-    await say([`The door is locked. A sign reads: "${b.label} · Open 6:00 to 22:00."`]);
-    if((await choose('Wait here until it opens?',['Wait until 6:00','Not now']))!==0) return;
-    await waitUntil(6); toast('6:00 · The doors open.'); return warpTo(b.to, MAPS[b.to].start[0], MAPS[b.to].start[1]); }
+    const mins=Math.ceil((((6*60-tod())+1440)%1440)/SKY_RATE/60);
+    return say([`The door is locked. A sign reads: "${b.label} · Open 6:00 to 22:00."`, `It opens in about ${mins} minute${mins===1?'':'s'}.`]); }
   if(b.to){ return warpTo(b.to, MAPS[b.to].start[0], MAPS[b.to].start[1]); }
   switch(b.kind){
     case 'heal': { await say(["Welcome to the Healing Shrine.","Let me tend to your wounds…"],'Shrine Keeper');
@@ -5074,7 +5076,7 @@ function openAltar(){
 // One game hour passes every real minute while you explore (the clock stops in menus and battles).
 // Night and weather tint the outdoors, shift which monsters roam, close shops late at night and power up some elements.
 
-const SKY_RATE = 2;            // game minutes per real second (a full day ≈ 12 real minutes)
+const SKY_RATE = 1;            // game minutes per real second (a full day ≈ 24 real minutes)
 const WX = {
   clear:  { n:'Clear',  ic:'☀️', w:45 },
   cloudy: { n:'Cloudy', ic:'☁️', w:20 },
@@ -5128,7 +5130,7 @@ function skyInfo(){
   if(isNight()) lines.push('Shadow, Blood and Void monsters roam more. Shadow moves hit harder.');
   if(k==='rain') lines.push('Rain: Tidal monsters come out. Tidal moves +20%, Ember −20%.');
   if(k==='storm') lines.push('Storm: Storm monsters swarm. Storm moves +25%.');
-  if(!shopsOpen()) lines.push('Shops are closed until 6:00. Rest at a Healing Shrine to wait for morning.');
+  if(!shopsOpen()) lines.push('Shops are closed until 6:00.');
   toast(lines.join(' · '));
 }
 
@@ -6088,7 +6090,7 @@ async function shrineHeal(n,spot){
   await say(["Welcome to the Healing Shrine. Rest a moment…"],n.name,n.portrait);
   G.team.forEach(healMon); G.lastHeal={map:spot[0],x:spot[1],y:spot[2]}; flashScreen(); save(true);
   await say(["You're fully healed. The light watch over you."],n.name,n.portrait);
-  if(isNight() && (await choose('It\'s late. Rest here until morning?',['Rest until 7:00','Not now'],n.name))===0){ await fade(true); const d=Math.floor(G.tAbs/1440)+(tod()>=7*60?1:0); G.tAbs=d*1440+7*60; if(G.wx.until<G.tAbs) rollWeather(); SKY_HUD=-1; skyHud(); await sleep(500); await fade(false); await say(['You wake to soft morning light. The shops will be opening.'],n.name,n.portrait); }
+  // (no skipping the night: time only moves forward as you play)
   if(n.id==='hk_heal') await questTalk(n,'q_ilsa',1);
 }
 async function shopTalk(n,kind){
@@ -6126,6 +6128,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-03-night', date:'Dec 3, 2026', title:'Longer days, real nights',
+    body:'• A full day now lasts about 24 minutes of play.\n• Shops close from 22:00 to 6:00, and there is no skipping ahead any more. The locked door tells you how long until it opens.\n• You now walk behind buildings instead of over their roofs.' },
   { id:'2026-12-03-online', date:'Dec 3, 2026', title:'Mailbox, friends and accounts',
     body:'You now have a Mailbox! Update notes like this one arrive here.\n\nOpen the Friends tab to find your friend code. Share it, add friends by their code, and send them messages.\n\nYour game is also saved to the cloud. Add your email under Account to keep your hero safe and play it on another phone.' },
   { id:'2026-12-03-polish', date:'Dec 3, 2026', title:'Battle and world polish',
