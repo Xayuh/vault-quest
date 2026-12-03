@@ -389,6 +389,10 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .avopt{flex:none;width:62px;height:62px;box-sizing:border-box;border-radius:12px;border:2px solid transparent;padding:3px;cursor:pointer;background:#1a0d0a}
 .avopt span{display:block;width:100%;height:100%;background-repeat:no-repeat}
 .avopt.on{border-color:#ffd98a;box-shadow:0 0 10px #ffd98a88;background:#3a2010}
+.slothead{color:#d8b47a;text-align:center;margin-top:2px}
+.slotrow{display:flex;gap:6px;align-items:stretch}.slotrow>.btn:first-child{flex:1}
+.slotdel{flex:none;width:48px;display:flex;align-items:center;justify-content:center;font-size:18px;padding:0}
+.slotempty{opacity:.85;border-style:dashed}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -1132,17 +1136,24 @@ function healMon(m){ m.hp=stats(m).hp; m.st=null; m.moves.forEach(x=>x.pp=MOVES[
 
 // ---------- game state ----------
 let G = null;
-const SAVE_KEY = 'vaulttamers_save_v1';
+// three save slots; slot 1 keeps the original key so existing saves carry over
+const SAVE_KEY = 'vaulttamers_save_v1', SLOTS=3;
+const slotKey = i => i===1 ? SAVE_KEY : SAVE_KEY+'_'+i;
+let SLOT = (()=>{ try{ return +localStorage.getItem('nw_slot')||1; }catch(e){ return 1; } })();
+function setSlot(i){ SLOT=i; try{ localStorage.setItem('nw_slot',i); }catch(e){} }
+function readSlot(i){ try{ const s=localStorage.getItem(slotKey(i)); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function writeSlot(i,g){ try{ localStorage.setItem(slotKey(i), JSON.stringify(g)); return true; }catch(e){ return false; } }
+function deleteSlot(i){ try{ localStorage.removeItem(slotKey(i)); }catch(e){} }
 function newGame(name, look){
   G = { v:1, name, look, map:'hearth', x:10, y:9, dir:'up', gold:1500, bag:{}, team:[], box:[], flags:{}, seen:{}, caught:{},
         house:false, decor:{}, gear:{equip:{},bag:[]}, runes:{}, rune:null, lastHeal:{map:'hearth',x:4,y:6}, steps:0, rested:0, playtime:0 };
 }
 function save(silent){
   if(typeof nwCloudSave==='function') setTimeout(()=>nwCloudSave(),0);
-  try{ G.savedAt=Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(G)); if(!silent) toast('Game saved'); }
+  try{ G.savedAt=Date.now(); localStorage.setItem(slotKey(SLOT), JSON.stringify(G)); if(!silent) toast('Game saved'); }
   catch(e){ if(!silent) toast('Could not save in this browser'); }
 }
-function loadSave(){ try{ const s=localStorage.getItem(SAVE_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function loadSave(){ return readSlot(SLOT); }
 function addItem(id,n){ G.bag[id]=(G.bag[id]||0)+n; if(G.bag[id]<=0) delete G.bag[id]; }
 // you can carry only 3 contracts (tames) at a time; the rest wait in the Storage Chest
 const CONTRACT_MAX = 3;
@@ -6074,14 +6085,32 @@ function bindControls(){
 
 function titleScreen(){
   const t=el('div',''); t.id='title';
-  const sv=loadSave();
   t.innerHTML=`<img class="logo" src="art/logo.webp" alt="Vault Quest: A New World">
     <div class="small" style="max-width:300px">Form contracts with monsters, explore dungeons, conquer towers, and buy a home of your own.</div>`;
-  const col=el('div',''); col.style.cssText='display:flex;flex-direction:column;gap:10px;width:240px;margin-top:6px';
-  if(sv){ const c=el('div','btn gold',`▶ Continue<div class="small" style="color:#3a1a0a">${sv.name} · ${MAPS[sv.map]?MAPS[sv.map].name:''}</div>`); c.onclick=()=>{ G=sv; G.bag=G.bag||{}; gearInit(); t.remove(); if(G.story==='prologue') return prologue(); ensureHero(); startWorld(); }; col.appendChild(c); }
-  const n=el('div','btn'+(sv?'':' gold'),'✦ New Game'); n.onclick=async()=>{ if(sv){ const ok=confirmBox('Start over? Your current save will be replaced.'); if(!(await ok)) return; } t.remove(); createCharacter(); };
-  col.appendChild(n); t.appendChild(col);
-  $('#view').appendChild(t); playMusic('dusk');
+  const col=el('div',''); col.id='titlecol'; col.style.cssText='display:flex;flex-direction:column;gap:8px;width:min(300px,88vw);margin-top:6px';
+  t.appendChild(col); $('#view').appendChild(t); playMusic('dusk');
+  drawSlots();
+}
+// the three save slots: play, delete, or start a new game in an empty one
+function drawSlots(){
+  const col=$('#titlecol'); if(!col) return; col.querySelectorAll('.slotrow,.slothead').forEach(x=>x.remove());
+  const head=el('div','slothead small',`Saved games (up to ${SLOTS})`); col.appendChild(head);
+  for(let i=1;i<=SLOTS;i++){
+    const sv=readSlot(i), row=el('div','slotrow');
+    if(sv){
+      const h=sv.team&&sv.team.find(m=>m.hero), lv=h?h.lvl:1;
+      const play=el('div','btn'+(i===SLOT?' gold':''),`▶ ${esc(sv.name||'Adventurer')}<div class="small" style="color:${i===SLOT?'#3a1a0a':'#d8b47a'}">Lv ${lv} · ${MAPS[sv.map]?MAPS[sv.map].name:''}${sv.savedAt?' · '+nwAgo(sv.savedAt):''}</div>`);
+      play.onclick=()=>{ setSlot(i); G=sv; G.bag=G.bag||{}; gearInit(); $('#title').remove(); if(G.story==='prologue') return prologue(); ensureHero(); startWorld(); };
+      const del=el('div','btn slotdel','🗑'); del.title='Delete this save';
+      del.onclick=async()=>{ if(!(await confirmBox(`Delete ${sv.name||'this save'} (Lv ${lv})? This can't be undone.`))) return; deleteSlot(i); sfx('blip'); toast('Save deleted.'); drawSlots(); };
+      row.appendChild(play); row.appendChild(del);
+    } else {
+      const n=el('div','btn slotempty',`✦ New Game<div class="small">Empty slot ${i}</div>`);
+      n.onclick=()=>{ setSlot(i); $('#title').remove(); createCharacter(); };
+      row.appendChild(n);
+    }
+    col.appendChild(row);
+  }
 }
 function confirmBox(q){ return choose(q,['Yes','No']).then(i=>i===0); }
 
@@ -6243,10 +6272,12 @@ function nwGate(){
   fill(); if(NW.state==='connecting') nwInit().then(fill);
 }
 function titleCloudOffer(){ (async()=>{ const t=$('#title'); if(!t || NW.state!=='on') return; const c=await nwFetchCloud(); const loc=loadSave();
-    if(!c || !c.g || (loc && (loc.savedAt||0) >= c.t-5000) || !$('#title') || $('#nwcloudbtn')) return;
-    const col=t.querySelector('.btn') && t.querySelector('.btn').parentNode; if(!col) return;
+    let newest=0; for(let k=1;k<=SLOTS;k++){ const sv=readSlot(k); if(sv && sv.name===c.g.name) newest=Math.max(newest,sv.savedAt||0); }
+    if(!c || !c.g || newest >= c.t-5000 || !$('#title') || $('#nwcloudbtn')) return;
+    const col=$('#titlecol'); if(!col) return;
     const b=el('div','btn gold',`☁ Continue from cloud<div class="small" style="color:#3a1a0a">${esc(c.name)} · Lv ${c.lvl} · ${nwAgo(c.t)}</div>`); b.id='nwcloudbtn';
-    b.onclick=()=>{ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(c.g)); }catch(e){} location.reload(); };
+    b.onclick=()=>{ let i=0; for(let k=1;k<=SLOTS;k++){ const sv=readSlot(k); if(sv && sv.name===c.g.name){ i=k; break; } } if(!i) for(let k=1;k<=SLOTS;k++) if(!readSlot(k)){ i=k; break; }
+      if(!i){ toast('All 3 save slots are full. Delete one first.'); return; } writeSlot(i,c.g); setSlot(i); location.reload(); };
     col.insertBefore(b, col.firstChild); })(); }
 function nwCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<8;i++){ s+=A[Math.floor(Math.random()*A.length)]; if(i===3) s+='-'; } return s; }
 async function nwProfile(){
@@ -6324,7 +6355,7 @@ async function nwFetchCloud(){
 async function nwLoadCloud(){
   const c=await nwFetchCloud(); if(!c || !c.g){ toast('No cloud save on this account yet.'); return; }
   const ok=await confirmBox(`Load ${c.name} (Lv ${c.lvl}) from the cloud? The hero on this device will be replaced.`); if(!ok) return;
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(c.g)); }catch(e){}
+  writeSlot(SLOT, c.g);
   location.reload();
 }
 
