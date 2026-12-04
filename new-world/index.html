@@ -259,20 +259,20 @@ body.land .dlg{left:50%;right:auto;width:min(640px,calc(100% - 340px));transform
 /* sideways phone: the fight fills the whole screen, controls float over it */
 body.land #battle{display:block}
 body.land #battle .stage{position:absolute;inset:0;height:auto}
-body.land #bpanel{position:absolute;z-index:6;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(380px,40%);max-height:62%;overflow-y:auto;
+body.land #bpanel{position:absolute;z-index:6;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(360px,38%);max-height:62%;overflow-y:auto;
   background:linear-gradient(#2b130fb8,#140806c8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:2px solid #c9953ecc;border-radius:16px;padding:10px 10px 10px;box-shadow:0 6px 22px #000a}
 body.land #bmsg{min-height:0;font-size:15px;margin-bottom:6px;text-shadow:0 1px 2px #000}
 body.land #bact{min-height:0;gap:6px}
 body.land #bact .btn{padding:7px 8px;font-size:14px}
 body.land #bact .mv{padding:6px 8px}
 body.land .bcard{width:min(300px,30%);background:linear-gradient(#2b130fcc,#1a0b09cc)}
-body.land #fcard{top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
-body.land #pcard{top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));bottom:auto}
+body.land #fcard{top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));left:auto}
+body.land #pcard{top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:auto;bottom:auto}
 body.land #ccard{top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));width:min(220px,24%)}
-body.land #fsp{width:auto;height:58%;left:47%;right:auto;top:9%}
-body.land #psp,body.land #psp.hero{width:auto;height:94%;left:-2%;bottom:0}
-body.land #csp{width:auto;height:42%;left:25%;bottom:2%}
-body.land #fplat{width:30%;height:9%;left:45%;right:auto;top:57%}
+body.land #fsp{width:auto;height:56%;left:44%;right:auto;top:11%}
+body.land #psp,body.land #psp.hero{width:auto;height:84%;left:-6%;bottom:0}
+body.land #csp{width:auto;height:40%;left:24%;bottom:2%}
+body.land #fplat{width:30%;height:9%;left:42%;right:auto;top:58%}
 body.land #pplat{width:40%;left:2%}
 #qhud .qh-ic{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:4px;background:url(art/questicon.webp?v=2) center/contain no-repeat}
 
@@ -294,7 +294,7 @@ body.land #pplat{width:40%;left:2%}
 .r-attack{background:#b8402a}.r-buff{background:#c8861a}.r-heal{background:#2f9a5a}.r-debuff{background:#7a3ac0}.r-tank{background:#3a6ab0}
 body.land #ftsp{width:auto;height:40%;left:66%;top:20%}
 body.land #fsp.person{width:auto;height:74%;left:42%;right:auto;top:6%}
-body.land #ftcard{top:calc(max(10px,env(safe-area-inset-top)) + 92px);left:max(12px,env(safe-area-inset-left));bottom:auto;width:min(220px,24%)}
+body.land #ftcard{top:calc(max(10px,env(safe-area-inset-top)) + 92px);right:max(12px,env(safe-area-inset-right));left:auto;bottom:auto;width:min(220px,24%)}
 
 .orbic{display:inline-block;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--c) 30%,#1a1030 85%);box-shadow:0 0 8px var(--c),inset 0 -3px 6px #0008;border:1.5px solid #ffffff55}
 .orbic.ins{box-shadow:0 0 12px var(--c),0 0 3px #fff,inset 0 -3px 6px #0008}
@@ -403,6 +403,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .slotempty{opacity:.85;border-style:dashed}
 #hud .chip{white-space:nowrap}#hud .chip .uix{margin:0 3px}
 .uix{display:inline-block;vertical-align:-4px;background-image:url(art/ui_icons.webp);background-size:500% 400%;background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0009);flex:none}
+#upd{position:fixed;z-index:200;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);background:linear-gradient(#ffd98a,#c9953e);color:#2a1206;font-weight:700;font-size:14px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px #000a;cursor:pointer;white-space:nowrap}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -6540,6 +6541,10 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
+const BUILD='20261204001146';   // stamped with a new id on every release
+async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
+  if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
+setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
 window.addEventListener('load',()=>{
   bindControls(); resize(); requestAnimationFrame(loop); titleScreen();
   { const mc=$('#mailchip'); if(mc) mc.onclick=()=>{ if(!UI_BUSY && G) openMailbox(); }; }
