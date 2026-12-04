@@ -247,6 +247,9 @@ body.land #controls > *{pointer-events:auto}
 body.land #hint{display:none}
 body.land #stick{left:max(24px,env(safe-area-inset-left));top:auto;bottom:22px;width:124px;height:124px;opacity:.55;background:radial-gradient(circle at 50% 45%,#3a1a1466 0 55%,#2a110c55 56% 100%);border-color:#c9953e99}
 body.land #stick.on{opacity:.85}
+#stickzone{display:none}
+body.busy #stickzone{display:none!important}
+body.land #stickzone{display:block;position:absolute;left:0;top:56px;bottom:0;width:42%;touch-action:none;-webkit-user-select:none;user-select:none}
 body.land .abtn{opacity:.55;border-color:#ffd98aaa}
 body.land .abtn.on{opacity:.9}
 body.land #btnA{right:max(26px,env(safe-area-inset-right));top:auto;bottom:66px}
@@ -412,6 +415,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
     <div id="fade" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s;z-index:55"></div>
   </div>
   <div id="controls">
+    <div id="stickzone"></div>
     <div id="stick"><div class="pip up"></div><div class="pip down"></div><div class="pip left"></div><div class="pip right"></div><div class="knob"></div></div>
     <div class="abtn" id="btnA">A</div><div class="abtn" id="btnB">B</div><div class="abtn" id="btnMenu">☰</div>
     <div id="hint">A: talk / next · B: back · ☰: menu</div>
@@ -6061,7 +6065,10 @@ async function pondDream(){
 }
 
 // ===================== MAIN =====================
-function loop(t){ render(t); skyTick(t); if(HELD && !MOVE && !UI_BUSY && !TRANS) tryMove(HELD); requestAnimationFrame(loop); }
+let BUSY_CLS=false;
+function loop(t){ render(t); skyTick(t); if(HELD && !MOVE && !UI_BUSY && !TRANS) tryMove(HELD);
+  const busy=!!(UI_BUSY || $('.ov') || $('.screen') || $('#battle')); if(busy!==BUSY_CLS){ BUSY_CLS=busy; document.body.classList.toggle('busy',busy); }   // the touch-anywhere stick steps aside for dialogs and menus
+  requestAnimationFrame(loop); }
 
 function bindControls(){
   const press=(dir,on,elx)=>{ if(on){ HELD=dir; tryMove(dir); } else if(HELD===dir) HELD=null; if(elx) elx.classList.toggle('on',on); };
@@ -6083,6 +6090,15 @@ function bindControls(){
   st.addEventListener('pointerdown',e=>{ e.preventDefault(); sid=e.pointerId; st.setPointerCapture(sid); st.classList.add('on'); stickMove(e); });
   st.addEventListener('pointermove',e=>{ if(e.pointerId===sid) stickMove(e); });
   st.addEventListener('pointerup',stickEnd); st.addEventListener('pointercancel',stickEnd); st.addEventListener('lostpointercapture',stickEnd);
+  // sideways: touch anywhere on the left side and the stick jumps under your thumb (no hunting for a small circle near the screen edge)
+  const zone=$('#stickzone');
+  const zoneEnd=e=>{ if(e && e.pointerId!==sid) return; stickEnd(); st.style.left=st.style.top=st.style.bottom=''; };
+  zone.addEventListener('pointerdown',e=>{ e.preventDefault(); if(sid!=null) return; sid=e.pointerId; zone.setPointerCapture(sid);
+    const R=st.offsetWidth/2, pr=st.offsetParent.getBoundingClientRect();
+    st.style.left=(e.clientX-pr.left-R)+'px'; st.style.top=(e.clientY-pr.top-R)+'px'; st.style.bottom='auto';
+    st.classList.add('on'); stickMove(e); });
+  zone.addEventListener('pointermove',e=>{ if(e.pointerId===sid) stickMove(e); });
+  zone.addEventListener('pointerup',zoneEnd); zone.addEventListener('pointercancel',zoneEnd); zone.addEventListener('lostpointercapture',zoneEnd);
   const A=$('#btnA'), Bb=$('#btnB');
   A.addEventListener('pointerdown',e=>{ e.preventDefault(); A.classList.add('on'); if(!UI_BUSY) interact(); else advanceDialog(); });
   A.addEventListener('pointerup',()=>A.classList.remove('on'));
@@ -6541,7 +6557,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204001146';   // stamped with a new id on every release
+const BUILD='20261204003747';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
