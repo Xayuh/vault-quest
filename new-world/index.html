@@ -4458,7 +4458,7 @@ function drawTile(c,t,X,Y,s,m){
 }
 
 const BLD_IMG = {}; ['heal','mart','hall','decor','house','house_sale','forge','alch','guild','jewel','forgejewel3'].forEach(k=>BLD_IMG[k]=loadImg(`art/bld_${k}.webp`));
-['tw_spire','tw_storm','tw_luna','cave_gloom','cave_crypt'].forEach(k=>BLD_IMG[k]=loadImg(`art/${k}.webp`));
+['tw_spire','tw_storm','tw_luna','cave_gloom','cave_crypt'].forEach(k=>BLD_IMG[k]=loadImg(`art/${k}.webp?v=2`));
 const BLD_TO = { spire1:'tw_spire', storm1:'tw_storm', gloom1:'cave_gloom', crypt1:'cave_crypt', luna1:'tw_luna' };
 const bldReady = () => Object.values(BLD_IMG).every(i=>i.complete) && loadImg('art/banners.webp').complete;
 // a building's name on a blank scroll banner, floating just over the top of its art
@@ -7575,7 +7575,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204114004';   // stamped with a new id on every release
+const BUILD='20261204114342';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
