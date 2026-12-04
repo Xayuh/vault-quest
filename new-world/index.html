@@ -6144,7 +6144,8 @@ async function wakeInForest(C){
   const nm=G.name;
   await N(['…Birdsong. Wet grass under your cheek.','A sky the wrong shade of violet.']);
   await N(['You push yourself up. You\'re lying at the edge of a pond.','You lean over the water and look down.',
-    `A stranger looks back. ${C.race} features. ${C.hair[G.fem?1:0][0].toUpperCase()+C.hair[G.fem?1:0].slice(1)} hair where black used to be.`]);
+    `A stranger looks back. ${C.race} features. ${C.hair[G.fem?1:0][0].toUpperCase()+C.hair[G.fem?1:0].slice(1)} hair where black used to be.`,
+    'Younger, too. Twelve, maybe. The hands gripping the bank are small again.']);
   await say(['Man… what have I gotten myself into now?'],nm);
   // the slime: first lesson, faces lie
   await say(['Something bounces out of the reeds. A little blue slime — round, shiny, and smiling up at you.'],'','npc_slime');
@@ -6179,6 +6180,9 @@ async function storyOnArrive(){
     await say(['Listen close, because this matters.',
       'The crown has a word for people with cores: Hollowborn. "Demons in human skin." Their crystals glow red near folk like you.',
       'Out here, nobody owns a crystal. Hearthvale takes in anyone who keeps the peace — dragon-kin, elves, wolf-folk, fairies. Folk like me.'],'Warden Elric','npc_elric');
+    await say(['And before you ask why you\'re built like a child: the crossing eats years. It always has.',
+      'Whatever lived you had under the other sky stays there. Every soul that comes through lands about twelve. The age our own young ones wake their first gift.',
+      'Your classmates in the capital will look the same. Don\'t let it fool you. They\'ll still remember everything. So will you.'],'Warden Elric','npc_elric');
     await starterScene();
   }
 }
@@ -6579,7 +6583,7 @@ async function takumiCave(n){
   await say(["*A boy with ink-stained hands and hair over his eyes presses himself into the corner. Scales shimmer along his neck where they shouldn't be.*","D-don't— Please. I'm not a demon. I just fell. I just fell, I swear—"],T,P);
   await say(["*Through your core you feel him: terror, exhaustion, and under it something stubborn. He kept drawing so he wouldn't forget who he was.*"]);
   await say([`…Takumi. It's me. ${G.name}. Class 2-B. The desk by the window.`],G.name);
-  await say([`…${G.name}? But your hair— your eyes—`,"…Oh. Oh. You fell too.","They said it was a demon in the Thornwood. On the posters. I thought… I thought it was something else wearing your face."],T,P);
+  await say([`…${G.name}? But your hair— your eyes—`,"…Oh. Oh. You fell too.","We all woke up small. Even the heroes. Daiki cried about it for a week.","…Don't tell him I said that.","They said it was a demon in the Thornwood. On the posters. I thought… I thought it was something else wearing your face."],T,P);
   await say(["I landed in the sea. Something old was down there. A serpent's heart. Now I can breathe underwater and my neck has scales and the fishermen throw rocks.","The heroes came yesterday. Daiki and Sho. They were laughing about what they'd do when they found me."],T,P);
   await say(["*He pulls a battered sketchbook from his coat and flips it open.*","I drew everyone. Back home. Before.","*It's you, at your desk. The only drawing in the book where you're smiling.*"],T,P);
   await say(["…Something big lives at the bottom of this cave. It's been circling me for two days. Please. I just want to get out."],T,P);
@@ -7575,7 +7579,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204123010';   // stamped with a new id on every release
+const BUILD='20261204124138';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
