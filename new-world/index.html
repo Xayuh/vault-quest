@@ -417,6 +417,24 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .saybox{width:min(360px,92vw)}
 .saybox .emo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
 .saybox .emo .btn{font-size:22px;padding:6px 0;text-align:center}
+.trade{width:min(420px,94vw);max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.trhead{font-size:16px;text-align:center}
+.trbox{background:#0005;border:1px solid #c9953e66;border-radius:12px;padding:8px}
+.trtitle{font:800 12px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;color:#d8b47a;margin-bottom:6px}
+.trready{color:#7fe08a;letter-spacing:0;text-transform:none;margin-left:6px}
+.trchips{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}
+.trchip{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:18px;background:#3a1d12;border:1px solid #c9953e88;font-size:13px}
+.trchip.mine{cursor:pointer}
+.trspr{display:inline-block;width:30px;height:30px;flex:none}
+.trspr.big{width:46px;height:46px}
+.tradd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tradd .btn{font-size:13px;padding:7px 2px;text-align:center}
+.trhint,.trnone{opacity:.75}
+.trstatus{text-align:center;color:#ffe3a8}
+.trbtns{gap:6px;justify-content:center;flex-wrap:wrap}
+.trpick{width:min(380px,92vw);max-height:80vh;display:flex;flex-direction:column}
+.trlist{overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.trrow{display:flex;align-items:center;gap:10px;cursor:pointer}
 #upd{position:fixed;z-index:200;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);background:linear-gradient(#ffd98a,#c9953e);color:#2a1206;font-weight:700;font-size:14px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px #000a;cursor:pointer;white-space:nowrap}
 .gcount{position:absolute;right:4px;bottom:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c9953e;color:#2a1206;font-size:11px;font-weight:900;line-height:18px;text-align:center}
 .gfilt{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
@@ -6876,6 +6894,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-04-trade', date:'Dec 4, 2026', title:'Trading with friends',
+    body:'When a friend is in your world, tap Trade on the bar at the top.\n\n• Offer tames, items, materials and gold. Tap something you offered to take it back.\n• You see exactly what your friend is offering, live.\n• Both press Ready, check everything, then both press Confirm.\n• If anything changes, both of you have to press Ready again, so nobody can switch things at the last second.\n\nYou can trade up to 3 tames at a time. New tames go to storage if your team is full.' },
   { id:'2026-12-04-story2', date:'Dec 4, 2026', title:'The story continues: three new chapters',
     body:'After Luna\'s tower, the story picks up where Magic and Monsters? Book 1 leaves off:\n\n• Old Faces: head west from Hearthvale to the port of Saltmere. Someone else fell from the sky, and the crown\'s heroes got there first. New: Saltwind Coast, the Drowned Grotto, and Tidewatch Lighthouse with the Tide Crest.\n• Her Last Wish: a wave of grief pulls you east into the Thornwood Depths. What waits at the heart of the forest changes everything.\n• Acceptable Losses: a village in the northern hills the crown let burn, and a survivor named Nyle.\n\nStory goals now show in your quest tracker. Some new characters still use stand-in art for now.' },
   { id:'2026-12-04-coop', date:'Dec 4, 2026', title:'Co-op battles!',
@@ -7053,7 +7073,7 @@ function mpMe(){ const a=G&&G.gear&&G.gear.equip.armor; return { id:nwMe(), name
 function mpPos(){
   if(!MP.ch || !G) return;
   const mv=MOVE;
-  MP.ch.send({ type:'broadcast', event:'pos', payload:{ ...mpMe(), map:G.map, x:mv?mv.tx:G.x, y:mv?mv.ty:G.y, fx:mv?mv.fx:G.x, fy:mv?mv.fy:G.y, dur:mv?mv.dur:0, dir:G.dir||'down', busy:!!B||CO.on } });
+  MP.ch.send({ type:'broadcast', event:'pos', payload:{ ...mpMe(), map:G.map, x:mv?mv.tx:G.x, y:mv?mv.ty:G.y, fx:mv?mv.fx:G.x, fy:mv?mv.fy:G.y, dur:mv?mv.dur:0, dir:G.dir||'down', busy:!!B||CO.on||TR.on } });
 }
 function mpTick(t){
   if(!MP.ch || !G) return;
@@ -7103,12 +7123,15 @@ async function mpConnect(host, chName, hostName){
     .on('broadcast',{ event:'cstate' },({payload})=>coopOnState(payload))
     .on('broadcast',{ event:'cturn' },({payload})=>coopOnTurn(payload))
     .on('broadcast',{ event:'cpick' },({payload})=>coopOnPick(payload))
-    .on('broadcast',{ event:'cend' },({payload})=>coopOnEnd(payload))            // someone new: everyone re-sends their position
+    .on('broadcast',{ event:'cend' },({payload})=>coopOnEnd(payload))
+    .on('broadcast',{ event:'trinv' },({payload})=>trOnInvite(payload))
+    .on('broadcast',{ event:'trmsg' },({payload})=>trOnMsg(payload))            // someone new: everyone re-sends their position
     .on('broadcast',{ event:'end' },({payload})=>{ if(payload && payload.id===MP.host && !mpHosting()){ toast(`${MP.hostName||'Your friend'} ended the session.`); mpLeave(true); } })
     .on('presence',{ event:'leave' },({ key })=>{
       if(key===me) return;
       const p=MP.peers[key]; delete MP.peers[key]; mpPill();
       if(CO.on && key===CO.leader) coopClose(`${CO.lname||'Your friend'} lost connection. The fight ended.`);
+      if(TR.on && key===TR.with) trClose(`${TR.wname} left. The trade was cancelled.`);
       if(B && B.allyId===key && B.allyRes){ clearTimeout(B.allyT); const r=B.allyRes; B.allyRes=null; r(null); }
       if(key===MP.host && !mpHosting()){ toast(`${MP.hostName||'Your friend'} left. You're back in your own world.`); mpLeave(true); }
       else if(p) toast(`${p.name} left your world.`);
@@ -7145,6 +7168,7 @@ async function mpLeave(quiet){
   const ch=MP.ch; if(!ch) return;
   if(mpHosting()) try{ ch.send({ type:'broadcast', event:'end', payload:{ id:nwMe() } }); }catch(e){}
   if(CO.on) coopClose('');
+  if(TR.on) trClose('The trade was cancelled.');
   MP.ch=null; MP.peers={}; MP.host=null; MP.warpTo=false; MP.mine=null;
   try{ await ch.untrack(); }catch(e){} try{ NW.sb.removeChannel(ch); }catch(e){}
   mpPill(); if(!quiet) toast('You left the shared world.');
@@ -7157,6 +7181,7 @@ function mpPill(){
   p.innerHTML=`<span>${ui('house',16)} ${who}</span>`;
   const say=el('div','btn gold','Say'); say.onclick=e=>{ e.stopPropagation(); mpSayBox(); };
   const lv=el('div','btn',mpHosting()?'End':'Leave'); lv.onclick=async e=>{ e.stopPropagation(); if(await confirmBox(mpHosting()?'End the session? Friends in your world go back to their own.':'Leave and go back to your own world?')) mpLeave(); };
+  if(n){ const tr=el('div','btn gold','Trade'); tr.onclick=e=>{ e.stopPropagation(); trStart(); }; p.appendChild(tr); }
   p.appendChild(say); p.appendChild(lv); p.style.display='flex';
 }
 function mpSayBox(){
@@ -7375,6 +7400,173 @@ function coopClose(msg){
   UI_BUSY=Math.max(0,UI_BUSY-1); MP.sent=''; try{ mapMusic(); }catch(e){}
   if(msg) toast(msg);
 }
+// ===================== Trading =====================
+// Two friends in the same world swap tames, items, materials and gold. Every change to either offer
+// un-readies both sides; the swap only happens once both have pressed Ready and then Confirm on the
+// exact same pair of offers.
+const TR = { on:false, tid:null, with:null, wname:'', mine:null, theirs:null, ready:[false,false], ok:[false,false], root:null, pending:null };
+const TR_MAX_MONS = 3, TR_MAX_GOLD = 1e7;
+function trSend(type, extra){ if(MP.ch && TR.tid) coopSend('trmsg',{ tid:TR.tid, from:nwMe(), to:TR.with, type, ...(extra||{}) }); }
+function trEmpty(){ return { mons:[], items:{}, mats:{}, gold:0 }; }
+function trAllMons(){ return [...G.team.filter(m=>!m.hero), ...(G.box||[])]; }
+function trOfferPayload(o){ return { mons:o.mons.map(uid=>{ const m=trAllMons().find(x=>x.uid===uid); if(!m) return null; const c=JSON.parse(JSON.stringify(m)); delete c.fol; return c; }).filter(Boolean),
+  items:{...o.items}, mats:{...o.mats}, gold:o.gold|0 }; }
+function trSig(){ // same string on both phones: offers ordered by player id
+  const a=JSON.stringify(trClean(trOfferPayload(TR.mine))), b=JSON.stringify(TR.theirs||trEmpty());
+  return nwMe()<TR.with ? a+'|'+b : b+'|'+a; }
+function trStart(){
+  if(TR.on||B||CO.on) return;
+  const peers=Object.values(MP.peers); if(!peers.length){ toast('Nobody is here to trade with.'); return; }
+  const go=p=>{ if(p.busy){ toast(`${p.name} is busy right now.`); return; }
+    TR.pending={ tid:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), with:p.id, wname:p.name };
+    coopSend('trinv',{ tid:TR.pending.tid, from:nwMe(), name:mpMe().name, to:p.id }); toast(`Asked ${p.name} to trade…`);
+    setTimeout(()=>{ if(TR.pending && TR.pending.tid && !TR.on){ toast(`${p.name} didn't answer.`); TR.pending=null; } },20000); };
+  if(peers.length===1) return go(peers[0]);
+  choose('Trade with who?', peers.map(p=>p.name).concat(['Cancel'])).then(i=>{ if(i<peers.length) go(peers[i]); });
+}
+function trOnInvite(p){
+  if(!p || p.to!==nwMe() || TR.on || B || CO.on || !G) return;
+  if(UI_BUSY){ coopSend('trmsg',{ tid:p.tid, from:nwMe(), to:p.from, type:'busy' }); return; }
+  sfx('blip');
+  choose(`${esc(p.name)} wants to trade with you.`,['Open trade','No thanks']).then(i=>{
+    if(i!==0 || !MP.peers[p.from]){ coopSend('trmsg',{ tid:p.tid, from:nwMe(), to:p.from, type:'no' }); return; }
+    TR.tid=p.tid; TR.with=p.from; TR.wname=p.name; trSend('yes'); trOpen(); });
+}
+function trOnMsg(p){
+  if(!p || p.to!==nwMe()) return;
+  if(!TR.on){
+    if(TR.pending && p.tid===TR.pending.tid){
+      if(p.type==='yes'){ TR.tid=p.tid; TR.with=TR.pending.with; TR.wname=TR.pending.wname; TR.pending=null; trOpen(); }
+      else if(p.type==='no'){ toast(`${TR.pending.wname} said no thanks.`); TR.pending=null; }
+      else if(p.type==='busy'){ toast(`${TR.pending.wname} is busy right now.`); TR.pending=null; }
+    }
+    return;
+  }
+  if(p.tid!==TR.tid || p.from!==TR.with) return;
+  if(p.type==='offer'){ TR.theirs=trClean(p.offer); TR.ready=[false,false]; TR.ok=[false,false]; trDraw(); }
+  else if(p.type==='ready'){ TR.ready[1]=!!p.v; if(!p.v) TR.ok=[false,false]; trDraw(); }
+  else if(p.type==='ok'){ if(p.sig===trSig() && TR.ready[0] && TR.ready[1]){ TR.ok[1]=true; trDraw(); trMaybeFinish(); } }
+  else if(p.type==='cancel'){ trClose(`${TR.wname} cancelled the trade.`); }
+  else if(p.type==='fail'){ trClose(`The trade didn't go through: ${String(p.why||'something changed').slice(0,80)}`); }
+}
+function trClean(o){
+  o=o||{}; const out=trEmpty();
+  (o.mons||[]).slice(0,TR_MAX_MONS).forEach(x=>{ if(!x || !SPECIES[x.sp] || x.hero || String(x.sp).startsWith('hero')) return;
+    const m=JSON.parse(JSON.stringify(x)); m.lvl=clamp(m.lvl|0,1,60); m.moves=(m.moves||[]).filter(v=>v&&MOVES[v.id]).slice(0,4).map(v=>({ id:v.id, pp:clamp(v.pp|0,0,MOVES[v.id].pp) }));
+    if(!m.moves.length) return; if(m.nick) m.nick=String(m.nick).slice(0,16); delete m.fol; delete m.hero; out.mons.push(m); });
+  for(const [k,v] of Object.entries(o.items||{})) if(ITEMS[k] && (v|0)>0) out.items[k]=Math.min(999,v|0);
+  for(const [k,v] of Object.entries(o.mats||{})) if(MATS[k] && (v|0)>0) out.mats[k]=Math.min(9999,v|0);
+  out.gold=clamp(o.gold|0,0,TR_MAX_GOLD); return out;
+}
+function trChanged(){ TR.ready=[false,false]; TR.ok=[false,false]; trSend('offer',{ offer:trOfferPayload(TR.mine) }); trDraw(); }
+function trOpen(){
+  TR.on=true; TR.mine=trEmpty(); TR.theirs=trEmpty(); TR.ready=[false,false]; TR.ok=[false,false]; UI_BUSY++; HELD=null; MP.sent='';
+  const ov=el('div','ov dim'); ov.style.zIndex=45; const d=el('div','panel trade'); ov.appendChild(d); TR.root=d; TR.ov=ov;
+  view().appendChild(ov); craftInit(); trDraw();
+}
+function trChips(o, mine){
+  const wrap=el('div','trchips');
+  const chip=(html, onTap)=>{ const c=el('div','trchip'+(mine?' mine':''),html); if(mine&&onTap) c.onclick=onTap; wrap.appendChild(c); };
+  (mine ? o.mons.map(uid=>trAllMons().find(m=>m.uid===uid)).filter(Boolean) : o.mons).forEach(m=>{
+    chip(`<span class="trspr" style="${sprCss(monSpr(m.sp))}"></span><b>${esc(mName(m))}</b> <span class="small">Lv ${m.lvl}</span>`,
+      ()=>{ TR.mine.mons=TR.mine.mons.filter(u=>u!==m.uid); trChanged(); }); });
+  Object.entries(o.items).forEach(([k,v])=>chip(`${itemIcon(k,22)} ${esc(ITEMS[k].n)} ×${v}`, ()=>{ if(--TR.mine.items[k]<=0) delete TR.mine.items[k]; trChanged(); }));
+  Object.entries(o.mats).forEach(([k,v])=>chip(`${matIc(k,20)} ${esc(MATS[k].n)} ×${v}`, ()=>{ if(--TR.mine.mats[k]<=0) delete TR.mine.mats[k]; trChanged(); }));
+  if(o.gold>0) chip(`<b style="color:#ffd98a">${o.gold} g</b>`, ()=>{ TR.mine.gold=0; trChanged(); });
+  if(!wrap.childNodes.length) wrap.appendChild(el('div','small trnone', mine?'Nothing yet. Add something below.':'Nothing yet.'));
+  return wrap;
+}
+function trDraw(){
+  const d=TR.root; if(!d) return; d.innerHTML='';
+  d.appendChild(el('div','trhead',`Trading with <b>${esc(TR.wname)}</b>`));
+  const sec=(title,o,mine,rd)=>{ const b=el('div','trbox'); b.appendChild(el('div','trtitle',`${title}${rd?' <span class="trready">✓ Ready</span>':''}`)); b.appendChild(trChips(o,mine)); return b; };
+  d.appendChild(sec('You give',TR.mine,true,TR.ready[0]));
+  if(!TR.ready[0]){
+    const add=el('div','tradd');
+    const b1=el('div','btn sm','+ Tame'); b1.onclick=trPickMon;
+    const b2=el('div','btn sm','+ Item'); b2.onclick=trPickItem;
+    const b3=el('div','btn sm','+ Material'); b3.onclick=trPickMat;
+    const b4=el('div','btn sm','+ Gold'); b4.onclick=trPickGold;
+    [b1,b2,b3,b4].forEach(b=>add.appendChild(b)); d.appendChild(add);
+    if(Object.keys(TR.mine.items).length||Object.keys(TR.mine.mats).length||TR.mine.mons.length||TR.mine.gold) d.appendChild(el('div','small trhint','Tap something you offered to take one back.'));
+  }
+  d.appendChild(sec(`${esc(TR.wname)} gives`,TR.theirs,false,TR.ready[1]));
+  const st=el('div','small trstatus');
+  st.textContent = TR.ok[0] ? `Waiting for ${TR.wname} to confirm…` : TR.ready[0]&&TR.ready[1] ? 'Both ready! Check everything, then confirm.' : TR.ready[0] ? `Waiting for ${TR.wname} to be ready…` : TR.ready[1] ? `${TR.wname} is ready. Press Ready when you are.` : 'Set up your offer, then press Ready.';
+  d.appendChild(st);
+  const row=el('div','row trbtns');
+  if(TR.ready[0]&&TR.ready[1]){ const c=el('div','btn gold'+(TR.ok[0]?' dis':''),'Confirm trade'); c.onclick=()=>{ if(TR.ok[0]) return; TR.ok[0]=true; trSend('ok',{ sig:trSig() }); trDraw(); trMaybeFinish(); }; row.appendChild(c); }
+  const r=el('div','btn'+(TR.ready[0]?'':' gold'),TR.ready[0]?'Change offer':'Ready');
+  r.onclick=()=>{ TR.ready[0]=!TR.ready[0]; TR.ok=[false,false]; trSend('ready',{ v:TR.ready[0] }); trDraw(); }; row.appendChild(r);
+  const x=el('div','btn','Cancel'); x.onclick=()=>{ trSend('cancel'); trClose(''); }; row.appendChild(x);
+  d.appendChild(row);
+}
+function trMini(title, rows){
+  const ov=el('div','ov dim'); ov.style.zIndex=55; const d=el('div','panel trpick'); d.appendChild(el('b','',title)); ov.appendChild(d);
+  const list=el('div','trlist'); d.appendChild(list); const close=()=>ov.remove();
+  if(!rows.length) list.appendChild(el('div','small','Nothing to add.'));
+  rows.forEach(([html,f])=>{ const r=el('div','card trrow',html); r.onclick=()=>{ f(); close(); }; list.appendChild(r); });
+  const x=el('div','btn','Close'); x.style.marginTop='8px'; x.onclick=close; d.appendChild(x);
+  ov.onclick=e=>{ if(e.target===ov) close(); }; view().appendChild(ov);
+}
+function trPickMon(){
+  if(TR.mine.mons.length>=TR_MAX_MONS){ toast(`You can trade up to ${TR_MAX_MONS} tames at once.`); return; }
+  const rows=trAllMons().filter(m=>!TR.mine.mons.includes(m.uid)).map(m=>[`<span class="trspr big" style="${sprCss(monSpr(m.sp))}"></span><div><b>${esc(mName(m))}</b> <span class="small">Lv ${m.lvl}</span><div>${typeTag(SPECIES[m.sp].t)}</div></div>`,
+    ()=>{ TR.mine.mons.push(m.uid); trChanged(); }]);
+  trMini('Offer a tame', rows);
+}
+function trPickItem(){
+  const rows=Object.entries(G.bag||{}).filter(([k,v])=>ITEMS[k] && v-(TR.mine.items[k]||0)>0).map(([k,v])=>[`${itemIcon(k,32)}<div><b>${esc(ITEMS[k].n)}</b><div class="small">You have ${v-(TR.mine.items[k]||0)} left to offer</div></div>`,
+    ()=>{ TR.mine.items[k]=(TR.mine.items[k]||0)+1; trChanged(); }]);
+  trMini('Offer an item (tap again for more)', rows);
+}
+function trPickMat(){
+  const rows=Object.entries(G.mats||{}).filter(([k,v])=>MATS[k] && v-(TR.mine.mats[k]||0)>0).map(([k,v])=>[`${matIc(k,28)}<div><b>${esc(MATS[k].n)}</b><div class="small">You have ${v-(TR.mine.mats[k]||0)} left to offer</div></div>`,
+    ()=>{ TR.mine.mats[k]=(TR.mine.mats[k]||0)+1; trChanged(); }]);
+  trMini('Offer a material (tap again for more)', rows);
+}
+function trPickGold(){
+  const ov=el('div','ov dim'); ov.style.zIndex=55; const d=el('div','panel trpick'); ov.appendChild(d);
+  d.appendChild(el('b','','Offer gold')); d.appendChild(el('div','small',`You have ${G.gold} g`));
+  const inp=el('input','name'); inp.type='number'; inp.min=0; inp.max=G.gold; inp.value=TR.mine.gold||''; inp.placeholder='Amount'; d.appendChild(inp);
+  const row=el('div','row'); row.style.cssText='gap:6px;margin-top:8px';
+  const ok=el('div','btn gold','Set'); ok.onclick=()=>{ TR.mine.gold=clamp(Math.floor(+inp.value||0),0,G.gold); ov.remove(); trChanged(); };
+  const x=el('div','btn','Cancel'); x.onclick=()=>ov.remove(); row.appendChild(ok); row.appendChild(x); d.appendChild(row);
+  view().appendChild(ov); setTimeout(()=>inp.focus(),50);
+}
+function trMaybeFinish(){
+  if(!(TR.ok[0]&&TR.ok[1])) return;
+  // check we still own everything we offered
+  const o=TR.mine, all=trAllMons();
+  let why='';
+  if(o.mons.some(u=>!all.find(m=>m.uid===u))) why='a tame is no longer available';
+  else if(Object.entries(o.items).some(([k,v])=>(G.bag[k]||0)<v)) why='an item is no longer available';
+  else if(Object.entries(o.mats).some(([k,v])=>(G.mats[k]||0)<v)) why='a material is no longer available';
+  else if(G.gold<o.gold) why='not enough gold';
+  if(why){ trSend('fail',{ why }); trClose(`The trade didn't go through: ${why}.`); return; }
+  // give
+  const gone=new Set(o.mons);
+  G.team=G.team.filter(m=>m.hero||!gone.has(m.uid)); G.box=(G.box||[]).filter(m=>!gone.has(m.uid));
+  Object.entries(o.items).forEach(([k,v])=>addItem(k,-v));
+  Object.entries(o.mats).forEach(([k,v])=>addMat(k,-v));
+  G.gold-=o.gold;
+  // receive
+  const t=TR.theirs, got=[];
+  t.mons.forEach(x=>{ const m=JSON.parse(JSON.stringify(x)); m.uid=Date.now()*1000+Math.floor(Math.random()*1000); m.fol=false; m.hp=clamp(m.hp|0,1,stats(m).hp); const where=addMon(m); got.push(`${mName(m)}${where==='box'?' (sent to storage)':''}`); });
+  Object.entries(t.items).forEach(([k,v])=>{ addItem(k,v); got.push(`${ITEMS[k].n} ×${v}`); });
+  Object.entries(t.mats).forEach(([k,v])=>{ addMat(k,v); got.push(`${MATS[k].n} ×${v}`); });
+  if(t.gold>0){ G.gold+=t.gold; got.push(`${t.gold} gold`); }
+  save(true); sfx('heal');
+  trClose('');
+  say([`Trade complete with ${TR.wname}!`, got.length?`You received: ${got.join(', ')}.`:'You gave a gift. How kind!']);
+}
+function trClose(msg){
+  if(!TR.on){ TR.pending=null; return; }
+  TR.on=false; TR.tid=null; TR.root=null; if(TR.ov) TR.ov.remove(); TR.ov=null;
+  document.querySelectorAll('.trpick').forEach(x=>x.parentNode&&x.parentNode.remove());
+  UI_BUSY=Math.max(0,UI_BUSY-1); MP.sent='';
+  if(msg) toast(msg);
+}
 function mpInvitePrompt(d){
   if(MP.ch && MP.name===d.ch) return;
   if(UI_BUSY || B || !G){ toast(`${d.fromName||'A friend'} invited you to their world! Join from the Mailbox.`); return; }
@@ -7579,7 +7771,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204143450';   // stamped with a new id on every release
+const BUILD='20261204144030';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
