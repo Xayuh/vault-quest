@@ -1127,6 +1127,7 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 
 const IMG = {};
 function loadImg(src){ if(IMG[src]) return IMG[src]; const i=new Image(); i.src=src; IMG[src]=i; return i; }
+['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
 Object.values(SHEETS).forEach(s=>loadImg(s.src));
 
 // CSS background for a sheet cell, fit to element box
@@ -6252,9 +6253,9 @@ async function pondDream(){
 
 // ---------- new monsters / moves ----------
 Object.assign(SPECIES, {
-  brinecoil: { n:'Brinecoil, the Grotto Serpent', t:'Tidal', sp:['L',0], b:{hp:130,atk:104,def:88,spd:72}, cr:0, xp:380, boss:1, L:[[1,'tidalwave'],[1,'maelstrom'],[1,'icelance'],[1,'crushblow']] },
-  hornfiend: { n:'Hornfiend',  t:'Shadow', sp:['M',18], b:{hp:96,atk:104,def:72,spd:58}, cr:0, xp:230, L:[[1,'shadowclaw'],[1,'crushblow'],[30,'voidrend']] },
-  demonlord: { n:'Vorgath, Demon Captain', t:'Shadow', sp:['M2',20], b:{hp:140,atk:112,def:92,spd:66}, cr:0, xp:420, boss:1, L:[[1,'voidrend'],[1,'nightmare'],[1,'crushblow'],[1,'harden']] },
+  brinecoil: { n:'Brinecoil, the Grotto Serpent', t:'Tidal', sp:['mon_brinecoil',0], b:{hp:130,atk:104,def:88,spd:72}, cr:0, xp:380, boss:1, L:[[1,'tidalwave'],[1,'maelstrom'],[1,'icelance'],[1,'crushblow']] },
+  hornfiend: { n:'Hornfiend',  t:'Shadow', sp:['mon_hornfiend',0], b:{hp:96,atk:104,def:72,spd:58}, cr:0, xp:230, L:[[1,'shadowclaw'],[1,'crushblow'],[30,'voidrend']] },
+  demonlord: { n:'Vorgath, Demon Captain', t:'Shadow', sp:['mon_vorgath',0], b:{hp:140,atk:112,def:92,spd:66}, cr:0, xp:420, boss:1, L:[[1,'voidrend'],[1,'nightmare'],[1,'crushblow'],[1,'harden']] },
 });
 MOVES.darkflame = { n:'Dark Flame', t:'Shadow', p:100, a:95, fx:'flame', pp:10, eff:{st:'burn',ch:25} };
 Object.assign(FOE_EL, { h_daisho:'Earth', h_ember:'Ember', tr_smug:'Tidal', tr_netter:'Storm', td_a:'Tidal', td_b:'Storm', td_m:'Tidal',
@@ -6404,7 +6405,7 @@ Object.assign(MAPS, {
     ],
     warps:[ {x:7,y:11,to:'thornwood',tx:10,ty:1} ],
     npcs:[
-      { id:'dragon', x:7, y:3, sp:['M',14], big:1, name:'A Dying Dragon', onTalk:n=>dragonScene(n), hideIf:g=>g.flags.dragon_gone },
+      { id:'dragon', x:7, y:3, sp:['mon_dragon',0], big:1, name:'A Dying Dragon', onTalk:n=>dragonScene(n), hideIf:g=>g.flags.dragon_gone },
       { id:'sun_sanct', x:4, y:6, sp:['Y',4], vest:'#e08ab0', name:'Sune', portrait:'npc_sune', walk:'sune', walkH:1.45, onTalk:n=>say(G.flags.dragon_gone?["Her egg is in the capital. Of course it is. The crown keeps everything it steals in one place.","...I'm coming with you. Somebody has to make sure you don't do something stupid and noble."]:["Don't you feel it? It's like the whole forest is holding its breath.","Whatever's lying over there, it's been waiting a long time."],n.name,n.portrait),
         hideIf:g=>!g.flags.crest_void },
       { id:'ter_sanct', x:10, y:7, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran', walk:'terran', onTalk:n=>terranTalk(n), hideIf:g=>!g.flags.dragon_gone },
@@ -7572,7 +7573,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204061026';   // stamped with a new id on every release
+const BUILD='20261204113026';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

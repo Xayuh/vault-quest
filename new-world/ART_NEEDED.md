@@ -5,11 +5,11 @@ Everything below is already wired into the game. Until the art exists, the game 
 ## Story portraits (dialogue, same style as npc_terran / npc_sune)
 | File | Who | Notes |
 |---|---|---|
-| npc_ember.webp | Ember Von Ashford | Fiery red high ponytail, bright blue eyes, Royal Guard trainee armor, magic sword |
-| npc_takumi.webp | Takumi Ishida | Classmate. Messy hair over his eyes, ink-stained hands, sketchbook. Hollowborn now: faint sea-serpent scales on his neck |
-| npc_nyle.webp | Nyle | Country-born brute, curly blond hair, green eyes, built like a wall, farmer's axe |
-| npc_aria.webp | Princess Aria (elf) | Blue hair in twin buns, pointed ears, grey eyes, gentle smile, royal gown |
-| master_corsa.webp | Harbormaster Corsa | Tower master of Tidewatch Lighthouse (Tidal). Sea captain's coat, weathered, keeps the light |
+| npc_ember.webp | ✅ DONE Ember Von Ashford | Fiery red high ponytail, bright blue eyes, Royal Guard trainee armor, magic sword |
+| npc_takumi.webp | ✅ DONE Takumi Ishida | Classmate. Messy hair over his eyes, ink-stained hands, sketchbook. Hollowborn now: faint sea-serpent scales on his neck |
+| npc_nyle.webp | ✅ DONE Nyle | Country-born brute, curly blond hair, green eyes, built like a wall, farmer's axe |
+| npc_aria.webp | ✅ DONE Princess Aria (elf) | Blue hair in twin buns, pointed ears, grey eyes, gentle smile, royal gown |
+| master_corsa.webp | ✅ DONE Harbormaster Corsa | Tower master of Tidewatch Lighthouse (Tidal). Sea captain's coat, weathered, keeps the light |
 | npc_bryn.webp / npc_ondine.webp | Lighthouse keepers | Tower floors 1F and 2F |
 | npc_crier.webp, npc_pell.webp (exists), npc_ola.webp | Saltmere townsfolk | Harbor crier, old netmender |
 | npc_maelis.webp, npc_corwin.webp | Saltmere shrine / Mart keepers | |
@@ -24,10 +24,10 @@ walk_ember, walk_takumi, walk_nyle, walk_terran, walk_daiki (hero party leader o
 ## Monsters / bosses (battle sprites)
 | Species | Now using | Needs |
 |---|---|---|
-| Brinecoil, the Grotto Serpent (Tidal boss, Drowned Grotto B2) | Leviathan's sprite | Its own barnacle-crusted sea serpent |
-| Vorgath, Demon Captain (Shadow boss, Brookhollow) | Malgrith's sprite | A horned demon captain who can speak (the first speaking demon) |
-| Hornfiend (Shadow, Northern Hill Road) | Warchief's sprite | Horned humanoid demon, the kind that besieged Brookhollow |
-| The dying dragon (Dragon Sanctuary, map figure) | Pyrasaur's sprite | A huge ember-scaled dragon lying broken in the ruins (overworld, big) |
+| ✅ DONE Brinecoil, the Grotto Serpent (Tidal boss, Drowned Grotto B2) | Leviathan's sprite | Its own barnacle-crusted sea serpent |
+| ✅ DONE Vorgath, Demon Captain (Shadow boss, Brookhollow) | Malgrith's sprite | A horned demon captain who can speak (the first speaking demon) |
+| ✅ DONE Hornfiend (Shadow, Northern Hill Road) | Warchief's sprite | Horned humanoid demon, the kind that besieged Brookhollow |
+| ✅ DONE The dying dragon (Dragon Sanctuary, map figure) | Pyrasaur's sprite | A huge ember-scaled dragon lying broken in the ruins (overworld, big) |
 
 ## Places
 | File | What | Notes |
