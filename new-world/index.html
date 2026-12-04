@@ -427,8 +427,8 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .trchip.mine{cursor:pointer}
 .trspr{display:inline-block;width:30px;height:30px;flex:none}
 .trspr.big{width:46px;height:46px}
-.tradd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.tradd .btn{font-size:13px;padding:7px 2px;text-align:center}
+.tradd{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.tradd .btn{font-size:12px;padding:7px 1px;text-align:center;white-space:nowrap}
 .trhint,.trnone{opacity:.75}
 .trstatus{text-align:center;color:#ffe3a8}
 .trbtns{gap:6px;justify-content:center;flex-wrap:wrap}
@@ -6895,7 +6895,7 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
   { id:'2026-12-04-trade', date:'Dec 4, 2026', title:'Trading with friends',
-    body:'When a friend is in your world, tap Trade on the bar at the top.\n\n• Offer tames, items, materials and gold. Tap something you offered to take it back.\n• You see exactly what your friend is offering, live.\n• Both press Ready, check everything, then both press Confirm.\n• If anything changes, both of you have to press Ready again, so nobody can switch things at the last second.\n\nYou can trade up to 3 tames at a time. New tames go to storage if your team is full.' },
+    body:'When a friend is in your world, tap Trade on the bar at the top.\n\n• Offer tames, gear, items, materials and gold. (Unequip a gear piece first to trade it.) Tap something you offered to take it back.\n• You see exactly what your friend is offering, live.\n• Both press Ready, check everything, then both press Confirm.\n• If anything changes, both of you have to press Ready again, so nobody can switch things at the last second.\n\nYou can trade up to 3 tames at a time. New tames go to storage if your team is full.' },
   { id:'2026-12-04-story2', date:'Dec 4, 2026', title:'The story continues: three new chapters',
     body:'After Luna\'s tower, the story picks up where Magic and Monsters? Book 1 leaves off:\n\n• Old Faces: head west from Hearthvale to the port of Saltmere. Someone else fell from the sky, and the crown\'s heroes got there first. New: Saltwind Coast, the Drowned Grotto, and Tidewatch Lighthouse with the Tide Crest.\n• Her Last Wish: a wave of grief pulls you east into the Thornwood Depths. What waits at the heart of the forest changes everything.\n• Acceptable Losses: a village in the northern hills the crown let burn, and a survivor named Nyle.\n\nStory goals now show in your quest tracker. Some new characters still use stand-in art for now.' },
   { id:'2026-12-04-coop', date:'Dec 4, 2026', title:'Co-op battles!',
@@ -7405,11 +7405,13 @@ function coopClose(msg){
 // un-readies both sides; the swap only happens once both have pressed Ready and then Confirm on the
 // exact same pair of offers.
 const TR = { on:false, tid:null, with:null, wname:'', mine:null, theirs:null, ready:[false,false], ok:[false,false], root:null, pending:null };
-const TR_MAX_MONS = 3, TR_MAX_GOLD = 1e7;
+const TR_MAX_MONS = 3, TR_MAX_GEAR = 6, TR_MAX_GOLD = 1e7;
 function trSend(type, extra){ if(MP.ch && TR.tid) coopSend('trmsg',{ tid:TR.tid, from:nwMe(), to:TR.with, type, ...(extra||{}) }); }
-function trEmpty(){ return { mons:[], items:{}, mats:{}, gold:0 }; }
+function trEmpty(){ return { mons:[], gear:[], items:{}, mats:{}, gold:0 }; }
+function trBagGear(){ gearInit(); return G.gear.bag||[]; }
 function trAllMons(){ return [...G.team.filter(m=>!m.hero), ...(G.box||[])]; }
 function trOfferPayload(o){ return { mons:o.mons.map(uid=>{ const m=trAllMons().find(x=>x.uid===uid); if(!m) return null; const c=JSON.parse(JSON.stringify(m)); delete c.fol; return c; }).filter(Boolean),
+  gear:(o.gear||[]).map(uid=>{ const g=trBagGear().find(x=>x.uid===uid); return g?JSON.parse(JSON.stringify(g)):null; }).filter(Boolean),
   items:{...o.items}, mats:{...o.mats}, gold:o.gold|0 }; }
 function trSig(){ // same string on both phones: offers ordered by player id
   const a=JSON.stringify(trClean(trOfferPayload(TR.mine))), b=JSON.stringify(TR.theirs||trEmpty());
@@ -7454,6 +7456,7 @@ function trClean(o){
   (o.mons||[]).slice(0,TR_MAX_MONS).forEach(x=>{ if(!x || !SPECIES[x.sp] || x.hero || String(x.sp).startsWith('hero')) return;
     const m=JSON.parse(JSON.stringify(x)); m.lvl=clamp(m.lvl|0,1,60); m.moves=(m.moves||[]).filter(v=>v&&MOVES[v.id]).slice(0,4).map(v=>({ id:v.id, pp:clamp(v.pp|0,0,MOVES[v.id].pp) }));
     if(!m.moves.length) return; if(m.nick) m.nick=String(m.nick).slice(0,16); delete m.fol; delete m.hero; out.mons.push(m); });
+  (o.gear||[]).slice(0,TR_MAX_GEAR).forEach(x=>{ if(!x || !GSLOTS.find(sl=>sl.id===x.slot) || !GRAR[x.r|0]) return; const g=JSON.parse(JSON.stringify(x)); g.name=String(g.name||'Gear').slice(0,40); out.gear.push(g); });
   for(const [k,v] of Object.entries(o.items||{})) if(ITEMS[k] && (v|0)>0) out.items[k]=Math.min(999,v|0);
   for(const [k,v] of Object.entries(o.mats||{})) if(MATS[k] && (v|0)>0) out.mats[k]=Math.min(9999,v|0);
   out.gold=clamp(o.gold|0,0,TR_MAX_GOLD); return out;
@@ -7470,6 +7473,8 @@ function trChips(o, mine){
   (mine ? o.mons.map(uid=>trAllMons().find(m=>m.uid===uid)).filter(Boolean) : o.mons).forEach(m=>{
     chip(`<span class="trspr" style="${sprCss(monSpr(m.sp))}"></span><b>${esc(mName(m))}</b> <span class="small">Lv ${m.lvl}</span>`,
       ()=>{ TR.mine.mons=TR.mine.mons.filter(u=>u!==m.uid); trChanged(); }); });
+  (mine ? (o.gear||[]).map(uid=>trBagGear().find(g=>g.uid===uid)).filter(Boolean) : (o.gear||[])).forEach(g=>{
+    chip(`${gearArt(g,26)}<b style="color:${GRAR[g.r].c}">${esc(g.name)}</b>`, ()=>{ TR.mine.gear=TR.mine.gear.filter(u=>u!==g.uid); trChanged(); }); });
   Object.entries(o.items).forEach(([k,v])=>chip(`${itemIcon(k,22)} ${esc(ITEMS[k].n)} ×${v}`, ()=>{ if(--TR.mine.items[k]<=0) delete TR.mine.items[k]; trChanged(); }));
   Object.entries(o.mats).forEach(([k,v])=>chip(`${matIc(k,20)} ${esc(MATS[k].n)} ×${v}`, ()=>{ if(--TR.mine.mats[k]<=0) delete TR.mine.mats[k]; trChanged(); }));
   if(o.gold>0) chip(`<b style="color:#ffd98a">${o.gold} g</b>`, ()=>{ TR.mine.gold=0; trChanged(); });
@@ -7487,8 +7492,9 @@ function trDraw(){
     const b2=el('div','btn sm','+ Item'); b2.onclick=trPickItem;
     const b3=el('div','btn sm','+ Material'); b3.onclick=trPickMat;
     const b4=el('div','btn sm','+ Gold'); b4.onclick=trPickGold;
-    [b1,b2,b3,b4].forEach(b=>add.appendChild(b)); d.appendChild(add);
-    if(Object.keys(TR.mine.items).length||Object.keys(TR.mine.mats).length||TR.mine.mons.length||TR.mine.gold) d.appendChild(el('div','small trhint','Tap something you offered to take one back.'));
+    const b5=el('div','btn sm','+ Gear'); b5.onclick=trPickGear;
+    [b1,b5,b2,b3,b4].forEach(b=>add.appendChild(b)); d.appendChild(add);
+    if(TR.mine.gear.length||Object.keys(TR.mine.items).length||Object.keys(TR.mine.mats).length||TR.mine.mons.length||TR.mine.gold) d.appendChild(el('div','small trhint','Tap something you offered to take one back.'));
   }
   d.appendChild(sec(`${esc(TR.wname)} gives`,TR.theirs,false,TR.ready[1]));
   const st=el('div','small trstatus');
@@ -7515,6 +7521,12 @@ function trPickMon(){
     ()=>{ TR.mine.mons.push(m.uid); trChanged(); }]);
   trMini('Offer a tame', rows);
 }
+function trPickGear(){
+  if(TR.mine.gear.length>=TR_MAX_GEAR){ toast(`You can trade up to ${TR_MAX_GEAR} gear pieces at once.`); return; }
+  const rows=trBagGear().filter(g=>!TR.mine.gear.includes(g.uid)).map(g=>[`${gearArt(g,40)}<div style="min-width:0"><b style="color:${GRAR[g.r].c}">${esc(g.name)}</b><div class="small">${GRAR[g.r].n} ${GSLOTS.find(sl=>sl.id===g.slot).n} · ${gearStatLine(g)}</div></div>`,
+    ()=>{ TR.mine.gear.push(g.uid); trChanged(); }]);
+  trMini('Offer gear (unequip a piece first to trade it)', rows);
+}
 function trPickItem(){
   const rows=Object.entries(G.bag||{}).filter(([k,v])=>ITEMS[k] && v-(TR.mine.items[k]||0)>0).map(([k,v])=>[`${itemIcon(k,32)}<div><b>${esc(ITEMS[k].n)}</b><div class="small">You have ${v-(TR.mine.items[k]||0)} left to offer</div></div>`,
     ()=>{ TR.mine.items[k]=(TR.mine.items[k]||0)+1; trChanged(); }]);
@@ -7540,6 +7552,7 @@ function trMaybeFinish(){
   const o=TR.mine, all=trAllMons();
   let why='';
   if(o.mons.some(u=>!all.find(m=>m.uid===u))) why='a tame is no longer available';
+  else if(o.gear.some(u=>!trBagGear().find(g=>g.uid===u))) why='a gear piece is no longer in your bag';
   else if(Object.entries(o.items).some(([k,v])=>(G.bag[k]||0)<v)) why='an item is no longer available';
   else if(Object.entries(o.mats).some(([k,v])=>(G.mats[k]||0)<v)) why='a material is no longer available';
   else if(G.gold<o.gold) why='not enough gold';
@@ -7547,12 +7560,14 @@ function trMaybeFinish(){
   // give
   const gone=new Set(o.mons);
   G.team=G.team.filter(m=>m.hero||!gone.has(m.uid)); G.box=(G.box||[]).filter(m=>!gone.has(m.uid));
+  const gGone=new Set(o.gear); G.gear.bag=trBagGear().filter(g=>!gGone.has(g.uid));
   Object.entries(o.items).forEach(([k,v])=>addItem(k,-v));
   Object.entries(o.mats).forEach(([k,v])=>addMat(k,-v));
   G.gold-=o.gold;
   // receive
   const t=TR.theirs, got=[];
   t.mons.forEach(x=>{ const m=JSON.parse(JSON.stringify(x)); m.uid=Date.now()*1000+Math.floor(Math.random()*1000); m.fol=false; m.hp=clamp(m.hp|0,1,stats(m).hp); const where=addMon(m); got.push(`${mName(m)}${where==='box'?' (sent to storage)':''}`); });
+  (t.gear||[]).forEach(x=>{ const g=JSON.parse(JSON.stringify(x)); g.uid='g'+Date.now().toString(36)+Math.floor(Math.random()*1e6); trBagGear().push(g); got.push(g.name); });
   Object.entries(t.items).forEach(([k,v])=>{ addItem(k,v); got.push(`${ITEMS[k].n} ×${v}`); });
   Object.entries(t.mats).forEach(([k,v])=>{ addMat(k,v); got.push(`${MATS[k].n} ×${v}`); });
   if(t.gold>0){ G.gold+=t.gold; got.push(`${t.gold} gold`); }
@@ -7771,7 +7786,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204144030';   // stamped with a new id on every release
+const BUILD='20261204145413';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
