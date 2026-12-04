@@ -1751,7 +1751,7 @@ function openHollowborn(){
     const stage=el('div',''); stage.style.cssText='position:relative;width:100%;aspect-ratio:.62;background:radial-gradient(ellipse at 50% 92%,#c9953e55,#0000 45%),radial-gradient(circle at 50% 45%,#ffffff14,#0000 60%)';
     tamerPortrait(stage); mid.appendChild(stage); mid.appendChild(el('div','mname',G.name));
     const crests=crestCount();
-    mid.appendChild(el('div','small',`Crests ${crests}/${CRESTS.length} · Tamed ${Object.keys(G.caught).length}`));
+    mid.appendChild(el('div','small',`Crests ${crests}/${CRESTS.length} · Contracts ${Object.keys(G.caught).length}`));
     mid.appendChild(el('div','small',G.flags.grandTamer?'<b style="color:#ffd36a">★ Grand Tamer</b>':`Final forms held ${finalsHeld().length}/${finalForms().length}`));
     doll.appendChild(col(['helmet','armor','boots'])); doll.appendChild(mid); doll.appendChild(col(['weapon','gloves','charm']));
     sc.body.appendChild(doll);
@@ -3887,9 +3887,9 @@ function openMenu(){
     [5,'Hollowborn', openHollowborn], [4,'Shop', openRuneShop], [0,'Team', openTeam], [1,'Bag', ()=>openBag()], [2,'Monster Log', openDex], [3,'Crests', openCrests],
     ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests', openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<img src="art/ic_mailbox.webp" class="nwic" style="width:44px;height:44px" alt="">','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
   ];
-  const info=el('div','card',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' · Lv '+hero().lvl:''}${hasSkill('tamer')?' · Tamer':''}</div></div>
+  const info=el('div','card',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' Hollowborn · Lv '+hero().lvl:'Hollowborn'}${G.rune&&RUNES.find(r=>r.id===G.rune)?' · '+RUNES.find(r=>r.id===G.rune).n:''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
-    <div class="small" style="margin-top:6px">Tamed ${Object.keys(G.caught).length} · Seen ${Object.keys(G.seen).length} · Crests ${crestCount()}/${CRESTS.length}${G.house?' · '+ui2(12,18)+' Homeowner':''}</div>`);
+    <div class="small" style="margin-top:6px">Contracts ${Object.keys(G.caught).length} · Seen ${Object.keys(G.seen).length} · Crests ${crestCount()}/${CRESTS.length}${G.house?' · '+ui2(12,18)+' Homeowner':''}</div>`);
   sc.body.appendChild(info);
   const g=el('div','grid2'); g.style.marginTop='10px';
   items.forEach(([ic,t,f])=>{ const b=el('div','btn menubtn',(typeof ic==='string'?ic:uiIcon(ic,44))+`<span>${t}</span>`); b.style.padding='10px 12px'; b.onclick=()=>f(); g.appendChild(b); });
@@ -7579,7 +7579,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204142812';   // stamped with a new id on every release
+const BUILD='20261204143007';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
