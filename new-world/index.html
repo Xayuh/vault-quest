@@ -411,6 +411,9 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .gfilt{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
 .gchip{flex:none;padding:6px 12px;border-radius:16px;border:2px solid #5a3a22;background:#2a1712;color:#c9b9a0;font-weight:800;font-size:13px;cursor:pointer}
 .gchip.on{border-color:#ffd98a;color:#ffe9b8;background:#4a2a14}
+.healcard{width:min(300px,84%);border-color:#7dff8a;box-shadow:0 0 30px #4dff5a55;animation:healin .25s ease-out}
+.healamt{color:#9dff9a;font-weight:900;text-shadow:0 0 8px #4dff5a}
+@keyframes healin{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -3948,7 +3951,7 @@ function openBag(inBattle, startTab){
           if(it.rs){ if(inBattle) return toast('Runestones can only be used outside battle.'); pickMon('Awaken which Tamable?', async m=>{ sc.close(); await useRunestone(id,m); }, m=>!m.hero); return; }
           if(it.ward){ if(inBattle) return toast('Not during a battle!'); G.ward=150; addItem(id,-1); toast('The incense smoulders. Wild monsters will keep away.'); draw(); return; }
           if(it.orb){ if(inBattle!=='wild'){ toast(inBattle==='boss'?'It refuses any contract!':'That monster is already bound to a tamer!'); return; } fin({item:id}); sc.close(); return; }
-          pickMon('Use '+it.n+' on…', m=>{ const before=m.hp, msg=useItemOn(id,m); if(inBattle && !/effect|full|down\. Use|Can't/.test(msg)){ fin({item:id,target:m,msg,before}); sc.close(); } else { toast(msg); draw(); } });
+          pickMon('Use '+it.n+' on…', m=>{ const before=m.hp, msg=useItemOn(id,m); if(inBattle && !/effect|full|down\. Use|Can't/.test(msg)){ fin({item:id,target:m,msg,before}); sc.close(); } else { if(m.hp>before) healPopup(m,before); else toast(msg); draw(); } });
         }; c.appendChild(b); }
         sc.body.appendChild(c); });
     };
@@ -5340,6 +5343,21 @@ function bCard(id, m, isPlayer){
   }
   c._m=m; c._p=p; c._hp=m.hp;
 }
+// outside battle: show the heal filling the health bar, and how many points it gave
+function healPopup(m, before){
+  const s=stats(m), max=s.hp, after=Math.min(max,m.hp), p0=clamp(before/max,0,1), p1=clamp(after/max,0,1);
+  const ov=el('div','ov'); ov.style.cssText+=';z-index:60;align-items:center;justify-content:center;pointer-events:none';
+  const c=el('div','panel healcard');
+  c.innerHTML=`<div class="row" style="justify-content:space-between"><b>${mName(m)}</b><span class="healamt">+${after-before} HP</span></div>
+    <div class="bar healing" style="margin-top:8px"><i style="width:${p0*100}%"></i><b class="healgain" style="left:${p0*100}%;width:${(p1-p0)*100}%"></b></div>
+    <div class="hpn heal" style="text-align:right;margin-top:4px">${before} / ${max}</div>`;
+  ov.appendChild(c); $('#app').appendChild(ov); sfx('heal');
+  const fill=c.querySelector('.bar i'), hn=c.querySelector('.hpn'), t0=performance.now(), dur=1300;
+  requestAnimationFrame(()=>{ void fill.offsetWidth; fill.style.width=p1*100+'%'; });
+  const tick=now=>{ const k=Math.min(1,(now-t0)/dur); hn.textContent=`${Math.round(before+(after-before)*(1-Math.pow(1-k,2)))} / ${max}`; if(k<1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  setTimeout(()=>{ ov.style.transition='opacity .3s'; ov.style.opacity=0; setTimeout(()=>ov.remove(),320); }, dur+700);
+}
 // floating "+N" over a battle sprite
 function healPop(side, n){ const d=$(spSel(side)), st=$('#battle .stage'); if(!d||!st||n<=0) return; const r=d.getBoundingClientRect(), sr=st.getBoundingClientRect();
   const f=el('div','healpop','+'+n); f.style.left=(r.left-sr.left+r.width/2)+'px'; f.style.top=(r.top-sr.top+r.height*.3)+'px'; st.appendChild(f); setTimeout(()=>f.remove(),1600); }
@@ -6603,7 +6621,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204021053';   // stamped with a new id on every release
+const BUILD='20261204021452';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
