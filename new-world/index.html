@@ -119,6 +119,9 @@ html,body{margin:0;height:100%;background:#120807;color:#f6e7c8;font-family:"Tre
 #bpanel{flex:none;padding:10px;background:linear-gradient(#2b130f,#140806);border-top:3px solid #c9953e}
 #bmsg{min-height:46px;font-size:16px;line-height:1.3;margin-bottom:8px;cursor:pointer}
 #bact{min-height:116px;align-content:start;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#bact .tacbtn,#bact .tacdone,#bact .tachead{grid-column:1/-1}
+#bact .tacbtn{font-size:13px;padding:6px 8px;text-align:center;opacity:.92}
+#bact .tachead{font:700 11px/1 system-ui;letter-spacing:.12em;text-transform:uppercase;color:#d8b47a;margin:2px 2px -2px}
 .mv{border-radius:12px;padding:8px;border:2px solid #0006;cursor:pointer;color:#1a0b09;font-weight:900;box-shadow:0 3px 0 #000a;text-align:left;position:relative}
 .mv .pp{font-size:11px;font-weight:700;opacity:.8}
 .mv .ty{position:absolute;right:8px;top:8px;font-size:11px}
@@ -5476,7 +5479,7 @@ async function doMove(side, mvIdx, tgt){
   const M=MOVES[mv];
   // a guardian tame throws itself in front of attacks aimed at its master
   if(M.p>0 && fside==='e' && F() && F().hp>0 && F().role==='tank' && Math.random()<.5){ fside='f'; await bMsg(`${mName(F())} leaps in front of ${mName(E())}!`,800); }
-  if(M.p>0 && fside==='p' && isFoeSide(side) && C() && C().hp>0 && bk(C(),'g',2) && Math.random()<.25){ fside='c'; await bMsg(`${mName(C())} leaps in front of ${G.name}!`,800); }
+  if(M.p>0 && fside==='p' && isFoeSide(side) && C() && C().hp>0 && Math.random()<(bk(C(),'g',2)?.25:0)+(TAC().stance==='protect'?.25:0)){ fside='c'; await bMsg(`${mName(C())} leaps in front of ${G.name}!`,800); }
   const foe = MON(fside), fS = STG(fside);
   await bMsg(`${who} used ${M.n}!`, 700);
   await lunge(side);
@@ -5485,7 +5488,7 @@ async function doMove(side, mvIdx, tgt){
   if(M.p>0 && foe.hero && Math.random()*100<cs('dodge')){ sfx('miss'); await bMsg(`${mName(foe)} dodged the attack!`,800); return; }
   if(M.p>0){
     const r=calcDamage(user,uS,foe,fS,mv);
-    if(!isFoeSide(side)){ B.hitBy=B.hitBy||{}; B.hitBy[fside]=side; }
+    if(!isFoeSide(side)){ B.hitBy=B.hitBy||{}; B.hitBy[fside]=side; } else if(fside==='p') B.hitP=side;
     let endured=false; if(foe.hero && r.dmg>=foe.hp && foe.hp>1 && tb('endure') && !B.endured){ r.dmg=foe.hp-1; B.endured=1; endured=true; }
     if(!endured && bk(foe,'g',4) && G.team.includes(foe) && r.dmg>=foe.hp && foe.hp>1 && !B['ls'+foe.uid]){ r.dmg=foe.hp-1; B['ls'+foe.uid]=1; endured=true; }
     await playFx(fside, M.fx, isFoeSide(side));
@@ -5556,6 +5559,45 @@ async function summonNext(first){
   setBSprite('f',f); bRefresh(); await animEnter('f');
   await bMsg(`${mName(E())} summons ${SPECIES[f.sp].n}, a ${ROLE_N[f.role]}!`,1200);
   return true;
+}
+// ---- tame tactics: Auto (with a stance) or Command ----
+const STANCES = {
+  bal:    ['Balanced',  'Picks a good move on its own.'],
+  aggro:  ['Aggressive','Always goes for the biggest hit and finishes off weak foes.'],
+  protect:['Protect',   'Guards you: heals, weakens foes, hits whoever hurt you, and may take hits for you.'],
+  focus:  ['Focus',     'Attacks the same target you do.'],
+};
+const TAC = () => (G.tactic && STANCES[G.tactic.stance]) ? G.tactic : (G.tactic={ mode:(G.tactic&&G.tactic.mode)||'auto', stance:'bal' });
+function compTargets(){ return ['e','f'].filter(x=>MON(x) && MON(x).hp>0); }
+function compEst(i,tg){ const m=C(), id=m.moves[i].id, M=MOVES[id]; if(!(M.p>0)) return 0; const t=MON(tg), tS=STG(tg);
+  return (calcDamage(m,B.cS,t,tS,id).dmg+calcDamage(m,B.cS,t,tS,id).dmg)/2*(M.a/100); }
+function compBest(tgs, koBonus){
+  const m=C(); let best=null;
+  m.moves.forEach((s,i)=>{ if(s.pp<=0||!(MOVES[s.id].p>0)) return; tgs.forEach(tg=>{ const t=MON(tg), ehp=t.hp+(t.ward>0?t.ward:0), est=compEst(i,tg);
+    let sc=Math.min(est,ehp)/stats(t).hp*100; if(koBonus && est>=ehp*1.1) sc+=150; if(!best||sc>best[2]) best=[i,tg,sc]; }); });
+  return best;
+}
+function compPlan(){
+  const m=C(), st=TAC().stance, tgs=compTargets();
+  const oldTgt=()=>(F()&&F().hp>0&&(F().role==='heal'||Math.random()<.3))?'f':'e';
+  if(st==='bal' || !tgs.length) return [compPick(), oldTgt()];
+  const find=pred=>m.moves.findIndex(s=>s.pp>0&&pred(MOVES[s.id]));
+  const heal=find(M=>M.eff&&M.eff.heal), hpF=m.hp/stats(m).hp;
+  if(st==='aggro'){
+    if(heal>=0 && hpF<.25) return [heal,'e'];
+    const b=compBest(tgs,true); return b?[b[0],b[1]]:[compPick(),oldTgt()];
+  }
+  if(st==='focus'){
+    const tg=tgs.includes(B.ptgt)?B.ptgt:tgs[0];
+    if(heal>=0 && hpF<.3) return [heal,tg];
+    const b=compBest([tg],true); return b?[b[0],b[1]]:[compPick(),tg];
+  }
+  // protect
+  const threat=(B.hitP && tgs.includes(B.hitP)) ? B.hitP : (tgs.includes('e')?'e':tgs[0]);
+  if(heal>=0 && hpF<.6) return [heal,threat];
+  const weaken=find(M=>!(M.p>0)&&M.eff&&M.eff.foe);
+  if(weaken>=0 && (threat==='e'?B.eS:B.fS).atk>-2 && Math.random()<.6) return [weaken,threat];
+  const b=compBest([threat],true); return b?[b[0],b[1]]:[compPick(),threat];
 }
 function compPick(){
   const m=C(), e=E(); let best=-1, bs=-1;
@@ -5636,6 +5678,7 @@ function chooseAction(){
     const mk=(t,f,cls)=>{ const b=el('div','btn'+(cls?' '+cls:''),t); b.onclick=f; return b; };
     const main=()=>setActions([
       mk(ui2(4,26,'vertical-align:-7px;margin-right:6px')+'Fight',fight,'gold'), mk(uiIcon(1,26,'vertical-align:-7px;margin-right:6px')+'Bag',bag), ...(C()||nextComp(-1)>=0?[mk(uiIcon(0,26,'vertical-align:-7px;margin-right:6px')+'Ally',team)]:[]), mk(ui2(5,26,'vertical-align:-7px;margin-right:6px')+'Run',()=>res({type:'run'})),
+      ...(C()&&C().hp>0?[tacBtn()]:[]),
     ]);
     const fight=()=>{
       const btns=P().moves.map((s,i)=>{ const M=MOVES[s.id]; const T=mvType(P(),M); const b=el('div','mv'+(s.pp<=0?' dis':''),`${M.n}<div class="pp">${M.wsp?'Spell · ':''}${M.p?'Pow '+M.p:'Support'} · ${s.pp}/${M.pp}</div><span class="ty">${TYPES[T].icon}</span>`); b.style.background=TYPES[T].c; b.onclick=()=>{ if(M.p>0 && F() && F().hp>0) pickTarget(i); else res({type:'move',i}); }; return b; });
@@ -5643,9 +5686,29 @@ function chooseAction(){
       btns.push(mk(ui2(6,20,'vertical-align:-5px;margin-right:4px')+'Back',main,'sm')); setActions(btns);
     };
     const pickTarget=i=>{ $('#bmsg').textContent='Attack who?'; setActions([ mk(`${mName(E())}`,()=>res({type:'move',i,tgt:'e'}),'gold'), mk(`${mName(F())} <span class="small">(${ROLE_N[F().role]})</span>`,()=>res({type:'move',i,tgt:'f'})), mk(ui2(6,20,'vertical-align:-5px;margin-right:4px')+'Back',fight,'sm') ]); };
+    const tacBtn=()=>{ const t=TAC(); return mk(`${ui('paw',18)} ${esc(mName(C()))}: <b>${t.mode==='command'?'Command':'Auto'}</b> · ${STANCES[t.stance][0]}`,tactics,'sm tacbtn'); };
+    const tactics=()=>{ const t=TAC();
+      $('#bmsg').textContent=t.mode==='command'?`You choose ${mName(C())}'s move each turn. "Let it decide" uses its stance: ${STANCES[t.stance][1]}`:`${mName(C())} fights on its own. ${STANCES[t.stance][1]}`;
+      const opt=(lbl,on,f)=>mk(lbl,()=>{ f(); save(true); tactics(); },on?'gold sm':'sm');
+      setActions([ el('div','tachead','Control'),
+        opt('Auto',t.mode==='auto',()=>t.mode='auto'), opt('Command',t.mode==='command',()=>t.mode='command'),
+        el('div','tachead','Stance'),
+        ...Object.keys(STANCES).map(k=>opt(STANCES[k][0],t.stance===k,()=>t.stance=k)),
+        mk(ui2(6,20,'vertical-align:-5px;margin-right:4px')+'Done',()=>{ $('#bmsg').textContent=`What will ${mName(P())} do?`; main(); },'sm tacdone') ]); };
     const bag=async()=>{ const r=await openBag(B.opts.kind==='wild'?'wild':B.opts.kind); if(r){ if(r.item && ITEMS[r.item].orb) res({type:'orb',id:r.item}); else res({type:'item',...r}); } };
     const team=()=>{ pickMon('Send in an ally…', m=>{ if(m.hero){ toast('You are always in the fight!'); return; } if(m===C()){ toast(mName(m)+' is already fighting beside you!'); return; } if(m.hp<=0){ toast(mName(m)+' is down!'); return; } res({type:'switch',idx:G.team.indexOf(m)}); }, m=>!m.hero); };
     main();
+  });
+}
+function chooseComp(){
+  return new Promise(res=>{
+    const m=C(); $('#bmsg').textContent=`What will ${mName(m)} do?`;
+    const mk=(t,f,cls)=>{ const b=el('div','btn'+(cls?' '+cls:''),t); b.onclick=f; return b; };
+    const pick=()=>{ const btns=m.moves.map((s,i)=>{ const M=MOVES[s.id], T=mvType(m,M); const b=el('div','mv'+(s.pp<=0?' dis':''),`${M.n}<div class="pp">${M.p?'Pow '+M.p:'Support'} · ${s.pp}/${M.pp}</div><span class="ty">${TYPES[T].icon}</span>`); b.style.background=TYPES[T].c;
+        b.onclick=()=>{ if(s.pp<=0) return; if(M.p>0 && F() && F().hp>0) target(i); else res([i,'e']); }; return b; });
+      btns.push(mk(`${ui('paw',18)} Let it decide`,()=>res(null),'sm tacdone')); setActions(btns); };
+    const target=i=>{ $('#bmsg').textContent=`${mName(m)} attacks who?`; setActions([ mk(esc(mName(E())),()=>res([i,'e']),'gold'), mk(`${esc(mName(F()))} <span class="small">(${ROLE_N[F().role]})</span>`,()=>res([i,'f'])), mk(ui2(6,20,'vertical-align:-5px;margin-right:4px')+'Back',()=>{ $('#bmsg').textContent=`What will ${mName(m)} do?`; pick(); },'sm') ]); };
+    pick();
   });
 }
 function forceSwitch(){
@@ -5764,6 +5827,8 @@ async function startBattle(opts){
   while(!result){
     $('#bact').style.visibility='visible';
     const act=await chooseAction();
+    B.ptgt = act.type==='move' ? (act.tgt||'e') : null; B.cmd=null;
+    if(TAC().mode==='command' && (act.type==='move'||act.type==='item') && C() && C().hp>0) B.cmd=await chooseComp();
     $('#bact').innerHTML='';
     let playerMove=null;
     if(act.type==='run'){
@@ -5787,7 +5852,7 @@ async function startBattle(opts){
       if(pFirst) seq.push(['p',playerMove,B.ptgt],['e',eMove,eTgt]); else seq.push(['e',eMove,eTgt],['p',playerMove,B.ptgt]);
     } else seq.push(['e',eMove,eTgt]);
     if(F() && F().hp>0){ let fm=tamePick(), ft='p'; if(fm!==-1){ if(fm!=='shield') [fm,ft]=foePlan('f',fm); const fs=effStat(F(),B.fS,'spd'), ps=effStat(P(),B.pS,'spd'); const pi=seq.findIndex(x=>x[0]==='p'); if(fs>ps && pi>=0) seq.splice(pi,0,['f',fm,ft]); else seq.push(['f',fm,ft]); } }
-    if(C() && C().hp>0){ const cm=compPick(); if(cm>=0){ const cs=effStat(C(),B.cS,'spd'), es=effStat(E(),B.eS,'spd'); const ei=seq.findIndex(x=>x[0]==='e'); const ct=(F()&&F().hp>0&&(F().role==='heal'||Math.random()<.3))?'f':'e'; if(cs>es && ei>=0) seq.splice(ei,0,['c',cm,ct]); else seq.push(['c',cm,ct]); } }
+    if(C() && C().hp>0){ const [cm,ct]=B.cmd||compPlan(); if(cm>=0){ const cs=effStat(C(),B.cS,'spd'), es=effStat(E(),B.eS,'spd'); const ei=seq.findIndex(x=>x[0]==='e'); if(cs>es && ei>=0) seq.splice(ei,0,['c',cm,ct]); else seq.push(['c',cm,ct]); } }
     for(const [side,mi,tg] of seq){
       if(P().hp<=0||E().hp<=0) break;
       if(side==='c' && !(C() && C().hp>0)) continue;
@@ -6307,6 +6372,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-04-tactics', date:'Dec 4, 2026', title:'Command your tame',
+    body:'In battle, tap the paw bar under Fight / Bag / Ally / Run to set how your tame fights.\n\nControl\n• Auto: your tame acts on its own.\n• Command: you pick its move and target every turn. "Let it decide" hands that turn back to its stance.\n\nStance\n• Balanced: picks a good move on its own.\n• Aggressive: biggest hits, finishes off weak foes.\n• Protect: heals, weakens foes, hits whoever hurt you, and is more likely to take hits for you.\n• Focus: attacks the same target you do.\n\nYour choice is saved between battles.' },
   { id:'2026-12-04-ai', date:'Dec 4, 2026', title:'Smarter enemies',
     body:'Enemies now think before they strike:\n• If they can knock you or your tame out, they will.\n• They aim for whoever is weak to their element.\n• They hit back at whoever hurt them last.\n• They go after healer tames.\n• Trainers and bosses focus on the Hollowborn.\n\nWild monsters are still a bit wild, so they don\'t always make the best choice.' },
   { id:'2026-12-04-names', date:'Dec 4, 2026', title:'A few monsters have new names',
@@ -6661,7 +6728,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204025429';   // stamped with a new id on every release
+const BUILD='20261204033039';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
