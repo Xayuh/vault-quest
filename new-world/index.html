@@ -6278,7 +6278,7 @@ CRESTS.push({ f:'crest_tide', n:'Tide Crest', c:'#2bb3c9', ic:8 });
 const ROW = s => s; // rows are 22 wide unless noted
 Object.assign(MAPS, {
   saltroad: {
-    name:'Saltwind Coast', kind:'route', bg:'bgx_mistfen',
+    name:'Saltwind Coast', kind:'route', bg:'bgx_saltmere',
     tiles:[
       'TTTTTTTTTTTTTTTTTTTTTT',
       'T~~~~~...,,,,,....rr.T',
@@ -6307,7 +6307,7 @@ Object.assign(MAPS, {
     chests:[ { id:'sr1', x:19, y:1, item:'greatorb', qty:3 }, { id:'sr2', x:20, y:12, item:'maxpotion', qty:1 } ],
   },
   saltmere: {
-    name:'Saltmere', kind:'town', bg:'bgx_mistfen',
+    name:'Saltmere', kind:'town', bg:'bgx_saltmere',
     tiles:[
       'TTTTTTTTTTTTTTTTTTTTTT',
       '~~~~.................T',
@@ -6352,7 +6352,7 @@ Object.assign(MAPS, {
     deco:[ ['barrels',4,7],['crates',4,8],['barrels',4,12],['lamp',11,7],['lamp',11,13],['bench',14,12],['well',20,7],['laundry',6,7],['stonelantern',4,14] ],
   },
   thornwood: {
-    name:'Thornwood Depths', kind:'route', bg:'bgx_gloomroot', fog:1,
+    name:'Thornwood Depths', kind:'route', bg:'bgx_thornwood', fog:1,
     tiles:[
       'TTTTTTTTTT==TTTTTTTTTT',
       'TTT....TTT==TTT....TTT',
@@ -6388,7 +6388,7 @@ Object.assign(MAPS, {
     deco:[ ['statue',4,1],['stonelantern',17,1] ],
   },
   sanctuary: {
-    name:'The Dragon Sanctuary', kind:'route', bg:'bgx_gloomroot', fog:1,
+    name:'The Dragon Sanctuary', kind:'route', bg:'bgx_thornwood', fog:1,
     tiles:[
       'TTTTTTTTTTTTTTT',
       'TTrr.......rrTT',
@@ -6413,7 +6413,7 @@ Object.assign(MAPS, {
     deco:[ ['statue',2,2],['statue',12,2],['stonelantern',3,8],['stonelantern',11,8] ],
   },
   brookroad: {
-    name:'Northern Hill Road', kind:'route', bg:'bgx_whisperwood',
+    name:'Northern Hill Road', kind:'route', bg:'bgx_brookhollow',
     tiles:[
       'TTTTTTTTTT==TTTTTTTTTT',
       'T.........==.........T',
@@ -6439,7 +6439,7 @@ Object.assign(MAPS, {
     chests:[ { id:'br1', x:1, y:1, item:'rs_earth', qty:1 }, { id:'br2', x:20, y:10, item:'greatorb', qty:4 } ],
   },
   brookhollow: {
-    name:'Brookhollow', kind:'town', bg:'bgx_whisperwood',
+    name:'Brookhollow', kind:'town', bg:'bgx_brookhollow',
     tiles:[
       'TTTTTTTTTTTTTTTTTTTTTT',
       'T.....r....r.....r...T',
@@ -6681,7 +6681,9 @@ async function vaultEpilogue(){
   await say(["(New lead: Warden Elric in Hearthvale has news about the northern hills.)"]);
 }
 SCENE_BG.vault = 'radial-gradient(ellipse at 50% 60%,#ffe9a8 0%,#c9953e 18%,#3a2a14 55%,#0b0806 100%)';
-// add 'vault' to SCENE_ART once art/sc_vault.webp exists
+SCENE_ART.push('vault');
+BLD_TO.grotto1='cave_grotto'; BLD_IMG.cave_grotto=loadImg('art/cave_grotto.webp');
+BLD_TO.tide1='tw_tide'; BLD_IMG.tw_tide=loadImg('art/tw_tide.webp');
 
 // ---------- Book 2 opening: Brookhollow (Nyle) ----------
 async function nyleScene(n){
@@ -7573,7 +7575,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204113026';   // stamped with a new id on every release
+const BUILD='20261204114004';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

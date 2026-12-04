@@ -32,10 +32,10 @@ walk_ember, walk_takumi, walk_nyle, walk_terran, walk_daiki (hero party leader o
 ## Places
 | File | What | Notes |
 |---|---|---|
-| sc_vault.webp | Royal vault scene backdrop | Golden egg on a pedestal under the elven palace. After adding it, put 'vault' in SCENE_ART |
-| tw_tide.webp | Tidewatch Lighthouse building | Then add `tide1:'tw_tide'` to BLD_TO |
-| cave_grotto.webp | Drowned Grotto entrance | Then add `grotto1:'cave_grotto'` to BLD_TO |
-| bgx_saltmere.webp | Coast / harbor battle backdrop | Saltmere and Saltwind Coast use the Mistfen backdrop for now |
-| bgx_thornwood.webp | Deep ancient forest backdrop | Thornwood and the Sanctuary use the Gloomroot backdrop for now |
-| bgx_brookhollow.webp | Burned farming village / hills | Uses the Whisperwood backdrop for now |
+| ✅ DONE sc_vault.webp | Royal vault scene backdrop | Golden egg on a pedestal under the elven palace. After adding it, put 'vault' in SCENE_ART |
+| ✅ DONE tw_tide.webp | Tidewatch Lighthouse building | Then add `tide1:'tw_tide'` to BLD_TO |
+| ✅ DONE cave_grotto.webp | Drowned Grotto entrance | Then add `grotto1:'cave_grotto'` to BLD_TO |
+| ✅ DONE bgx_saltmere.webp | Coast / harbor battle backdrop | Saltmere and Saltwind Coast use the Mistfen backdrop for now |
+| ✅ DONE bgx_thornwood.webp | Deep ancient forest backdrop | Thornwood and the Sanctuary use the Gloomroot backdrop for now |
+| ✅ DONE bgx_brookhollow.webp | Burned farming village / hills | Uses the Whisperwood backdrop for now |
 | Tide Crest icon | Crest list | Uses the Storm crest icon for now |
