@@ -6074,20 +6074,20 @@ async function prologue(){
   $('#hud').style.display='none'; sceneBg('classroom');
   const nm=G.name;
   await N(["Our world. Tokyo.","Class 2-B. Rain against the windows. Your desk by the glass is an island, like always."]);
-  await say([`Hey, ${nm}. You finished my homework, right?`],'Ren Kurosawa','npc_ren');
+  await say([`Hey, ${nm}. You finished my homework, right?`],'Ren Kurosawa','npc_ren_school');
   const ans=await choose('Ren is smiling. He always smiles when other people are watching.',['"Sure, it\'s fine."','"…No."'],'');
   if(ans===1){ G.flags.saidNo=1;
-    await say(['…Huh?','Heh. Cute. Try that again.'],'Ren Kurosawa','npc_ren');
+    await say(['…Huh?','Heh. Cute. Try that again.'],'Ren Kurosawa','npc_ren_school');
     await N(['The word dies in your throat. It always does.']); }
-  else await say(['Knew I could count on you. You\'re like furniture — always there.'],'Ren Kurosawa','npc_ren');
+  else await say(['Knew I could count on you. You\'re like furniture — always there.'],'Ren Kurosawa','npc_ren_school');
   sceneShake();
   await N(['Daiki sweeps an arm across your desk. Your books hit the floor.']);
-  await say(['Oops.'],'Daiki','npc_daiki');
-  await say(['Furniture doesn\'t need books anyway.'],'Sho','npc_sho');
+  await say(['Oops.'],'Daiki','npc_daiki_school');
+  await say(['Furniture doesn\'t need books anyway.'],'Sho','npc_sho_school');
   await N(['A paper ball bounces off your head. The class laughs — the safe, easy laugh of people glad it isn\'t them.',
     'Two desks over, Terran turns toward the window. Like always.',
     'A quiet girl from the front row kneels beside you and picks up your notebook.']);
-  await say(['You dropped this.'],'Sora Mizuno','npc_sora');
+  await say(['You dropped this.'],'Sora Mizuno','npc_sora_school');
   await N(['That\'s all she says.','Keep your head down. Endure it. Things will change.','…They never do.']);
 
   // the summoning
@@ -6096,8 +6096,8 @@ async function prologue(){
     'Outside, the rain stops too — thousands of droplets hanging perfectly still in the air.',
     'Then gold light floods up through the floor: rings, runes and geometry no one on Earth has ever seen.']);
   await say(['Heroes of another world…','…please. Answer our summons.'],'A Distant Voice');
-  await say(['No way. NO WAY. This is a summoning circle! We\'re getting isekai\'d!'],'Kenta','npc_kenta');
-  await say(['Everyone stay calm! …Heh. Heroes, huh?'],'Ren Kurosawa','npc_ren');
+  await say(['No way. NO WAY. This is a summoning circle! We\'re getting isekai\'d!'],'Kenta','npc_kenta_school');
+  await say(['Everyone stay calm! …Heh. Heroes, huh?'],'Ren Kurosawa','npc_ren_school');
   sceneShake();
   await N(['One by one, your classmates lift off their feet and dissolve upward into pillars of light.','You rise too, a few inches — then the lines under your desk flicker like a broken bulb.','The light around you goes out. You hit the floor. And the floor splits open.','You catch the jagged edge with both hands. Below you there is no downstairs. Only black, and cold wind.']);
   await say(['Somebody—! HELP ME!'],nm);
@@ -7575,7 +7575,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204115309';   // stamped with a new id on every release
+const BUILD='20261204115930';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
