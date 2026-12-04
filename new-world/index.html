@@ -6859,7 +6859,7 @@ async function elricTalk(n){
     "If it accepts you, it fights beside you. By choice. Never forget that part."],n.name,n.portrait);
   addItem('orb',5); if(G.quests&&G.quests.q_elric) await finishQuest('q_elric'); else { G.skills.tamer=1; flashScreen(); await say(["You learned the Tamer skill!"]); }
   await say(["Elric handed you 5 Contract Scrolls."]);
-  await say(["Your contracted monsters will fight right next to you. Check your Skills in the menu any time.","Now go. The Spire of Cinders stands at the far end of Whisperwood. That's where every Hollowborn proves themselves."],n.name,n.portrait);
+  await say(["Your contracted monsters will fight right next to you. Check your Skills in the menu any time.","Now go. The Spire of Cinders stands at the far end of Whisperwood. That's where real adventurers prove themselves."],n.name,n.portrait);
   save(true);
 }
 
@@ -7579,7 +7579,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204143150';   // stamped with a new id on every release
+const BUILD='20261204143420';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
