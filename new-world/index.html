@@ -544,13 +544,13 @@ const SPECIES = {
   infernax: { n:'Infernax',  t:'Ember',   sp:['D',2],b:{hp:80,atk:92,def:76,spd:96}, cr:.05, xp:240, L:[[1,'scratch']] },
   bloblet:  { n:'Bloblet',   t:'Tidal',   sp:['G',0], b:{hp:52,atk:46,def:55,spd:44}, cr:.4, xp:62, evo:[16,'gloop'],
               L:[[1,'tackle'],[1,'bubble'],[6,'harden'],[10,'aquajet'],[14,'headbutt'],[20,'tidalwave'],[30,'icelance'],[38,'maelstrom']] },
-  gloop:    { n:'Gloop',     t:'Tidal',   sp:['G',1], b:{hp:72,atk:62,def:72,spd:58}, cr:.15, xp:140, evo:[34,'kinggloop'], L:[[1,'tackle']] },
-  kinggloop:{ n:'King Gloop',t:'Tidal',   sp:['G',2],b:{hp:100,atk:84,def:92,spd:70},cr:.05, xp:240, L:[[1,'tackle']] },
+  gloop:    { n:'Splorb',     t:'Tidal',   sp:['G',1], b:{hp:72,atk:62,def:72,spd:58}, cr:.15, xp:140, evo:[34,'kinggloop'], L:[[1,'tackle']] },
+  kinggloop:{ n:'King Splorb',t:'Tidal',   sp:['G',2],b:{hp:100,atk:84,def:92,spd:70},cr:.05, xp:240, L:[[1,'tackle']] },
   toadle:   { n:'Toadle',    t:'Verdant', sp:['M',1], b:{hp:56,atk:50,def:50,spd:48}, cr:.4, xp:64, evo:[22,'bogmonarch'],
               L:[[1,'tackle'],[1,'vinewhip'],[6,'harden'],[10,'leechsap'],[14,'sleepspore'],[20,'thornstorm'],[30,'tidalwave'],[38,'quake']] },
   bogmonarch:{n:'Bogmonarch',t:'Verdant', sp:['M',11],b:{hp:92,atk:84,def:84,spd:72}, cr:.05, xp:230, L:[[1,'tackle']] },
 
-  hootle:   { n:'Hootle',    t:'Celestial',sp:['O',0],b:{hp:46,atk:50,def:42,spd:64}, cr:.4, xp:62, evo:[16,'lunowl'],
+  hootle:   { n:'Starhoo',    t:'Celestial',sp:['O',0],b:{hp:46,atk:50,def:42,spd:64}, cr:.4, xp:62, evo:[16,'lunowl'],
               L:[[1,'tackle'],[1,'starlight'],[8,'quickstrike'],[13,'galeslash'],[18,'mend'],[24,'moonbeam'],[34,'nova']] },
   lunowl:   { n:'Lunowl',    t:'Celestial',sp:['O',1],b:{hp:64,atk:70,def:58,spd:84}, cr:.15, xp:140, evo:[34,'astravian'], L:[[1,'tackle']] },
   astravian:{ n:'Astravian', t:'Celestial',sp:['O',2],b:{hp:84,atk:96,def:74,spd:104},cr:.05, xp:240, L:[[1,'tackle']] },
@@ -606,7 +606,7 @@ const SPECIES = {
   warchief: { n:'Warchief',  t:'Earth',   sp:['M',18],b:{hp:112,atk:100,def:76,spd:38},cr:.08,xp:220, L:[[1,'tackle'],[36,'quake']] },
   oculus:   { n:'Oculus',    t:'Shadow',  sp:['M2',17],b:{hp:58,atk:70,def:58,spd:58},cr:.35, xp:84,
               L:[[1,'hex'],[1,'sleepspore'],[20,'nightmare'],[28,'moonbeam']] },
-  goldem:   { n:'Goldem',    t:'Earth',   sp:['M2',12],b:{hp:70,atk:72,def:90,spd:24},cr:.25, xp:100,
+  goldem:   { n:'Aurumite',    t:'Earth',   sp:['M2',12],b:{hp:70,atk:72,def:90,spd:24},cr:.25, xp:100,
               L:[[1,'tackle'],[1,'stonewall'],[18,'rockslam'],[26,'vaultcrush']] },
   // tower monsters
   dreadarmor:{n:'Dread Armor',t:'Shadow', sp:['M2',0],b:{hp:74,atk:84,def:86,spd:46},cr:.2, xp:150, L:[[1,'shadowclaw'],[1,'harden'],[20,'crushblow'],[30,'voidrend']] },
@@ -2261,7 +2261,7 @@ const sc3 = (b,k) => ({ hp:Math.round(b.hp*k), atk:Math.round(b.atk*k), def:Math
 
 // [rune, [form ids], [names], base stats, evo levels, learnset for the whole family]
 const FAMILIES = [
-  ['storm',    ['foxfire','stormtail','raijura'],   ['Sparkit','Stormtail','Raijura'],     {hp:44,atk:56,def:40,spd:70}, [18,34],
+  ['storm',    ['foxfire','stormtail','raijura'],   ['Voltkit','Stormtail','Raijura'],     {hp:44,atk:56,def:40,spd:70}, [18,34],
     [[1,'scratch'],[1,'spark'],[9,'quickstrike'],[14,'thunderclaw'],[22,'galeslash'],[32,'tempest']]],
   ['blood',    ['batty','bloodwing','crimsonyx'],   ['Batty','Bloodwing','Crimsonyx'],     {hp:42,atk:50,def:38,spd:72}, [18,34],
     [[1,'tackle'],[1,'bloodbite'],[9,'quickstrike'],[15,'batswarm'],[20,'bloodrite'],[24,'crimsonfang'],[34,'hemorrhage']]],
@@ -2278,7 +2278,7 @@ const FAMILIES = [
   ['ember',    ['embrik','pyrrak','infernax'],      null, null, [16,34], null],
   ['tidal',    ['bloblet','gloop','kinggloop'],     null, null, [16,34], null],
   ['celestial',['hootle','lunowl','astravian'],     null, null, [16,34], null],
-  ['neutral',  ['pipup','bulwhound','aegishound'],  ['Pipup','Bulwhound','Aegishound'],   {hp:56,atk:56,def:54,spd:54}, [16,32],
+  ['neutral',  ['pipup','bulwhound','aegishound'],  ['Barklet','Bulwhound','Aegishound'],   {hp:56,atk:56,def:54,spd:54}, [16,32],
     [[1,'tackle'],[1,'roar'],[7,'quickstrike'],[12,'harden'],[18,'headbutt'],[26,'focus'],[34,'crushblow']]],
 ];
 // new family line sheets (3x2: fronts on top, backs below)
@@ -6271,6 +6271,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-04-names', date:'Dec 4, 2026', title:'A few monsters have new names',
+    body:'Some creatures were renamed so every name is our own:\n• Sparkit is now Voltkit\n• Hootle is now Starhoo\n• Pipup is now Barklet\n• Gloop and King Gloop are now Splorb and King Splorb\n• Goldem is now Aurumite\n\nYour tamables keep their levels and moves. Nicknames you gave them stay the same.' },
   { id:'2026-12-04-gear', date:'Dec 4, 2026', title:'Hollowborn screen and gear tabs',
     body:'• The Tamer screen is now the Hollowborn screen. Tap any gear slot to see every piece you own for it and equip one.\n• The Bag has tabs: Items, Gear and Materials. The Gear tab shows your whole gear bag, with filters for each slot.' },
   { id:'2026-12-03-pickaxe', date:'Dec 3, 2026', title:'Mining needs a pickaxe',
@@ -6621,7 +6623,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204021452';   // stamped with a new id on every release
+const BUILD='20261204023603';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
