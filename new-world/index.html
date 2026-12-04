@@ -6246,6 +6246,484 @@ async function pondDream(){
   save(true);
 }
 
+// ===================== STORY ACT II–III (lore: Magic and Monsters? Book 1 Ch5–6, Book 2 opening) =====================
+// Saltmere ("Old Faces") → Thornwood Depths ("Her Last Wish") → Brookhollow (Nyle).
+// Temporary visuals: portraits/walks that don't exist yet fall back automatically (see ART_NEEDED.md).
+
+// ---------- new monsters / moves ----------
+Object.assign(SPECIES, {
+  brinecoil: { n:'Brinecoil, the Grotto Serpent', t:'Tidal', sp:['L',0], b:{hp:130,atk:104,def:88,spd:72}, cr:0, xp:380, boss:1, L:[[1,'tidalwave'],[1,'maelstrom'],[1,'icelance'],[1,'crushblow']] },
+  hornfiend: { n:'Hornfiend',  t:'Shadow', sp:['M',18], b:{hp:96,atk:104,def:72,spd:58}, cr:0, xp:230, L:[[1,'shadowclaw'],[1,'crushblow'],[30,'voidrend']] },
+  demonlord: { n:'Vorgath, Demon Captain', t:'Shadow', sp:['M2',20], b:{hp:140,atk:112,def:92,spd:66}, cr:0, xp:420, boss:1, L:[[1,'voidrend'],[1,'nightmare'],[1,'crushblow'],[1,'harden']] },
+});
+MOVES.darkflame = { n:'Dark Flame', t:'Shadow', p:100, a:95, fx:'flame', pp:10, eff:{st:'burn',ch:25} };
+Object.assign(FOE_EL, { h_daisho:'Earth', h_ember:'Ember', tr_smug:'Tidal', tr_netter:'Storm', td_a:'Tidal', td_b:'Storm', td_m:'Tidal',
+  tw_sold1:'Neutral', tw_sold2:'Neutral', bh_nyle:'Earth', bh_cultist:'Shadow' });
+CRESTS.push({ f:'crest_tide', n:'Tide Crest', c:'#2bb3c9', ic:8 });
+
+// ---------- Hearthvale gets two new roads: west to the coast, east into the Thornwood ----------
+(function(){
+  const h=MAPS.hearth;
+  h.tiles[6]='='+h.tiles[6].slice(1);
+  h.tiles[11]=h.tiles[11].slice(0,21)+'=';
+  h.warps.push({ x:0, y:6, to:'saltroad', tx:20, ty:7, req:'lore_luna',
+    reqMsg:["The western road runs down toward the sea.","Elric shakes his head from the gate. \"Not yet. Whatever's out west, you're not ready for it. Earn the crests first.\""] });
+  h.warps.push({ x:21, y:11, to:'thornwood', tx:1, ty:16, req:'salt_done',
+    reqMsg:["Past the last fence, the trees grow taller and darker than anything in the Whisperwood.","Your core pulls you back. Something in there isn't ready for you yet."] });
+  (h.signs=h.signs||[]).push({ x:1, y:5, text:'WEST — The Saltwind Coast and the port of Saltmere.' }, { x:20, y:10, text:'EAST — The Thornwood Depths. Nobody goes deep. Nobody.' });
+})();
+
+// ---------- maps ----------
+const ROW = s => s; // rows are 22 wide unless noted
+Object.assign(MAPS, {
+  saltroad: {
+    name:'Saltwind Coast', kind:'route', bg:'bgx_mistfen',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'T~~~~~...,,,,,....rr.T',
+      'T~~~~~...,,,,,.......T',
+      'T~~~~....,,,,,..,,,,.T',
+      'T~~~~..........,,,,,.T',
+      'T~~~...rr......,,,,,.T',
+      'T~~~.................T',
+      '======================',
+      'T~~~.......,,,,,.....T',
+      'T~~~~......,,,,,..rr.T',
+      'T~~~~~.....,,,,,.....T',
+      'T~~~~~...........,,,.T',
+      'T~~~~~~..........,,,.T',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    enc:{ rate:.13, list:[['clawcrab',34,37,30],['voltwing',34,37,22],['wraithe',35,38,18],['howlfang',35,38,15],['gloop',36,38,6],['astralwyrm',37,38,2]] },
+    warps:[ {x:21,y:7,to:'hearth',tx:1,ty:6}, {x:0,y:7,to:'saltmere',tx:20,ty:5} ],
+    npcs:[
+      { id:'tr_smug', x:8, y:4, sp:['R',6], vest:'#2a4a5a', name:'Smuggler Fenwick', portrait:'npc_fenwick', walk:'fenwick', trainer:{ team:[['clawcrab',35],['gloop',36],['voltwing',36]], gold:1500,
+        intro:["Whoa there. Nobody walks this road unless they're buying or running.","...Wait. Red eyes, wrong hair. You're the Hollowborn the posters are about. The heroes in town would pay double for you."], lose:"Fine! Fine. I never saw you. And you never saw my crates." } },
+      { id:'tr_netter', x:15, y:10, sp:['Y',12], vest:'#3a6a8a', name:'Netter Ysa', portrait:'npc_ysa', walk:'ysa', trainer:{ team:[['voltwing',36],['bloblet',35],['howlfang',37]], gold:1400,
+        intro:["Storms off the sea have been strange since the night the sky lit up. Things wash ashore that shouldn't exist.","You're one of them, aren't you? Let's see if you bite."], lose:"You fight like the tide: you just keep coming." } },
+    ],
+    signs:[ { x:18, y:6, text:'SALTWIND COAST — West to Saltmere. Mind the tide.' } ],
+    chests:[ { id:'sr1', x:19, y:1, item:'greatorb', qty:3 }, { id:'sr2', x:20, y:12, item:'maxpotion', qty:1 } ],
+  },
+  saltmere: {
+    name:'Saltmere', kind:'town', bg:'bgx_mistfen',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      '~~~~.................T',
+      '~~~~.................T',
+      '~~~~.................T',
+      '~~~~.................T',
+      '~~~~==================',
+      '~~~~=================T',
+      '~~~~.......==........T',
+      '~~~~.......==........T',
+      '~~~~.......==........T',
+      '~~~~.......==........T',
+      '~~~~=========........T',
+      '~~~~.......==........T',
+      '~~~~.......==........T',
+      '~~~~.................T',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    buildings:[
+      { kind:'heal',  x:5,  y:1, w:5, h:4, door:[7,4],   label:'Healing Shrine', to:'salt_heal' },
+      { kind:'tower', x:12, y:1, w:3, h:4, door:[13,4],  label:'Tidewatch Lighthouse', to:'tide1', color:'#2bb3c9' },
+      { kind:'mart',  x:16, y:1, w:5, h:4, door:[18,4],  label:'Vault Mart', to:'salt_mart' },
+      { kind:'cave',  x:15, y:8, w:5, h:3, door:[17,10], label:'Drowned Grotto', to:'grotto1', dark:1 },
+    ],
+    warps:[ {x:21,y:5,to:'saltroad',tx:1,ty:7} ],
+    npcs:[
+      { id:'s_crier', x:9, y:8, sp:['R',6], vest:'#2a4a5a', name:'Harbor Crier', portrait:'npc_crier', walk:'guard',
+        talk:g=>g.flags.salt_done?["Hear ye! The hero party sailed home in a hurry. Something about a demon who wouldn't fight back!"]
+          :g.flags.salt_takumi?["Hear ye! Heroes of Lumenhold are gathered at the north docks. Stay clear of their business!"]
+          :["Hear ye! A hero party out of Lumenhold arrived yesterday, hunting a Hollowborn in the Drowned Grotto!","Bounty's posted at the Mart. Two of the heroes keep asking how much it pays to bring it back… breathing or not."] },
+      { id:'s_kid', x:6, y:12, sp:['Y',15], walk:'tavi', walkH:1.3, name:'Pell the Dockhand', portrait:'npc_pell',
+        talk:()=>["Something lives in the grotto. It draws on the walls! Pictures of a school, and people in funny uniforms.","Ma says it's a demon. Demons don't draw, do they?"] },
+      { id:'s_old', x:19, y:12, sp:['R',9], vest:'#6a5a4a', name:'Old Netmender Ola', portrait:'npc_ola', walk:'fenna',
+        talk:g=>[g.flags.crest_tide?"The lighthouse burns for you now. The sea remembers who it lets pass.":"The Harbormaster keeps the lighthouse. She gives her crest to anyone who can stand in the storm she brings."] },
+      { id:'h_party', x:9, y:3, sp:['R',1], name:'The Hero Party', portrait:'npc_daiki', walk:'daiki', onTalk:n=>oldFaces(n),
+        hideIf:g=>!g.flags.salt_takumi || g.flags.salt_done },
+      { id:'s_takumi', x:3, y:14, sp:['R',0], vest:'#3a3a4a', name:'Takumi Ishida', portrait:'npc_takumi', walk:'takumi', onTalk:n=>takumiTalk(n),
+        hideIf:g=>!g.flags.salt_done },
+    ],
+    signs:[ { x:11, y:14, text:'SALTMERE — Port of the Western Sea. Home of Tidewatch Lighthouse.' } ],
+    chests:[ { id:'sm1', x:20, y:14, item:'rs_tidal', qty:1 } ],
+    deco:[ ['barrels',4,7],['crates',4,8],['barrels',4,12],['lamp',11,7],['lamp',11,13],['bench',14,12],['well',20,7],['laundry',6,7],['stonelantern',4,14] ],
+  },
+  thornwood: {
+    name:'Thornwood Depths', kind:'route', bg:'bgx_gloomroot', fog:1,
+    tiles:[
+      'TTTTTTTTTT==TTTTTTTTTT',
+      'TTT....TTT==TTT....TTT',
+      'TT..,,,..T==T..,,,..TT',
+      'T..,,,,,.T==T.,,,,,..T',
+      'T..,,,,,....=.,,,,,..T',
+      'TT.....rr...=....rr.TT',
+      'TTT.....T...=...T..TTT',
+      'T,,,,...TT..==.TT,,,,T',
+      'T,,,,....T...=.T.,,,,T',
+      'T,,,,.........=..,,,,T',
+      'TT.....rr.....=.....TT',
+      'TTT..........==....TTT',
+      'T..,,,,....===..,,,..T',
+      'T..,,,,...==....,,,..T',
+      'TT.......==.........TT',
+      'T.......==..rr......TT',
+      '=========...........TT',
+      'T..,,,,.....,,,,,...TT',
+      'TT.,,,,.....,,,,,..TTT',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    enc:{ rate:.14, list:[['lunarfang',40,43,25],['mosstitan',40,43,22],['dreadarmor',41,44,20],['gargant',41,44,15],['warchief',42,44,10],['crimsonyx',42,44,5],['astralwyrm',43,44,3]] },
+    warps:[ {x:0,y:16,to:'hearth',tx:20,ty:11}, {x:10,y:0,to:'sanctuary',tx:7,ty:10}, {x:11,y:0,to:'sanctuary',tx:7,ty:10} ],
+    npcs:[
+      { id:'tw_sold1', x:5, y:9, sp:['R',3], vest:'#8a8a9a', name:'Crown Soldier', portrait:'npc_soldier', walk:'guard', trainer:{ team:[['howlfang',40],['dreadarmor',41]], gold:1800,
+        intro:["By order of the Hero of Light, this forest is closed. Wolves, foxes, and anything with a core.","...Red eyes. You're it. Ren's going to promote me for this."], lose:"Ugh… the den. We burned the den two nights ago. Whatever you're looking for, it's deeper." } },
+      { id:'tw_sold2', x:16, y:4, sp:['R',1], vest:'#8a8a9a', name:'Hero-Rank Sergeant', portrait:'npc_soldier', walk:'guard', trainer:{ team:[['warchief',42],['lunarfang',42],['gargant',43]], gold:2200,
+        intro:["Sir Ren said the Hollowborn would come here. Said it'd follow the grief like a dog follows a scent.","I didn't believe him. Now I do."], lose:"You… you didn't finish me. Why?" } },
+    ],
+    signs:[ { x:2, y:15, text:'Scratched into the bark: TURN BACK. THE OLD ONES COME HERE TO DIE.' } ],
+    chests:[ { id:'tw1', x:1, y:7, item:'rs_shadow', qty:1 }, { id:'tw2', x:20, y:12, item:'maxpotion', qty:2 }, { id:'tw3', x:18, y:2, item:'revive', qty:2 } ],
+    deco:[ ['statue',4,1],['stonelantern',17,1] ],
+  },
+  sanctuary: {
+    name:'The Dragon Sanctuary', kind:'route', bg:'bgx_gloomroot', fog:1,
+    tiles:[
+      'TTTTTTTTTTTTTTT',
+      'TTrr.......rrTT',
+      'Tr...........rT',
+      'T.............T',
+      'T.............T',
+      'Tr...........rT',
+      'T.............T',
+      'T.....fff.....T',
+      'Tr....fff....rT',
+      'TT...........TT',
+      'TTTTTT.=.TTTTTT',
+      'TTTTTTT=TTTTTTT',
+    ],
+    warps:[ {x:7,y:11,to:'thornwood',tx:10,ty:1} ],
+    npcs:[
+      { id:'dragon', x:7, y:3, sp:['M',14], big:1, name:'A Dying Dragon', onTalk:n=>dragonScene(n), hideIf:g=>g.flags.dragon_gone },
+      { id:'sun_sanct', x:4, y:6, sp:['Y',4], vest:'#e08ab0', name:'Sune', portrait:'npc_sune', walk:'sune', walkH:1.45, onTalk:n=>say(G.flags.dragon_gone?["Her egg is in the capital. Of course it is. The crown keeps everything it steals in one place.","...I'm coming with you. Somebody has to make sure you don't do something stupid and noble."]:["Don't you feel it? It's like the whole forest is holding its breath.","Whatever's lying over there, it's been waiting a long time."],n.name,n.portrait),
+        hideIf:g=>!g.flags.crest_void },
+      { id:'ter_sanct', x:10, y:7, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran', walk:'terran', onTalk:n=>terranTalk(n), hideIf:g=>!g.flags.dragon_gone },
+    ],
+    deco:[ ['statue',2,2],['statue',12,2],['stonelantern',3,8],['stonelantern',11,8] ],
+  },
+  brookroad: {
+    name:'Northern Hill Road', kind:'route', bg:'bgx_whisperwood',
+    tiles:[
+      'TTTTTTTTTT==TTTTTTTTTT',
+      'T.........==.........T',
+      'T..,,,,...==...,,,,..T',
+      'T..,,,,...==...,,,,..T',
+      'T.........==.........T',
+      'Trr.......==......rrrT',
+      'T......,,,==,,,......T',
+      'T......,,,==,,,......T',
+      'T.........==.........T',
+      'T,,,,.....==.....,,,,T',
+      'T,,,,.....==.....,,,,T',
+      'T.........==.........T',
+      'TTTTTTTTTT==TTTTTTTTTT',
+    ],
+    enc:{ rate:.14, list:[['hornfiend',44,47,30],['warchief',44,47,20],['dreadarmor',45,47,18],['gargant',45,48,15],['lichlord',45,48,12],['geolith',46,48,5]] },
+    warps:[ {x:10,y:12,to:'route1',tx:1,ty:10}, {x:11,y:12,to:'route1',tx:1,ty:10}, {x:10,y:0,to:'brookhollow',tx:10,ty:12}, {x:11,y:0,to:'brookhollow',tx:11,ty:12} ],
+    npcs:[
+      { id:'bh_cultist', x:15, y:4, sp:['R',8], vest:'#3a1a2a', name:'Hooded Stranger', portrait:'npc_cultist', walk:'vesper', trainer:{ team:[['lichlord',45],['hornfiend',46],['wraithe',46]], gold:2600,
+        intro:["You smell of the White Wolf's old forest. And of a dead dragon.","My master would very much like to meet you. Alive, if you insist on it."], lose:"Hhh… he will speak to you himself, then. You won't like his voice." } },
+    ],
+    signs:[ { x:9, y:11, text:'NORTH — Brookhollow. Travelers: the Guild has posted NO protection on this road.' } ],
+    chests:[ { id:'br1', x:1, y:1, item:'rs_earth', qty:1 }, { id:'br2', x:20, y:10, item:'greatorb', qty:4 } ],
+  },
+  brookhollow: {
+    name:'Brookhollow', kind:'town', bg:'bgx_whisperwood',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'T.....r....r.....r...T',
+      'T..rr......r...rr....T',
+      'T........,,,,........T',
+      'T..f.....,,,,.....f..T',
+      'T====================T',
+      'T.........==.........T',
+      'T..r......==......r..T',
+      'T.........==.........T',
+      'T..ff.....==.....ff..T',
+      'T.........==.........T',
+      'T.........==.........T',
+      'TTTTTTTTTT==TTTTTTTTTT',
+    ],
+    warps:[ {x:10,y:12,to:'brookroad',tx:10,ty:1}, {x:11,y:12,to:'brookroad',tx:11,ty:1} ],
+    npcs:[
+      { id:'bh_nyle', x:10, y:3, sp:['R',3], vest:'#6a7a3a', name:'Nyle', portrait:'npc_nyle', walk:'nyle', onTalk:n=>nyleScene(n) },
+      { id:'bh_demon', x:10, y:1, sp:['M2',20], big:1, name:'Vorgath', hideIf:g=>!g.flags.nyle_friend||g.flags['beat_bh_demon'],
+        boss:{ id:'bh_demon', species:'demonlord', level:50, sp:['M2',20], gold:4000, drop:['greatorb',4], out:['brookhollow',10,6],
+          intro:["*A horned figure steps out of the ash of the old chapel. The air goes cold.*","*Through your core you feel it: not hunger. Not rage. A plan. Pride. Malice, wearing patience like a cloak.*","…So the White Wolf's forest finally sent us a pup.","Yes, little Hollowborn. I speak. Your crown burned every book that would have warned you."],
+          lose:"Hah… hah. Run home and tell your princess. Tell her the Demon King's captains have learned to talk." } },
+    ],
+    signs:[ { x:12, y:6, text:'BROOKHOLLOW — What the crown called "acceptable losses."' } ],
+    deco:[ ['woodpile',3,6],['haycart',17,7],['well',13,9],['statue',6,1] ],
+  },
+});
+// interiors
+mkRoom('salt_heal','Healing Shrine',['saltmere',7,5],{ room:'heal', props:MAPS.dusk_heal.props,
+  keeper:{ id:'sk_heal', sp:['R',9], vest:'#c84a7a', name:'Sister Maelis', portrait:'npc_maelis', walk:'ilsa', onTalk:n=>shrineHeal(n,['saltmere',7,5]) } });
+mkRoom('salt_mart','Vault Mart',['saltmere',18,5],{ room:'mart', props:MAPS.dusk_mart.props,
+  keeper:{ id:'sk_mart', sp:['R',6], vest:'#2a4a5a', name:'Merchant Corwin', portrait:'npc_corwin', walk:'bram', onTalk:n=>shopTalk(n,'mart') } });
+// the Whisperwood's north gate now also leads to the hill road (after the dragon)
+MAPS.route1.tiles[10]='='+MAPS.route1.tiles[10].slice(1);
+(MAPS.route1.signs=MAPS.route1.signs||[]).push({ x:1, y:9, text:'WEST — The Northern Hill Road to Brookhollow.' });
+MAPS.route1.warps.push({ x:0, y:10, to:'brookroad', tx:10, ty:11, req:'dragon_gone',
+  reqMsg:["The northern road climbs into the hills toward Brookhollow.","A Guild notice is nailed to the post: CLOSED. DEMON SIGHTINGS. NO ESCORTS AVAILABLE."] });
+
+// dungeon + lighthouse
+(function(){
+  MAPS.grotto1 = genDungeon('grotto1', 2468, { name:'Drowned Grotto B1', bg:'bgx_crypt', up:['saltmere',17,11], down:'grotto2',
+    enc:{ rate:.1, list:[['clawcrab',36,39,30],['wraithe',36,39,25],['gloop',37,39,15],['oculus',37,40,15],['mimicore',38,40,5],['goldem',38,40,3]] },
+    chests:[['maxpotion',2],['greatorb',4,1],['rs_tidal',1]] });
+  MAPS.grotto2 = genDungeon('grotto2', 13579, { name:'Drowned Grotto B2', bg:'bgx_crypt', up:['grotto1',null,null],
+    enc:{ rate:.11, list:[['wraithe',38,41,28],['oculus',38,41,24],['lichlord',39,41,18],['gloop',39,41,12],['kinggloop',40,41,3],['goldem',40,41,4]] },
+    chests:[['revive',2],['maxpotion',2,1],['rs_void',1]],
+    boss:{ id:'boss_brinecoil', species:'brinecoil', level:42, sp:['L',0], gold:3200, drop:['maxpotion',3], out:['saltmere',17,11],
+      intro:["*The black water at the end of the cave begins to coil.*","*A sea serpent rises, scales crusted with barnacles, eyes fixed on the boy curled up behind you.*"], lose:"*Brinecoil sinks back into the dark water.*" } });
+  const link=(from,to)=>{ const w=MAPS[from].warps.find(w=>w.to===to); const tw=MAPS[to].warps.find(w=>w.to===from); w.tx=tw.x; w.ty=tw.y; w.adj=1; };
+  link('grotto1','grotto2'); link('grotto2','grotto1'); MAPS.grotto1.entry=MAPS.grotto1.start;
+  // Takumi hides in a side room of B2
+  const g2=MAPS.grotto2, s=g2.start;
+  g2.npcs.push({ id:'takumi_cave', x:s[0], y:s[1]+1<g2.tiles.length&&g2.tiles[s[1]+1][s[0]]!=='#'?s[1]+1:s[1]-1, sp:['R',0], vest:'#3a3a4a', name:'???', portrait:'npc_takumi', walk:'takumi', onTalk:n=>takumiCave(n), hideIf:g=>g.flags.salt_takumi });
+  const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
+  MAPS.tide1 = genTower('tide1', { bg:'bgx_storm', name:'Tidewatch Lighthouse 1F', color:'#2bb3c9', down:['saltmere',13,5], up:'tide2', attendant:1,
+    trainer: tr('td_a','Keeper Bryn',['R',6],[['bloblet',38],['clawcrab',39]],1800,["Light's for ships, not Hollowborn. But the Harbormaster says anyone can climb.","She also says to hit you hard. So."],"You took that like a breakwater takes a wave.",{portrait:'npc_bryn',walk:'bryn'}) });
+  MAPS.tide2 = genTower('tide2', { bg:'bgx_storm', name:'Tidewatch Lighthouse 2F', color:'#2bb3c9', down:['tide1',5,2], up:'tide3',
+    trainer: tr('td_b','Keeper Ondine',['R',8],[['voltwing',40],['gloop',40],['wraithe',41]],2100,["The heroes from Lumenhold climbed this far yesterday. The one with the golden sword laughed at my lamp.","You're not laughing. Good. Then fight me properly."],"Go up. She's already watching the storm for you.",{portrait:'npc_ondine',walk:'ondine'}) });
+  MAPS.tide3 = genTower('tide3', { bg:'bgx_storm', name:'Tidewatch Lighthouse — Summit', color:'#2bb3c9', down:['tide2',5,2], exit:['saltmere',13,5],
+    trainer: tr('td_m','Harbormaster Corsa',['R',3],[['clawcrab',42],['voltwing',42],['kinggloop',43],['leviathan',44]],5000,
+      ["I'm Corsa. I keep the light, and the light keeps the ships off the rocks.","Some folk say a Hollowborn is a rock. Let's see if you sink ships, or guide them."],
+      "The sea doesn't lie, and neither does a fight. Take the Tide Crest.",
+      { master:1, portrait:'master_corsa', walk:'corsa', crest:'crest_tide', crestName:'Tide Crest', tower:'Tidewatch Lighthouse', color:'#2bb3c9',
+        afterWin:async()=>{ await say(["Word of advice. The heroes came here for the boy in the grotto, but they talk about you most.","Especially the golden one. Ren. He says your name like it's a debt someone owes him."],'Harbormaster Corsa','master_corsa'); storyCheck(); } }) });
+})();
+
+// boss battles can name where their warp rune sends you
+(function(){
+  const _bb = bossBattle;
+  bossBattle = async function(n){
+    const bo=n.boss; if(!bo.out) return _bb(n);
+    if(bo.intro) await say(bo.intro);
+    const r=await startBattle({ kind:'boss', team:[mkMon(bo.species,bo.level)], bg:curMap().bg, boss:bo });
+    if(r==='win'){ G.flags['beat_'+n.id]=1; save(true);
+      if(n.id==='bh_demon') return demonAfter();
+      await say(["A warp rune glows where the boss stood…","You step on it and are carried back to the surface!"]);
+      await warpTo(bo.out[0],bo.out[1],bo.out[2]); }
+  };
+})();
+
+// ---------- story quests (tracker) ----------
+const STORY_Q = [
+  { id:'m_salt', title:'Another Fallen Light', giver:'Witch Luna', where:'Saltmere', tag:'story',
+    blurb:'Luna saw another light fall near the western sea. Reach Saltmere before the crown\'s heroes find them.',
+    obj:[ {t:'count', f:()=>G.flags.salt_arrive?1:0, n:1, label:'Reach Saltmere (west of Hearthvale)'},
+          {t:'count', f:()=>G.flags.salt_takumi?1:0, n:1, label:'Find the fallen one in the Drowned Grotto'},
+          {t:'count', f:()=>G.flags.salt_done?1:0, n:1, label:'Face the hero party at the docks'} ], reward:{ gold:2500 } },
+  { id:'m_wish', title:'Her Last Wish', giver:'Your core', where:'Thornwood Depths', tag:'story',
+    blurb:'A wave of grief is pulling you east of Hearthvale, deep into the Thornwood. Something there is dying.',
+    obj:[ {t:'count', f:()=>G.flags.dragon_gone?1:0, n:1, label:'Follow the grief into the Thornwood Depths'},
+          {t:'count', f:()=>G.flags.terran_join?1:0, n:1, label:'Hear Terran out'} ], reward:{ gold:3000 } },
+  { id:'m_nyle', title:'Acceptable Losses', giver:'Warden Elric', where:'Brookhollow', tag:'story',
+    blurb:'Demons are gathering around Brookhollow in the northern hills, and the crown has sent no one. Take the west road out of the Whisperwood Trail.',
+    obj:[ {t:'count', f:()=>G.flags.nyle_friend?1:0, n:1, label:'Reach Brookhollow'},
+          {t:'count', f:()=>G.flags.beat_bh_demon?1:0, n:1, label:'Face what waits in the chapel ash'} ], reward:{ gold:4000 } },
+];
+STORY_Q.forEach(q=>{ QUESTS.push(q); QUEST[q.id]=q; });
+// start / finish story quests whenever their flags change
+function storyCheck(){
+  if(!G || !G.flags) return;
+  G.quests=G.quests||{};
+  const want = { m_salt:G.flags.lore_luna, m_wish:G.flags.salt_done, m_nyle:G.flags.terran_join };
+  for(const id in want){ if(want[id] && !G.quests[id]) startQuest(id); }
+  for(const q of STORY_Q){ const st=G.quests[q.id]; if(st && st.s==='active' && qReady(q) && !st.fin){ st.fin=1; finishQuest(q.id); } }
+  questHud();
+}
+
+// ---------- world map + "where am I" ----------
+WORLD.forEach(w=>{ if(['saltmere','thornwood','brookhollow'].includes(w.id)) w.built=1; });
+WORLD.find(w=>w.id==='brookhollow').d='Nyle\'s village in the northern hills. The crown called what happened here "acceptable losses."';
+(function(){ const _wh=worldHere; worldHere=function(){ const m=G.map||'';
+  if(/^salt|^grotto|^tide/.test(m)) return 'saltmere'; if(/^thornwood|^sanctuary/.test(m)) return 'thornwood'; if(/^brook/.test(m)) return 'brookhollow'; return _wh(); }; })();
+
+// ---------- arrival hooks ----------
+(function(){
+  const _soa = storyOnArrive;
+  storyOnArrive = async function(){
+    await _soa();
+    if(!G) return;
+    if(G.map==='saltmere' && !G.flags.salt_arrive){ G.flags.salt_arrive=1; await sleep(250);
+      await say(["Salt wind. Gulls. Fishing boats knocking against the piers.","And on the notice board by the Mart, a wanted poster with a drawing of a face you know.","…Your own. White hair, red eyes. THE HOLLOWBORN OF THE THORNWOOD."]);
+      await say(["Luna said someone else fell near here. If the heroes are already in town…","…then I'm not the only one they're hunting."],G.name); }
+    if(G.map==='thornwood' && !G.flags.tw_enter){ G.flags.tw_enter=1; await sleep(250);
+      await say(["The moment you step under the trees, it hits you.","Grief. Not yours. Huge and slow and ancient, like a tide coming in.","Somewhere to the north, something is dying, and it wants someone to know."]); }
+    if(G.map==='sanctuary' && !G.flags.sanct_enter){ G.flags.sanct_enter=1; await sleep(250);
+      await say(["Ruins. Broken arches covered in carvings of winged shapes, curled around golden eggs.","This is where they came to lay their eggs. And where they came to die."]); }
+    if(G.map==='brookhollow' && !G.flags.bh_enter){ G.flags.bh_enter=1; await sleep(250);
+      await say(["Brookhollow. Or what's left of it.","Burned foundations. A chapel with no roof. Fresh graves next to old ones.","And standing in the middle of the road, an axe in his hand, a big blond farmer who hasn't slept in days."]); }
+    storyCheck(); save(true);
+  };
+})();
+
+// ---------- Chapter: "Old Faces" (Saltmere) ----------
+async function takumiCave(n){
+  const P='npc_takumi', T='Takumi Ishida';
+  await say(["*In a dry hollow behind a rock, someone has covered the cave wall in charcoal drawings.*","*A classroom. Rain on the windows. Twenty-one desks. One desk by the glass, with a figure hunched over it.*"]);
+  await say(["*A boy with ink-stained hands and hair over his eyes presses himself into the corner. Scales shimmer along his neck where they shouldn't be.*","D-don't— Please. I'm not a demon. I just fell. I just fell, I swear—"],T,P);
+  await say(["*Through your core you feel him: terror, exhaustion, and under it something stubborn. He kept drawing so he wouldn't forget who he was.*"]);
+  await say([`…Takumi. It's me. ${G.name}. Class 2-B. The desk by the window.`],G.name);
+  await say([`…${G.name}? But your hair— your eyes—`,"…Oh. Oh. You fell too.","They said it was a demon in the Thornwood. On the posters. I thought… I thought it was something else wearing your face."],T,P);
+  await say(["I landed in the sea. Something old was down there. A serpent's heart. Now I can breathe underwater and my neck has scales and the fishermen throw rocks.","The heroes came yesterday. Daiki and Sho. They were laughing about what they'd do when they found me."],T,P);
+  await say(["*He pulls a battered sketchbook from his coat and flips it open.*","I drew everyone. Back home. Before.","*It's you, at your desk. The only drawing in the book where you're smiling.*"],T,P);
+  await say(["…Something big lives at the bottom of this cave. It's been circling me for two days. Please. I just want to get out."],T,P);
+  G.flags.salt_takumi=1; STATIC.key='';
+  await say(["Takumi follows close behind you as you head back toward the light.","(The hero party will be waiting in Saltmere.)"]);
+  storyCheck(); save(true);
+  await warpTo('saltmere',17,11);
+}
+async function oldFaces(n){
+  const D='npc_daiki', S='npc_sho', E='npc_ember', TR='npc_terran', SO='npc_sora';
+  if(!G.flags.of_intro){
+    await say(["*At the north docks, five figures in brand-new hero gear block the way. Two of them you'd know anywhere.*"]);
+    await say(["Hey, hey. Look what crawled out of the cave.","…Wait. No way. Sho. SHO. Look at its face."],'Daiki',D);
+    await say(["Pfft— it's Furniture! The demon is FURNITURE!","Bro, you dyed your hair? You think that makes you scary?"],'Sho',S);
+    await say(["And you brought the fish-freak with you. That's two bounties. Ren's gonna love this."],'Daiki',D);
+    await say(["*Through your core you feel them. Contempt, easy and lazy, the way it always was.*","*And under it, for the first time, something new. Fear.*"]);
+    const c=await choose('Takumi is shaking behind you.',['"No."','Say nothing. Step forward.']);
+    if(c===0) await say(["…No.","You're not touching him. Not this time."],G.name);
+    else await say(["You don't bow your head. You take one step forward, and both of them take a step back without meaning to."]);
+    G.flags.of_intro=1; save(true);
+  }
+  if(!G.flags.beat_h_daisho){
+    const t={ id:'h_daisho', name:'Daiki & Sho', portrait:D, sp:['R',1], trainer:{ team:[['gobwarlord',39],['howlfang',40],['brutus',40]], gold:2000,
+      intro:["Furniture doesn't get to say no!","Get it, Daiki! Use the stuff the princess gave us!"], lose:"This— this isn't fair! We're HEROES! We got the GEAR!" } };
+    await trainerBattle(t);
+    if(!G.flags.beat_h_daisho) return say(["Daiki and Sho are laughing again. You'll have to try again."]);
+  }
+  if(!G.flags.beat_h_ember){
+    await say(["*A girl with fiery red hair in a high ponytail steps between you and the two fallen heroes. Her sword ignites along the blade.*"]);
+    await say(["Enough. You two, behind me. You've embarrassed the crown's gear enough for one day.","I am Ember Von Ashford, knight trainee of the Royal Guard. By the law of the Elven Crown, you are a Hollowborn, and you will come with me.","But I won't drag you in like an animal. Draw, and we settle this properly. One on one."],'Ember Von Ashford',E);
+    await say(["*Through your core you feel her intention. It isn't hate. It's clean, honest resolve, like a blade that's been sharpened every morning.*","*She's the first person in this world who wants to fight you fairly.*"]);
+    const t={ id:'h_ember', name:'Ember Von Ashford', portrait:E, sp:['R',7], walk:'ember', trainer:{ team:[['salamar',41],['pyrasaur',42],['foxfire',41]], gold:2600,
+      intro:["Von Ashford blade, first form!"], lose:"…Disarmed. By a Hollowborn." } };
+    await trainerBattle(t);
+    if(!G.flags.beat_h_ember) return say(["Ember lowers her sword and waits for you to stand. \"Again. When you're ready.\""],'Ember Von Ashford',E);
+  }
+  // the choice not to finish them
+  await say(["*Her sword skids across the planks. Daiki and Sho are on the ground behind her.*","*Every instinct in your core is the same word: finish it. They earned it. They earned all of it.*"]);
+  const c2=await choose('Daiki is crawling backward. Ember waits, unarmed, chin up.',['Let them go','Step closer']);
+  if(c2===1) await say(["You take a step. Daiki whimpers. Ember doesn't move.","…And you stop. The core can push. It can't decide. That part is still yours."]);
+  await say(["Go. Take a message back to Ren for me.","Tell him I'm not the one who's going to be scared anymore."],G.name);
+  await say(["*Daiki and Sho scramble down the docks without looking back.*"]);
+  await say(["*Ember picks up her sword. She doesn't run.*","You spared me. That doesn't change the law.","…But I'll tell my father exactly what I saw. Next time, I'll bring you in myself."],'Ember Von Ashford',E);
+  await say(["*A quiet girl with a healer's staff kneels beside Takumi and touches the scrapes on his hands. Light spills from her palm.*","…You dropped your notebook once. Back then.","I'm sorry it took me this long to pick anything else up."],'Sora Mizuno',SO);
+  await say(["*The last one stays behind a beat too long. Glasses, a brown ponytail, a new Earth Warden's mantle that doesn't fit him yet.*",`…${G.name}.`,"I should've said something. Back then.","I'm… I'm glad you're alive. I'm going to keep saying that until it means something."],'Terran',TR);
+  await say(["*You don't answer. He nods like he expected that, and follows the others.*"]);
+  G.flags.salt_done=1; G.flags.met_ember=1; G.flags.met_terran=1; STATIC.key='';
+  await say(["*Takumi lets out a breath he's been holding for days.*","I'm staying here. The fishermen will get used to me. And Warden Elric takes in anyone, right? I'll send word through him.","…Take this. You'll need proof someday of who the 'demon' really was."],'Takumi Ishida','npc_takumi');
+  G.flags.sketchbook=1; await say(["You received Takumi's Sketchbook."]);
+  storyCheck(); save(true);
+  await say(["*As the sun sets over the western sea, your chest aches. Not your heart. The core.*","*Far to the east, past Hearthvale, something enormous is grieving. You can feel it from here.*"]);
+}
+async function takumiTalk(n){
+  return say(G.flags.dragon_gone?["You found a dragon? An actual dragon?","…Sorry. I'm drawing her. Tell me what she looked like. Someone should remember her right."]
+    :["The fishermen stopped throwing rocks. One of them gave me a net to mend. I think that's how people say sorry here.","Go east. Whatever's pulling at you, I can see it on your face."],n.name,n.portrait);
+}
+
+// ---------- Chapter: "Her Last Wish" (Thornwood Depths) ----------
+async function dragonScene(n){
+  if(G.flags.dragon_gone) return;
+  await say(["*She fills the ruins. Scales the color of old embers, wings folded like broken sails, one eye half-open and clouded.*","*A great dragon. The kind the whole world believes is extinct.*","*She is dying. She has been dying for a long time.*"]);
+  await say(["*She doesn't speak. Monsters never do.*","*But through your core, everything she feels pours into you at once.*"]);
+  await say(["*Warmth. A season of firelight and laughter. Four travelers, bleeding and lost, carried into the sanctuary and kept safe.*","*A young healer who loved her. Who promised her the world had changed, and that it might finally be safe to hatch her child.*","*Pouring her strength into the golden egg, weaker than she had ever been—*","*—and the knife.*"]);
+  await say(["*Dark flame. Shouting. Footsteps running, and a golden egg carried away into the night.*","*Regret, heavier than any wound: I trusted them.*","*And under everything, one wish, burning steady as a coal.*","*Bring my child home.*"]);
+  const c=await choose('The dragon\'s clouded eye finds yours.',['"I\'ll find your child."','Put a hand on her scales']);
+  if(c===0) await say([`I'll find it. I swear. Whoever took it, wherever it is.`],G.name);
+  else await say(["Her scales are still warm. She lets out one long breath, like she's been waiting for permission."]);
+  await say(["*The light in her eye goes out.*","*Her essence rises like heat off a road, and your core drinks it in.*"]);
+  flashScreen(); sceneShake && sceneShake();
+  await say(["Black fire curls up around your fingers. It doesn't burn you.","Dark Flame. Her last gift."]);
+  const H=hero();
+  if(H && !H.moves.some(m=>m.id==='darkflame')){
+    if(H.moves.length<4){ H.moves.push({id:'darkflame',pp:MOVES.darkflame.pp}); await say([`${mName(H)} learned Dark Flame!`]); }
+    else { const ok=await learnPrompt(H,'darkflame'); if(ok) await say([`${mName(H)} learned Dark Flame!`]); else G.flags.darkflame_skipped=1; }
+  }
+  await say(["*Her wish settles in your chest next to the White Wolf's quiet ache, and the slime's ugly little hunger.*","*Bring my child home.*","It's yours now. Whatever that costs."]);
+  G.flags.dragon_gone=1; STATIC.key=''; save(true);
+  await say(["*Footsteps behind you. Not soldiers. Just one person, out of breath.*","…Talk to him. He came a long way."]);
+}
+async function terranTalk(n){
+  if(G.flags.terran_join) return say(["Roots keep the ground from washing away. My grandpa used to say that.","…I'm done washing away."],n.name,n.portrait);
+  await say(["*Terran stands at the edge of the ruins. His Earth Warden mantle is torn. He's been walking all night.*","I left the hunting party. Told Ember I needed air. She knew I was lying. She let me go anyway."],n.name,n.portrait);
+  await say(["I'm not going to make a speech. I already wasted two years not saying the right thing.","Whatever you're going after…","…I'm in. For real this time."],n.name,n.portrait);
+  await say(["*Sune's tail puffs up. She doesn't trust him yet. Honestly, neither do you.*","*But through the core you feel his intention, and there's nothing hidden under it. Just guilt, and a stubborn kind of hope.*"]);
+  await say(["*Terran drives his palm into the dirt. Stone rises around the three of you like a wall, and settles again.*","Earth Warden. It's supposed to protect people.","Figured I'd start with the one I didn't protect."],n.name,n.portrait);
+  G.flags.terran_join=1; save(true);
+  // the vault
+  await vaultEpilogue();
+  storyCheck(); save(true);
+}
+async function vaultEpilogue(){
+  $('#hud').style.display='none'; await fade(true); sceneBg('vault'); await sleep(300); await fade(false);
+  await N(["Far to the north. Lumenhold. The royal vault, under the elven palace.","A girl with blue hair in twin buns and long pointed ears stands before a pedestal.","On it rests a golden egg. Unbreakable. The last dragon egg in the world, brought to the crown by travelers who swore they found it in a sacred tomb."]);
+  await say(["The crystal reading confirms it, Your Highness. The vessel survived the fall. It absorbed a second core in the Thornwood tonight."],'Court Mage');
+  await say(["…Then by law, they belong to the crown.","Bring them in."],'Princess Aria','npc_aria');
+  await N(["She doesn't smile. She turns to leave.","Behind her, the egg, dormant for as long as anyone can remember…","…pulses once."]);
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  await say(["Her child is in Lumenhold. In the princess's vault.","…Of course it is."],G.name);
+  await say(["(New lead: Warden Elric in Hearthvale has news about the northern hills.)"]);
+}
+SCENE_BG.vault = 'radial-gradient(ellipse at 50% 60%,#ffe9a8 0%,#c9953e 18%,#3a2a14 55%,#0b0806 100%)';
+// add 'vault' to SCENE_ART once art/sc_vault.webp exists
+
+// ---------- Book 2 opening: Brookhollow (Nyle) ----------
+async function nyleScene(n){
+  const P='npc_nyle';
+  if(G.flags.nyle_friend){
+    if(G.flags.beat_bh_demon) return say(["A demon that talks. The crown burned the books that would've warned us.","…Brookhollow wasn't the first village they let burn. It won't be the last. Unless someone does something.","Where you go now, I go. That's just how it is."],n.name,P);
+    return say(["The thing in the chapel ash… it's been watching the village every night since the fire.","I couldn't make it come out. Maybe it'll come out for you."],n.name,P);
+  }
+  await say(["*He sees your white hair and red eyes, and his whole body goes still.*","…Hollowborn. They said one was coming north. A demon in a human face."],'???',P);
+  await say(["*He charges. The axe comes down hard enough to split stone.*"]);
+  await say(["*Through your core you feel him, and it stops you cold. It isn't hate.*","*It's grief. Enormous and raw, like the dragon's. A house on fire. A mother and little siblings inside. A report that said 'acceptable losses.'*"]);
+  const c=await choose('The big farmer raises the axe again. You haven\'t drawn anything.',['Don\'t fight back','Catch the axe']);
+  if(c===0) await say(["You don't raise a hand. The axe stops an inch from your shoulder.","He's breathing hard. He can't do it. He was never someone who could."]);
+  else await say(["You catch the haft. He pushes. You don't push back. You just hold it, until he stops."]);
+  await say(["…Why won't you fight?","The demons that came here didn't wait. The army didn't wait. The prince didn't even read our letters.","My family burned because somebody's spell went wide, and the report called it acceptable."],'Nyle',P);
+  await say(["I know what it's like to be the one nobody listens to.","I'm not here for your village. I'm here because the crown sent nobody. Again."],G.name);
+  await say(["*He stares at you for a long time. Then he laughs, short and cracked, and sits down in the road.*","Nyle. That's my name.","…The demon everyone warned me about is just somebody else the crown threw away. Huh."],'Nyle',P);
+  G.flags.nyle_friend=1; STATIC.key=''; save(true);
+  await say(["Something's living in the chapel ash. North end of the village. It's not like the others. It watches.","I'll be right behind you. Don't argue."],'Nyle',P);
+  storyCheck();
+}
+async function demonAfter(){
+  await say(["*Vorgath dissolves into black smoke, still laughing.*","*Nyle lowers his axe, staring at the spot where it stood.*"]);
+  await say(["It talked. Demons don't talk. Everybody knows demons don't talk.","…Who decided everybody should know that?"],'Nyle','npc_nyle');
+  await say(["Luna would know. Two hundred years of answers, and almost no one to give them to.","And the egg is in Lumenhold. And so is Ren. And the princess."],G.name);
+  await say(["To be continued: the road to Lumenhold.","(The capital, the royal vault, and the Hero of Light are still being built. Thank you for playing this far!)"]);
+  storyCheck(); save(true);
+}
+
+// ---------- Elric points you north after the dragon ----------
+(function(){
+  const w=MAPS.hearth.npcs.find(n=>n.id==='warden'); if(!w) return;
+  const _ot=w.onTalk, _t=w.talk;
+  w.onTalk=async n=>{
+    if(G.flags.terran_join && !G.flags.elric_north){ G.flags.elric_north=1; save(true);
+      return say(["You came back with a friend. And with something burning in your hands that wasn't there before.","…Listen. Brookhollow, up in the northern hills. Demons have been gathering there for months. The village begged the crown for help.","The crown sent nobody. Then it sent the army, to guard the trade road. The village burned.","There's a survivor up there. Nyle. Big farm boy. Hates the crown and anything called a demon, so he's going to hate you twice.","Take the hill road off the west side of the Whisperwood Trail. Go carefully."],n.name,n.portrait); }
+    if(_ot) return _ot(n); return say(_t(G),n.name,n.portrait);
+  };
+})();
+
+// returning players who already finished earlier chapters get the right quests
+setTimeout(()=>{ try{ if(G && G.story==='done') storyCheck(); }catch(e){} }, 4000);
+
 // ===================== MAIN =====================
 let BUSY_CLS=false;
 function loop(t){ render(t); skyTick(t); mpTick(t); if(HELD && !MOVE && !UI_BUSY && !TRANS) tryMove(HELD);
@@ -6391,6 +6869,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-04-story2', date:'Dec 4, 2026', title:'The story continues: three new chapters',
+    body:'After Luna\'s tower, the story picks up where Magic and Monsters? Book 1 leaves off:\n\n• Old Faces: head west from Hearthvale to the port of Saltmere. Someone else fell from the sky, and the crown\'s heroes got there first. New: Saltwind Coast, the Drowned Grotto, and Tidewatch Lighthouse with the Tide Crest.\n• Her Last Wish: a wave of grief pulls you east into the Thornwood Depths. What waits at the heart of the forest changes everything.\n• Acceptable Losses: a village in the northern hills the crown let burn, and a survivor named Nyle.\n\nStory goals now show in your quest tracker. Some new characters still use stand-in art for now.' },
   { id:'2026-12-04-coop', date:'Dec 4, 2026', title:'Co-op battles!',
     body:'When you\'re in a world with a friend and one of you starts a fight, the other gets a pop-up: "Jump in?"\n\n• Your Hollowborn fights right beside theirs, taking the tame slot.\n• You pick your own moves on your own phone, and you both see the fight live.\n• If you don\'t pick within 30 seconds, your Hollowborn fights on its own.\n• If your Hollowborn goes down, your friend\'s tame jumps back in.\n• Win and you get your own XP and gold. Quest kills count for you too.\n\nYou need to be within about 10 steps of each other, and not in a menu, to get the pop-up.' },
   { id:'2026-12-04-together', date:'Dec 4, 2026', title:'Play together!',
@@ -7092,7 +7572,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204054327';   // stamped with a new id on every release
+const BUILD='20261204061026';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
