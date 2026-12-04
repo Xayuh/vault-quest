@@ -5485,6 +5485,7 @@ async function doMove(side, mvIdx, tgt){
   if(M.p>0 && foe.hero && Math.random()*100<cs('dodge')){ sfx('miss'); await bMsg(`${mName(foe)} dodged the attack!`,800); return; }
   if(M.p>0){
     const r=calcDamage(user,uS,foe,fS,mv);
+    if(!isFoeSide(side)){ B.hitBy=B.hitBy||{}; B.hitBy[fside]=side; }
     let endured=false; if(foe.hero && r.dmg>=foe.hp && foe.hp>1 && tb('endure') && !B.endured){ r.dmg=foe.hp-1; B.endured=1; endured=true; }
     if(!endured && bk(foe,'g',4) && G.team.includes(foe) && r.dmg>=foe.hp && foe.hp>1 && !B['ls'+foe.uid]){ r.dmg=foe.hp-1; B['ls'+foe.uid]=1; endured=true; }
     await playFx(fside, M.fx, isFoeSide(side));
@@ -5561,6 +5562,41 @@ function compPick(){
   m.moves.forEach((x,i)=>{ if(x.pp<=0) return; const M=MOVES[x.id]; let sc = M.p>0 ? M.p*(M.a/100)*(SPECIES[m.sp].t===M.t?1.5:1)*typeMult(M.t,SPECIES[e.sp].t) : (M.eff&&M.eff.heal&&m.hp<stats(m).hp*.4?120:8);
     sc*=0.8+Math.random()*.4; if(sc>bs){ bs=sc; best=i; } });
   return best;
+}
+// ---- smarter enemy targeting: weigh every (move, target) pair ----
+// goes for knockouts, exploits elemental weakness, hits back at whoever hurt it, and bosses/trainers focus the Hollowborn
+function foeTargets(){ const t=[]; if(P()&&P().hp>0) t.push('p'); if(C()&&C().hp>0) t.push('c'); return t; }
+function foeScore(side, mvIdx, tg){
+  const att=MON(side), aS=STG(side), t=MON(tg), tS=STG(tg), id=att.moves[mvIdx].id, M=MOVES[id];
+  if(!(M.p>0)) return [0,false];
+  const ehp=t.hp+(t.ward>0?t.ward:0);
+  let est=0; for(let k=0;k<2;k++) est+=calcDamage(att,aS,t,tS,id).dmg; est=est/2*(M.a/100);
+  let sc=Math.min(est,ehp)/stats(t).hp*100;
+  const ko=est>=ehp*1.1; if(ko) sc+=150;                  // can finish them off
+  else if(est*2>=ehp) sc+=25;                              // two hits from down
+  const tm=typeMult(mvType(att,M),SPECIES[t.sp].t); if(tm>1) sc*=1.25; else if(tm<1) sc*=.8;
+  const k=B.opts.kind, boss=k==='boss'||B.opts.legendary||(B.opts.trainer&&B.opts.trainer.master);
+  if(tg==='p') sc*= boss?1.35 : k==='trainer'?1.15 : 1;   // smart foes know the Hollowborn is the real threat
+  if(B.hitBy&&B.hitBy[side]===tg) sc*=1.2;                 // payback
+  if(tg==='c' && C().role==='heal') sc*=1.2;               // shut the healer down
+  return [sc,ko];
+}
+function foePlan(side, picked){
+  const att=MON(side), tgs=foeTargets(); if(!tgs.length) return [picked,'p'];
+  const k=B.opts.kind, wild=k==='wild';
+  const plans=[]; att.moves.forEach((s,i)=>{ if(s.pp<=0) return; tgs.forEach(tg=>{ const [sc,ko]=foeScore(side,i,tg); if(sc>0) plans.push([i,tg,sc,ko]); }); });
+  plans.sort((a,b)=>b[2]-a[2]);
+  if(plans.length && plans[0][3]) return [plans[0][0],plans[0][1]];   // a sure knockout is always taken
+  const M0=picked>=0&&att.moves[picked]?MOVES[att.moves[picked].id]:null;
+  if(M0 && !(M0.p>0)){                                     // support/status move: aim it where it does something
+    const ef=M0.eff||{}; let tg='p';
+    if(ef.st){ const free=tgs.filter(x=>!MON(x).st); tg=free.includes('p')?'p':(free[0]||'p'); }
+    else if(tgs.includes('c') && Math.random()<.3) tg='c';
+    return [picked,tg];
+  }
+  if(!plans.length) return [picked,tgs[0]];
+  if(Math.random() < (wild?.6:.85)) return [plans[0][0],plans[0][1]];
+  const tot=plans.reduce((a,p)=>a+p[2],0); let r=Math.random()*tot; for(const p of plans){ r-=p[2]; if(r<=0) return [p[0],p[1]]; } return [plans[0][0],plans[0][1]];
 }
 function aiPick(){
   const e=E(), p=P(); const opts=[];
@@ -5741,7 +5777,7 @@ async function startBattle(opts){
     else if(act.type==='orb'){ if(!hasSkill('tamer')){ await bMsg("You don't know how to form a contract yet. Someone in Hearthvale might teach you.",1600); continue; } if(!SPECIES[E().sp].pet){ await bMsg(`The ${mName(E())} isn't Tamable. It won't accept a contract.`,1700); continue; } if(await tryCatch(act.id)){ result='caught'; break; } }
     else if(act.type==='move'){ playerMove=act.i; B.ptgt=act.tgt||'e'; }
 
-    const eMove=aiPick(); const eTgt = (C() && C().hp>0 && Math.random()<.35) ? 'c' : 'p';
+    const [eMove,eTgt]=foePlan('e',aiPick());
     // order
     const seq=[];
     if(playerMove!==null){
@@ -5750,7 +5786,7 @@ async function startBattle(opts){
       const pFirst = pp!==ep ? pp>ep : ps!==es ? ps>es : Math.random()<.5;
       if(pFirst) seq.push(['p',playerMove,B.ptgt],['e',eMove,eTgt]); else seq.push(['e',eMove,eTgt],['p',playerMove,B.ptgt]);
     } else seq.push(['e',eMove,eTgt]);
-    if(F() && F().hp>0){ const fm=tamePick(); if(fm!==-1){ const ft=(C()&&C().hp>0&&Math.random()<.35)?'c':'p'; const fs=effStat(F(),B.fS,'spd'), ps=effStat(P(),B.pS,'spd'); const pi=seq.findIndex(x=>x[0]==='p'); if(fs>ps && pi>=0) seq.splice(pi,0,['f',fm,ft]); else seq.push(['f',fm,ft]); } }
+    if(F() && F().hp>0){ let fm=tamePick(), ft='p'; if(fm!==-1){ if(fm!=='shield') [fm,ft]=foePlan('f',fm); const fs=effStat(F(),B.fS,'spd'), ps=effStat(P(),B.pS,'spd'); const pi=seq.findIndex(x=>x[0]==='p'); if(fs>ps && pi>=0) seq.splice(pi,0,['f',fm,ft]); else seq.push(['f',fm,ft]); } }
     if(C() && C().hp>0){ const cm=compPick(); if(cm>=0){ const cs=effStat(C(),B.cS,'spd'), es=effStat(E(),B.eS,'spd'); const ei=seq.findIndex(x=>x[0]==='e'); const ct=(F()&&F().hp>0&&(F().role==='heal'||Math.random()<.3))?'f':'e'; if(cs>es && ei>=0) seq.splice(ei,0,['c',cm,ct]); else seq.push(['c',cm,ct]); } }
     for(const [side,mi,tg] of seq){
       if(P().hp<=0||E().hp<=0) break;
@@ -6271,6 +6307,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-04-ai', date:'Dec 4, 2026', title:'Smarter enemies',
+    body:'Enemies now think before they strike:\n• If they can knock you or your tame out, they will.\n• They aim for whoever is weak to their element.\n• They hit back at whoever hurt them last.\n• They go after healer tames.\n• Trainers and bosses focus on the Hollowborn.\n\nWild monsters are still a bit wild, so they don\'t always make the best choice.' },
   { id:'2026-12-04-names', date:'Dec 4, 2026', title:'A few monsters have new names',
     body:'Some creatures were renamed so every name is our own:\n• Sparkit is now Voltkit\n• Hootle is now Starhoo\n• Pipup is now Barklet\n• Bloblet, Gloop and King Gloop are now Slime, Big Slime and Bigger Slime\n• Goldem is now Aurumite\n\nYour tamables keep their levels and moves. Nicknames you gave them stay the same.' },
   { id:'2026-12-04-gear', date:'Dec 4, 2026', title:'Hollowborn screen and gear tabs',
@@ -6623,7 +6661,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204023925';   // stamped with a new id on every release
+const BUILD='20261204025429';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
