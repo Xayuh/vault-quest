@@ -733,7 +733,7 @@ const MAPS = {
       { id:'warden', x:7, y:8, sp:['R',2], vest:'#2e3360', walk:'elric', portrait:'npc_elric', name:'Warden Elric',
         talk:g=>["Stay safe out there."], onTalk:n=>elricTalk(n) },
       { id:'kid1', x:13, y:10, sp:['Y',13], walk:'mira', walkH:1.3, portrait:'npc_mira', name:'Mira',
-        talk:g=>[ g.skills && g.skills.tamer ? "You learned the Tamer skill?! Weaken a Tamable one, then offer it a Contract Scroll. The others won't take one! If it likes you, it'll fight right beside you!" : "Tall grass is where wild monsters hide. Warden Elric says only a Hollowborn with the Tamer skill can form contracts with them." ] },
+        talk:g=>[ g.skills && g.skills.tamer ? "You learned the Tamer skill?! Weaken a Tamable one, then offer it a Contract Scroll. The others won't take one! If it likes you, it'll fight right beside you!" : "Tall grass is where wild monsters hide. Warden Elric says only an adventurer with the Tamer skill can form contracts with them." ] },
       { id:'old1', x:9, y:15, sp:['R',9], walk:'fenna', portrait:'npc_fenna', name:'Fenna',
         talk:g=>[ g.house ? "Your house looks lovely! Decorate it at Hearth & Home." : "That house by the pond is for sale. Ask at the Deed Hall." ],
         onTalk:async n=>{ await say([...n.talk(G), hasSkill('alchemist')?"Still brewing with Liora? Good. Keep that bench warm.":"Liora's Apothecary down south will teach you to brew your own potions."],n.name,n.portrait); } },
@@ -848,7 +848,7 @@ const MAPS = {
     warps:[ {x:10,y:13,to:'mistfen',tx:10,ty:1}, {x:21,y:5,to:'mistwood',tx:1,ty:17, req:'crest_storm', reqMsg:["A wall of pale mist rolls out of the eastern woods.","Old Sage Wren warned that only those who hold the Storm Crest should enter the Mistwood."]} ],
     npcs:[
       { id:'d_old', x:12, y:8, sp:['R',9], vest:'#8a7aa8', walk:'wren', portrait:'npc_wren', name:'Old Sage Wren',
-        talk:g=>[ (g.flags.crest_cinder&&g.flags.crest_storm) ? "Both crests... the lake answers to you now. Look closely at the shimmering water." : "Legends say a great serpent sleeps in our lake. Only a Hollowborn with two Crests can wake it." ],
+        talk:g=>[ (g.flags.crest_cinder&&g.flags.crest_storm) ? "Both crests... the lake answers to you now. Look closely at the shimmering water." : "Legends say a great serpent sleeps in our lake. Only an adventurer with two Crests can wake it." ],
         onTalk:async n=>{ if(!(await offerSkill(n,'scholar'))) await say(n.talk(G),n.name,n.portrait); } },
       { id:'d_kid', x:6, y:11, sp:['Y',15], walk:'tavi', walkH:1.3, portrait:'npc_tavi', name:'Tavi', talk:()=>["The Sunken Crypt has a sea witch at the bottom. Bring Storm or Verdant monsters!"] },
     ],
@@ -4173,7 +4173,7 @@ function npcVisible(n){ if(n.dayOnly && G && G.tAbs!=null && isNight()) return f
 function npcAt(m,x,y){ return (m.npcs||[]).find(n=>npcVisible(n) && npcPos(n)[0]===x && npcPos(n)[1]===y); }
 const DECO_K=['well','stall_red','stall_teal','lamp','barrels','crates','flowers','fountain','statue','bench','notice','haycart','woodpile','laundry','shrine','stonelantern'];
 const DECO_SZ={well:1.6,stall_red:1.8,stall_teal:1.8,lamp:1.15,barrels:1.3,crates:1.3,flowers:1.35,fountain:1.9,statue:1.35,bench:1.35,notice:1.4,haycart:1.6,woodpile:1.35,laundry:1.8,shrine:1.5,stonelantern:1.0};
-const DECO_TXT={ notice:["NOTICE BOARD","Challengers wanted! Prove yourself at the Spire of Cinders.","Lost: one Slime, answers to 'Squish'. Reward offered."], fountain:["The fountain's water sparkles in the lamplight."],
+const DECO_TXT={ notice:["NOTICE BOARD","Adventurers wanted! Prove yourself at the Spire of Cinders.","Lost: one Slime, answers to 'Squish'. Reward offered."], fountain:["The fountain's water sparkles in the lamplight."],
   well:["You peer down the well. Something glints far below…","…it's just a coin someone wished on."], statue:["A statue of the first tamer to form a contract with a dragon."], bench:["A nice spot to rest your feet."],
   stall_red:["\"Fresh fruit! Monsters love it!\""], stall_teal:["\"Potions? Visit the Vault Mart, dear. I only sell perfume.\""], haycart:["A cart full of hay."], woodpile:["Neatly stacked firewood."],
   laundry:["Someone's laundry flaps in the wind."], barrels:["Barrels of cider."], crates:["Crates stamped with the Vault Mart seal."], flowers:["The flowers smell sweet."], lamp:["A warm iron street lamp."], stonelantern:["An old mossy lantern. Its flame never goes out."] };
@@ -7579,7 +7579,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204143420';   // stamped with a new id on every release
+const BUILD='20261204143450';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
