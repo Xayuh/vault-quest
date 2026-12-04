@@ -409,6 +409,12 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .slotempty{opacity:.85;border-style:dashed}
 #hud .chip{white-space:nowrap}#hud .chip .uix{margin:0 3px}
 .uix{display:inline-block;vertical-align:-4px;background-image:url(art/ui_icons.webp);background-size:500% 400%;background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0009);flex:none}
+#mppill{position:absolute;z-index:8;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 40px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 5px 4px 12px;border-radius:22px;background:linear-gradient(#2b130fee,#140806ee);border:2px solid #c9953e;box-shadow:0 4px 14px #000a;color:#ffe8c0;font-size:13px;white-space:nowrap;pointer-events:auto}
+#mppill b{color:#ffd98a}
+#mppill .btn{padding:5px 10px;font-size:13px;border-radius:16px}
+.saybox{width:min(360px,92vw)}
+.saybox .emo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.saybox .emo .btn{font-size:22px;padding:6px 0;text-align:center}
 #upd{position:fixed;z-index:200;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);background:linear-gradient(#ffd98a,#c9953e);color:#2a1206;font-weight:700;font-size:14px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px #000a;cursor:pointer;white-space:nowrap}
 .gcount{position:absolute;right:4px;bottom:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c9953e;color:#2a1206;font-size:11px;font-weight:900;line-height:18px;text-align:center}
 .gfilt{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
@@ -422,6 +428,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
   <div id="view"><canvas id="cv"></canvas>
     <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip btn" id="mailchip" title="Mailbox"><img src="art/ic_mailbox.webp" alt="Mail"></div><div class="chip btn" id="fsbtn" title="Full screen"><span class="uix" style="width:18px;height:18px;background-position:50% 33.333%"></span></div><div class="chip" id="goldchip"></div></div></div>
     <div id="qhud" style="display:none"></div>
+    <div id="mppill" style="display:none"></div>
     <div id="fade" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s;z-index:55"></div>
   </div>
   <div id="controls">
@@ -1665,14 +1672,15 @@ function mapLevel(m){
 const PLAYER_WALKS=[0,1,2,3,4,5,6,7,8,9]; // R-sheet look indices that have a walk_p<i>.webp
 // rune-skin walk sheets that exist as art/walk_p<i>_<rune>.webp (add each one here as it's made)
 const RUNE_WALKS=new Set([]);
-function playerPx(){
-  const o=Object.assign({}, pxFromSp(G.look));
-  const a=G.gear && G.gear.equip.armor; if(a) o.vest = ['#7a4a2a','#2f8a4a','#2f5fa8','#6a3a9a','#c8861a'][a.r];
-  if(G.rune){ const r=RUNES.find(x=>x.id===G.rune); if(r) o.vest=r.c; }
-  if(G.look && G.look[0]==='R' && PLAYER_WALKS.includes(G.look[1])) o.walk='p'+G.look[1];
-  if(o.walk && G.rune && RUNE_WALKS.has(G.look[1]+'_'+G.rune)) o.walk='p'+G.look[1]+'_'+G.rune;   // pixel rune skin, when its sheet exists
+function pxForLook(look, rune, ar){
+  const o=Object.assign({}, pxFromSp(look||['R',0]));
+  if(ar!=null) o.vest = ['#7a4a2a','#2f8a4a','#2f5fa8','#6a3a9a','#c8861a'][ar];
+  if(rune){ const r=RUNES.find(x=>x.id===rune); if(r) o.vest=r.c; }
+  if(look && look[0]==='R' && PLAYER_WALKS.includes(look[1])) o.walk='p'+look[1];
+  if(o.walk && rune && RUNE_WALKS.has(look[1]+'_'+rune)) o.walk='p'+look[1]+'_'+rune;   // pixel rune skin, when its sheet exists
   return o;
 }
+function playerPx(){ const a=G.gear && G.gear.equip.armor; return pxForLook(G.look, G.rune, a?a.r:null); }
 
 // ---------- Hollowborn screen (your character: equipped gear) ----------
 // gear details with Equip / Unequip / Scrap; host = the screen element to float over, after = redraw callback
@@ -4668,7 +4676,9 @@ function render(t){
     const tt=tileAt(m,Math.round(px),Math.round(py));
     if(tt===','){ if(tilesReady()){ const T=TILEIMG.naturalWidth/4; c.drawImage(TILEIMG,2*T,T*.55,T,T*.45,pcx-s/2,pby-s*.5,s,s*.45); } else { c.fillStyle='#2f7a2a'; for(let i=0;i<4;i++){ const bx=pcx-s*.5+i*s*.25; c.beginPath(); c.moveTo(bx,pby); c.lineTo(bx+s*.12,pby-s*.32); c.lineTo(bx+s*.24,pby); c.fill(); } } }
   }});
+  mpEnts(ents,c,ox,oy,s,t);
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
+  mpTags(c,ox,oy,s,t,pcx,pby);
   if(m.kind!=='interior'&&m.kind!=='house') BANNER_Q.forEach(q=>floatBanner(c,q,ox,oy,s,t));
   if(m.zones){ c.save(); c.translate(ox,oy); c.globalAlpha=.9; drawZones(c,m,s); c.restore(); }
   drawExitBanners(c,m,ox,oy,s,t);
@@ -6229,7 +6239,7 @@ async function pondDream(){
 
 // ===================== MAIN =====================
 let BUSY_CLS=false;
-function loop(t){ render(t); skyTick(t); if(HELD && !MOVE && !UI_BUSY && !TRANS) tryMove(HELD);
+function loop(t){ render(t); skyTick(t); mpTick(t); if(HELD && !MOVE && !UI_BUSY && !TRANS) tryMove(HELD);
   const busy=!!(UI_BUSY || $('.ov') || $('.screen') || $('#battle')); if(busy!==BUSY_CLS){ BUSY_CLS=busy; document.body.classList.toggle('busy',busy); }   // the touch-anywhere stick steps aside for dialogs and menus
   requestAnimationFrame(loop); }
 
@@ -6372,6 +6382,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-04-together', date:'Dec 4, 2026', title:'Play together!',
+    body:'Friends can now join your world.\n\n• Open the Mailbox, go to Friends, and tap "Invite to my world".\n• Your friend gets a pop-up (or a Join button in Messages) and appears right next to you.\n• You see each other walk around in real time, with names over your heads.\n• Tap Say to send an emote, a quick phrase or your own message as a speech bubble.\n• Tap End (or Leave) to finish. Everyone goes back to their own world.\n\nEach player keeps their own save, gold and tames. You both need to be signed in. Co-op battles are coming next!' },
   { id:'2026-12-04-tactics', date:'Dec 4, 2026', title:'Command your tame',
     body:'In battle, tap the paw bar under Fight / Bag / Ally / Run to set how your tame fights.\n\nControl\n• Auto: your tame acts on its own.\n• Command: you pick its move and target every turn. "Let it decide" hands that turn back to its stance.\n\nStance\n• Balanced: picks a good move on its own.\n• Aggressive: biggest hits, finishes off weak foes.\n• Protect: heals, weakens foes, hits whoever hurt you, and is more likely to take hits for you.\n• Focus: attacks the same target you do.\n\nYour choice is saved between battles.' },
   { id:'2026-12-04-ai', date:'Dec 4, 2026', title:'Smarter enemies',
@@ -6429,7 +6441,7 @@ async function nwGoOnline(){
   nwEmit(); return NW.state;
 }
 const nwSignedIn = () => NW.state==='on' && NW.user && !NW.user.is_anonymous && !!NW.user.email;
-async function nwSignOut(){ try{ await NW.sb.auth.signOut(); }catch(e){} if(NW.chan){ try{ NW.sb.removeChannel(NW.chan); }catch(e){} NW.chan=null; }
+async function nwSignOut(){ try{ await mpLeave(true); }catch(e){} try{ await NW.sb.auth.signOut(); }catch(e){} if(NW.chan){ try{ NW.sb.removeChannel(NW.chan); }catch(e){} NW.chan=null; }
   NW.user=null; NW.prof=null; NW.fr=[]; NW.mail=[]; NW.profs={}; NW.cloud=null; NW.state='guest'; nwEmit(); }
 // one email box for both signing in and creating an account (a 6-digit code is emailed either way)
 function nwAuthBox(box, onDone){
@@ -6526,13 +6538,164 @@ function nwSubscribe(){
   const me=nwMe();
   NW.chan=NW.sb.channel('nw-'+me)
     .on('postgres_changes',{ event:'*', schema:'public', table:'docs', filter:'coll=eq.nwm' }, p=>{
-      const d=p.new&&p.new.data; if(p.eventType==='INSERT' && d && d.to===me){ sfx('blip'); toast(`New message from ${nwName(d.from, d.fromName)}`); }
+      const d=p.new&&p.new.data; if(p.eventType==='INSERT' && d && d.to===me){ if(d.kind==='invite') mpInvitePrompt(d); else { sfx('blip'); toast(`New message from ${nwName(d.from, d.fromName)}`); } }
       nwRefresh(); })
     .on('postgres_changes',{ event:'*', schema:'public', table:'docs', filter:'coll=eq.nwf' }, p=>{
       const d=p.new&&p.new.data; if(d && (d.a===me||d.b===me)){ if(p.eventType==='INSERT' && d.from!==me) toast(`${nwName(d.from, d.names&&d.names[d.from])} wants to be friends!`); if(p.eventType==='UPDATE' && d.status==='accepted' && d.from===me) toast(`${nwName(d.a===me?d.b:d.a)} accepted your friend request!`); }
       nwRefresh(); })
     .subscribe();
 }
+// ===================== Play together: a friend joins your world =====================
+// Live positions go over a Supabase Realtime channel. Nothing is saved: each player keeps their own save,
+// gold and tames. The channel name carries a random token that only invited friends receive.
+const MP = { ch:null, name:'', host:null, hostName:'', peers:{}, sent:'', hbT:0, warpTo:false, mine:null, joinedAt:0 };
+const mpOn = () => !!MP.ch;
+const mpHosting = () => mpOn() && MP.host===nwMe();
+function mpMe(){ const a=G&&G.gear&&G.gear.equip.armor; return { id:nwMe(), name:String(G&&G.name||'Adventurer').slice(0,16), look:G&&G.look||null, rune:G&&G.rune||null, ar:a?a.r:null }; }
+function mpPos(){
+  if(!MP.ch || !G) return;
+  const mv=MOVE;
+  MP.ch.send({ type:'broadcast', event:'pos', payload:{ ...mpMe(), map:G.map, x:mv?mv.tx:G.x, y:mv?mv.ty:G.y, fx:mv?mv.fx:G.x, fy:mv?mv.fy:G.y, dur:mv?mv.dur:0, dir:G.dir||'down', busy:!!B } });
+}
+function mpTick(t){
+  if(!MP.ch || !G) return;
+  const mv=MOVE, key=[G.map, mv?mv.tx:G.x, mv?mv.ty:G.y, G.dir, !!B, G.rune, G.look&&G.look.join()].join('|');
+  if(key!==MP.sent){ MP.sent=key; mpPos(); MP.hbT=t; }
+  else if(t-MP.hbT>3000){ MP.hbT=t; mpPos(); }
+  // drop anyone we haven't heard from in a while (their phone slept or lost signal)
+  for(const id in MP.peers){ if(Date.now()-MP.peers[id].seen>15000) delete MP.peers[id]; }
+}
+function mpOnPos(p){
+  if(!p || p.id===nwMe()) return;
+  const known=!!MP.peers[p.id], o=MP.peers[p.id]||(MP.peers[p.id]={});
+  Object.assign(o,p); o.t0=performance.now(); o.seen=Date.now();
+  if(!known){ toast(mpHosting()?`${p.name} joined your world!`:`You see ${p.name}!`); mpPill(); }
+  if(p.id===MP.host && MP.warpTo) mpGoToHost(p);
+}
+async function mpGoToHost(p){
+  MP.warpTo=false;
+  if(!MAPS[p.map]) return;
+  if(MAPS[p.map].kind==='house'){ toast(`${p.name} is at home. Meet them outside!`); return; }
+  if(UI_BUSY || TRANS || B){ MP.warpTo=true; setTimeout(()=>{ if(MP.warpTo && MP.peers[MP.host]) mpGoToHost(MP.peers[MP.host]); },1500); return; }
+  const M=MAPS[p.map]; let x=p.x, y=p.y;
+  for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1]]) if(!blocked(M,p.x+dx,p.y+dy) && !buildingAt(M,p.x+dx,p.y+dy)){ x=p.x+dx; y=p.y+dy; break; }
+  if(G.map===p.map && Math.abs(G.x-x)+Math.abs(G.y-y)<3) return;
+  await warpTo(p.map, x, y);
+}
+function mpSay(text){
+  if(!MP.ch) return; text=String(text||'').trim().slice(0,60); if(!text) return;
+  MP.mine={ text, until:performance.now()+5000 };
+  MP.ch.send({ type:'broadcast', event:'say', payload:{ id:nwMe(), text } }); sfx('blip');
+}
+function mpOnSay(p){ const o=p&&MP.peers[p.id]; if(!o) return; o.say={ text:String(p.text||'').slice(0,60), until:performance.now()+5000 }; sfx('blip'); }
+async function mpConnect(host, chName, hostName){
+  if(MP.ch) await mpLeave(true);
+  await nwInit(); if(!NW.sb || !nwSignedIn()){ toast('Sign in to play with friends.'); return false; }
+  MP.host=host; MP.hostName=hostName||''; MP.name=chName; MP.peers={}; MP.sent=''; MP.joinedAt=Date.now();
+  const me=nwMe();
+  const ch=NW.sb.channel(chName,{ config:{ broadcast:{ self:false }, presence:{ key:me } } });
+  MP.ch=ch;
+  ch.on('broadcast',{ event:'pos' },({payload})=>mpOnPos(payload))
+    .on('broadcast',{ event:'say' },({payload})=>mpOnSay(payload))
+    .on('broadcast',{ event:'hello' },()=>{ MP.sent=''; })            // someone new: everyone re-sends their position
+    .on('broadcast',{ event:'end' },({payload})=>{ if(payload && payload.id===MP.host && !mpHosting()){ toast(`${MP.hostName||'Your friend'} ended the session.`); mpLeave(true); } })
+    .on('presence',{ event:'leave' },({ key })=>{
+      if(key===me) return;
+      const p=MP.peers[key]; delete MP.peers[key]; mpPill();
+      if(key===MP.host && !mpHosting()){ toast(`${MP.hostName||'Your friend'} left. You're back in your own world.`); mpLeave(true); }
+      else if(p) toast(`${p.name} left your world.`);
+    });
+  await new Promise(res=>{ let done=false; const fin=()=>{ if(!done){ done=true; res(); } };
+    ch.subscribe(async st=>{ if(st==='SUBSCRIBED'){ try{ await ch.track({ name:mpMe().name, t:Date.now() }); }catch(e){} ch.send({ type:'broadcast', event:'hello', payload:{ id:me } }); MP.sent=''; fin(); }
+      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){ fin(); } });
+    setTimeout(fin,6000); });
+  mpPill(); return true;
+}
+async function mpHost(){
+  if(mpHosting()) return true;
+  const tok=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+  return mpConnect(nwMe(), 'nwworld-'+nwMe().slice(0,8)+'-'+tok, String(G.name||'').slice(0,16));
+}
+async function mpInvite(friendId){
+  if(!(await mpHost())){ toast('Could not open your world. Check your connection.'); return; }
+  const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const { error } = await NW.sb.from('docs').insert({ path:'nwm/'+id, coll:'nwm', data:{ from:nwMe(), to:friendId, fromName:String(G.name||'').slice(0,16),
+    body:`${String(G.name||'A friend').slice(0,16)} invited you to their world!`, kind:'invite', ch:MP.name, host:nwMe(), t:Date.now() } });
+  if(error){ toast('Could not send the invite.'); return; }
+  sfx('blip'); toast(`Invite sent to ${nwName(friendId)}!`); nwRefresh();
+}
+async function mpJoin(inv){
+  if(!inv || !inv.ch) return;
+  if(Date.now()-inv.t > 6*3600*1000){ toast('That invite has expired. Ask for a new one!'); return; }
+  if(!G || !document.querySelector('#hud') || $('#hud').style.display==='none'){ toast('Load your hero first, then join from the Mailbox.'); return; }
+  toast(`Joining ${inv.fromName||'your friend'}…`);
+  const ok=await mpConnect(inv.host, inv.ch, inv.fromName); if(!ok) return;
+  MP.warpTo=true;
+  setTimeout(()=>{ if(MP.ch && MP.name===inv.ch && !Object.keys(MP.peers).length){ toast(`${inv.fromName||'Your friend'} isn't in their world right now.`); mpLeave(true); } },9000);
+}
+async function mpLeave(quiet){
+  const ch=MP.ch; if(!ch) return;
+  if(mpHosting()) try{ ch.send({ type:'broadcast', event:'end', payload:{ id:nwMe() } }); }catch(e){}
+  MP.ch=null; MP.peers={}; MP.host=null; MP.warpTo=false; MP.mine=null;
+  try{ await ch.untrack(); }catch(e){} try{ NW.sb.removeChannel(ch); }catch(e){}
+  mpPill(); if(!quiet) toast('You left the shared world.');
+}
+function mpPill(){
+  const p=$('#mppill'); if(!p) return;
+  if(!MP.ch){ p.style.display='none'; return; }
+  const n=Object.keys(MP.peers).length;
+  const who=mpHosting() ? (n?`<b>${n}</b> friend${n>1?'s':''} here`:'Waiting for friends…') : `In <b>${esc(MP.hostName||'a friend')}</b>'s world`;
+  p.innerHTML=`<span>${ui('house',16)} ${who}</span>`;
+  const say=el('div','btn gold','Say'); say.onclick=e=>{ e.stopPropagation(); mpSayBox(); };
+  const lv=el('div','btn',mpHosting()?'End':'Leave'); lv.onclick=async e=>{ e.stopPropagation(); if(await confirmBox(mpHosting()?'End the session? Friends in your world go back to their own.':'Leave and go back to your own world?')) mpLeave(); };
+  p.appendChild(say); p.appendChild(lv); p.style.display='flex';
+}
+function mpSayBox(){
+  UI_BUSY++;
+  const ov=el('div','ov dim'); ov.style.zIndex=50; const d=el('div','panel saybox'); ov.appendChild(d);
+  d.appendChild(el('b','','Say something'));
+  const close=()=>{ if(!ov.isConnected) return; ov.remove(); UI_BUSY--; };
+  const emo=el('div','emo'); ['👋','😄','❤️','👍','❗','❓','⚔️','💤'].forEach(x=>{ const b=el('div','btn',x); b.onclick=()=>{ mpSay(x); close(); }; emo.appendChild(b); }); d.appendChild(emo);
+  const quick=el('div','emo'); quick.style.gridTemplateColumns='1fr 1fr'; ['Follow me!','Wait up!','Nice!','Let\'s battle!'].forEach(x=>{ const b=el('div','btn sm',x); b.style.fontSize='14px'; b.onclick=()=>{ mpSay(x); close(); }; quick.appendChild(b); }); d.appendChild(quick);
+  const inp=el('input','name'); inp.maxLength=60; inp.placeholder='Type a message…'; d.appendChild(inp);
+  const r=el('div','row'); r.style.cssText='gap:6px;margin-top:8px';
+  const go=el('div','btn gold','Say'); go.onclick=()=>{ mpSay(inp.value); close(); };
+  inp.onkeydown=e=>{ if(e.key==='Enter') go.onclick(); };
+  const x=el('div','btn','Cancel'); x.onclick=close; r.appendChild(go); r.appendChild(x); d.appendChild(r);
+  ov.onclick=e=>{ if(e.target===ov) close(); };
+  view().appendChild(ov);
+}
+function mpEnts(ents,c,ox,oy,s,t){
+  if(!MP.ch) return; MP.draw=[];
+  for(const id in MP.peers){ const p=MP.peers[id]; if(p.map!==G.map || p.x==null) continue;
+    const k=p.dur?clamp((t-p.t0)/p.dur,0,1):1, x=p.fx+(p.x-p.fx)*k, y=p.fy+(p.y-p.fy)*k;
+    const cx=ox+x*s+s/2, by=oy+y*s+s*.95, fr=p.dur&&k<.8?(Math.floor(p.t0/STEP_MS)%2?1:2):0;
+    if(!p._px || p._key!==[p.look,p.rune,p.ar].join()){ p._px=pxForLook(p.look,p.rune,p.ar); p._key=[p.look,p.rune,p.ar].join(); }
+    ents.push({ y, d:()=>{ drawShadow(c,cx,by-s*.05,s); drawPx(c,p._px,p.dir||'down',fr,cx,by,s); } });
+    MP.draw.push([p,cx,by]); }
+}
+function mpBubble(c,text,cx,y,s){
+  c.font=`bold ${Math.round(s*.3)}px system-ui,sans-serif`; const w=Math.min(c.measureText(text).width+s*.4, s*5), h=s*.48;
+  c.fillStyle='#fff8e8'; c.strokeStyle='#5a3218'; c.lineWidth=2; c.beginPath(); c.roundRect(cx-w/2,y-h,w,h,h/2); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(cx-s*.08,y-1); c.lineTo(cx,y+s*.12); c.lineTo(cx+s*.08,y-1); c.fill();
+  c.fillStyle='#2a1206'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(text,cx,y-h/2,w-s*.3); c.textBaseline='alphabetic';
+}
+function mpTags(c,ox,oy,s,t,pcx,pby){
+  if(!MP.ch) return;
+  (MP.draw||[]).forEach(([p,cx,by])=>{
+    const ty=by-s*1.62; c.font=`bold ${Math.round(s*.26)}px system-ui,sans-serif`; c.textAlign='center';
+    const label=(p.busy?'⚔ ':'')+p.name; c.lineWidth=3; c.strokeStyle='#000c'; c.strokeText(label,cx,ty); c.fillStyle=p.id===MP.host?'#ffd98a':'#bfe8ff'; c.fillText(label,cx,ty);
+    if(p.say && p.say.until>t) mpBubble(c,p.say.text,cx,ty-s*.3,s);
+  });
+  if(MP.mine && MP.mine.until>t) mpBubble(c,MP.mine.text,pcx,pby-s*1.62,s);
+}
+function mpInvitePrompt(d){
+  if(MP.ch && MP.name===d.ch) return;
+  if(UI_BUSY || B || !G){ toast(`${d.fromName||'A friend'} invited you to their world! Join from the Mailbox.`); return; }
+  sfx('blip');
+  choose(`${esc(d.fromName||'A friend')} invited you to their world. Join them?`,['Join','Not now']).then(i=>{ if(i===0) mpJoin(d); });
+}
+
 // profile pictures: players pick one of these badges (their hero is never used)
 const AVATARS=['Ember Drake','Bubble Slime','Frost Owl','Flame Fox','Grinning Mimic','Crystal Golem','Wisp Lantern','Sun Phoenix','Bat King','Bloom Fairy'];
 function avCss(i){ i=((i|0)%AVATARS.length+AVATARS.length)%AVATARS.length; return `background-image:url(art/avatars.webp);background-size:500% 200%;background-position:${(i%5)*25}% ${Math.floor(i/5)*100}%`; }
@@ -6624,6 +6787,7 @@ function openMailbox(tab){
     const box=el('div','mthread'); body.appendChild(box);
     if(!list.length) box.appendChild(el('div','small','Say hello!'));
     list.forEach(m=>{ const b=el('div','mbub'+(m.from===me?' me':'')); b.innerHTML=`${esc(m.body)}<div class="mt">${nwAgo(m.t)}</div>`;
+      if(m.kind==='invite' && m.from!==me && Date.now()-m.t<6*3600*1000){ const j=el('div','btn sm gold',ui('house',16)+' Join'); j.style.marginTop='6px'; j.onclick=e=>{ e.stopPropagation(); sc.close(); mpJoin(m); }; b.appendChild(j); }
       if(m.from!==me){ const del=el('span','mdel','✕'); del.title='Delete'; del.onclick=async e=>{ e.stopPropagation(); await NW.sb.from('docs').delete().eq('path',m.path); nwRefresh(); }; b.appendChild(del); }
       box.appendChild(b); });
     setTimeout(()=>{ box.scrollTop=box.scrollHeight; },0);
@@ -6669,6 +6833,7 @@ function openMailbox(tab){
         <div class="small">${nwOnline(p)?'Online now':'Last seen '+nwAgo(p.t)}${p.map?' · '+esc(p.map):''}</div></div></div>`;
       const r=el('div','row'); r.style.cssText='gap:6px;margin-top:6px';
       const m=el('div','btn sm gold','✉ Message'); m.onclick=()=>{ cur='msg'; thread=f.other; draw(); };
+      const iv=el('div','btn sm gold',ui('house',16)+' Invite to my world'); iv.onclick=async()=>{ iv.style.pointerEvents='none'; await mpInvite(f.other); iv.style.pointerEvents=''; }; r.appendChild(iv);
       const x=el('div','btn sm','Remove'); x.onclick=async()=>{ if(!(await confirmBox(`Remove ${nwName(f.other)} from your friends?`))) return; await NW.sb.rpc('nw_friend_remove',{ other:f.other }); nwRefresh(); };
       r.appendChild(m); r.appendChild(x); d.appendChild(r); body.appendChild(d); });
     const out=nwOutgoing();
@@ -6728,7 +6893,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204033039';   // stamped with a new id on every release
+const BUILD='20261204034007';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
