@@ -1638,7 +1638,15 @@ const WEAPON_N = ['Sword','Mace','Spear','Dagger','Sickle','Rapier','Warhammer',
 const SLOT_N = { helmet:['Helm','Hood','Crown','Circlet'], armor:['Armor','Vest','Mail','Robe'], gloves:['Gauntlets','Gloves','Grips'], boots:['Boots','Treads','Greaves'], charm:['Charm','Amulet','Talisman'] };
 const GBAG_MAX = 40;
 
-function gearInit(){ if(!G.gear) G.gear={ equip:{}, bag:[] }; }
+function gearInit(){ if(!G.gear) G.gear={ equip:{}, bag:[] }; gearLvlCheck(); }
+// gear can't be worn above your level; at Lv 100 everything (100+ gear included) opens up
+const GEAR_OPEN_LVL = 100;
+const heroLvl = () => { const h=G&&G.team&&G.team.find(m=>m.hero); return h?h.lvl:1; };
+const canWear = g => (g.lvl||1) <= heroLvl() || heroLvl() >= GEAR_OPEN_LVL;
+function gearLvlCheck(){
+  if(!G||!G.gear||!G.gear.equip||!G.team||!G.team.some(m=>m.hero)) return;
+  for(const [slot,g] of Object.entries(G.gear.equip)){ if(g && !canWear(g)){ delete G.gear.equip[slot]; G.gear.bag.push(g); setTimeout(()=>toast(`${g.name} was unequipped. It needs Lv ${g.lvl}.`),400); } }
+}
 function rollRarity(lvl, floor){
   const k = 1 + lvl/18;
   const w = [60,28,9,2.5,.6].map((b,i)=>b*Math.pow(k,i));
@@ -1716,18 +1724,18 @@ function gearSheet(g, equipped, host, after){
   const btns=el('div','grid2'); btns.style.marginTop='12px';
   const mk=(t,f,cls)=>{ const b=el('div','btn'+(cls?' '+cls:''),t); b.onclick=()=>{ f(); ov.remove(); save(true); after&&after(); }; btns.appendChild(b); };
   if(equipped) mk('Unequip',()=>gearUnequip(g.slot));
-  else { mk('Equip',()=>gearEquip(g),'gold'); mk('Scrap',()=>{ G.gear.bag.splice(G.gear.bag.indexOf(g),1); const y=scrapGear(g); toast(`Scrapped for ${scrapText(y)}`); }); }
+  else { if(canWear(g)) mk('Equip',()=>gearEquip(g),'gold'); else mk(`Needs Lv ${g.lvl}`,()=>gearEquip(g)); mk('Scrap',()=>{ G.gear.bag.splice(G.gear.bag.indexOf(g),1); const y=scrapGear(g); toast(`Scrapped for ${scrapText(y)}`); }); }
   const x=el('div','btn sm','Close'); x.onclick=()=>ov.remove(); btns.appendChild(x);
   p.appendChild(btns); ov.appendChild(p); ov.onclick=e=>{ if(e.target===ov) ov.remove(); };
   host.appendChild(ov);
 }
-function gearEquip(g){ const cur=G.gear.equip[g.slot]; G.gear.bag.splice(G.gear.bag.indexOf(g),1); if(cur) G.gear.bag.push(cur); G.gear.equip[g.slot]=g; toast('Equipped '+g.name); }
+function gearEquip(g){ if(!canWear(g)){ toast(`You need to be Lv ${g.lvl} to wear ${g.name}.`); return false; } const cur=G.gear.equip[g.slot]; G.gear.bag.splice(G.gear.bag.indexOf(g),1); if(cur) G.gear.bag.push(cur); G.gear.equip[g.slot]=g; toast('Equipped '+g.name); }
 function gearUnequip(slot){ if(G.gear.bag.length>=GBAG_MAX) return toast('Gear bag is full'); const g=G.gear.equip[slot]; if(!g) return; delete G.gear.equip[slot]; G.gear.bag.push(g); }
 // one gear row (used by the Gear tab and the slot picker)
 function gearRow(g, onTap, extra){
-  const cur=G.gear.equip[g.slot]; const better = !cur || (cur.stat===g.stat && g.val>cur.val);
-  const r=el('div','card row'); r.style.cssText=`cursor:pointer;border-color:${GRAR[g.r].c}88;padding:6px;gap:8px`;
-  r.innerHTML=`${gearArt(g,46)}<div style="flex:1;min-width:0"><div style="font-weight:900;color:${GRAR[g.r].c}">${g.name}</div><div class="small">${GRAR[g.r].n} ${GSLOTS.find(s=>s.id===g.slot).n} · ${gearStatLine(g)}</div></div>${better?'<span style="color:#7dff8a;font-weight:900">▲</span>':''}`;
+  const cur=G.gear.equip[g.slot]; const wear=canWear(g); const better = wear && (!cur || (cur.stat===g.stat && g.val>cur.val));
+  const r=el('div','card row'); r.style.cssText=`cursor:pointer;border-color:${GRAR[g.r].c}88;padding:6px;gap:8px${wear?'':';opacity:.6'}`;
+  r.innerHTML=`${gearArt(g,46)}<div style="flex:1;min-width:0"><div style="font-weight:900;color:${GRAR[g.r].c}">${g.name}</div><div class="small">${GRAR[g.r].n} ${GSLOTS.find(s=>s.id===g.slot).n} · ${gearStatLine(g)}</div></div>${better?'<span style="color:#7dff8a;font-weight:900">▲</span>':''}${wear?'':`<span style="color:#ff8a7a;font-weight:900;font-size:12px;white-space:nowrap">Needs Lv ${g.lvl}</span>`}`;
   r.onclick=onTap; if(extra) r.appendChild(extra); return r;
 }
 // tap a slot on the Hollowborn screen: every piece you own for that slot, ready to equip
@@ -6894,6 +6902,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-04-gearlvl', date:'Dec 4, 2026', title:'Gear level requirements',
+    body:'You can no longer wear gear above your level. Pieces you can\'t wear yet are dimmed and show "Needs Lv __".\n\nIf you were already wearing something too high, it was moved back to your Gear bag. Keep it: you can put it on once you level up.\n\nAt Lv 100, all gear opens up, including 100+ gear.' },
   { id:'2026-12-04-trade', date:'Dec 4, 2026', title:'Trading with friends',
     body:'When a friend is in your world, tap Trade on the bar at the top.\n\n• Offer tames, gear, items, materials and gold. (Unequip a gear piece first to trade it.) Tap something you offered to take it back.\n• You see exactly what your friend is offering, live.\n• Both press Ready, check everything, then both press Confirm.\n• If anything changes, both of you have to press Ready again, so nobody can switch things at the last second.\n\nYou can trade up to 3 tames at a time. New tames go to storage if your team is full.' },
   { id:'2026-12-04-story2', date:'Dec 4, 2026', title:'The story continues: three new chapters',
@@ -7786,7 +7796,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204145413';   // stamped with a new id on every release
+const BUILD='20261204145656';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
