@@ -544,8 +544,8 @@ const SPECIES = {
   infernax: { n:'Infernax',  t:'Ember',   sp:['D',2],b:{hp:80,atk:92,def:76,spd:96}, cr:.05, xp:240, L:[[1,'scratch']] },
   bloblet:  { n:'Bloblet',   t:'Tidal',   sp:['G',0], b:{hp:52,atk:46,def:55,spd:44}, cr:.4, xp:62, evo:[16,'gloop'],
               L:[[1,'tackle'],[1,'bubble'],[6,'harden'],[10,'aquajet'],[14,'headbutt'],[20,'tidalwave'],[30,'icelance'],[38,'maelstrom']] },
-  gloop:    { n:'Splorb',     t:'Tidal',   sp:['G',1], b:{hp:72,atk:62,def:72,spd:58}, cr:.15, xp:140, evo:[34,'kinggloop'], L:[[1,'tackle']] },
-  kinggloop:{ n:'King Splorb',t:'Tidal',   sp:['G',2],b:{hp:100,atk:84,def:92,spd:70},cr:.05, xp:240, L:[[1,'tackle']] },
+  gloop:    { n:'Burble',     t:'Tidal',   sp:['G',1], b:{hp:72,atk:62,def:72,spd:58}, cr:.15, xp:140, evo:[34,'kinggloop'], L:[[1,'tackle']] },
+  kinggloop:{ n:'King Burble',t:'Tidal',   sp:['G',2],b:{hp:100,atk:84,def:92,spd:70},cr:.05, xp:240, L:[[1,'tackle']] },
   toadle:   { n:'Toadle',    t:'Verdant', sp:['M',1], b:{hp:56,atk:50,def:50,spd:48}, cr:.4, xp:64, evo:[22,'bogmonarch'],
               L:[[1,'tackle'],[1,'vinewhip'],[6,'harden'],[10,'leechsap'],[14,'sleepspore'],[20,'thornstorm'],[30,'tidalwave'],[38,'quake']] },
   bogmonarch:{n:'Bogmonarch',t:'Verdant', sp:['M',11],b:{hp:92,atk:84,def:84,spd:72}, cr:.05, xp:230, L:[[1,'tackle']] },
@@ -6272,7 +6272,7 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
   { id:'2026-12-04-names', date:'Dec 4, 2026', title:'A few monsters have new names',
-    body:'Some creatures were renamed so every name is our own:\n• Sparkit is now Voltkit\n• Hootle is now Starhoo\n• Pipup is now Barklet\n• Gloop and King Gloop are now Splorb and King Splorb\n• Goldem is now Aurumite\n\nYour tamables keep their levels and moves. Nicknames you gave them stay the same.' },
+    body:'Some creatures were renamed so every name is our own:\n• Sparkit is now Voltkit\n• Hootle is now Starhoo\n• Pipup is now Barklet\n• Gloop and King Gloop are now Burble and King Burble\n• Goldem is now Aurumite\n\nYour tamables keep their levels and moves. Nicknames you gave them stay the same.' },
   { id:'2026-12-04-gear', date:'Dec 4, 2026', title:'Hollowborn screen and gear tabs',
     body:'• The Tamer screen is now the Hollowborn screen. Tap any gear slot to see every piece you own for it and equip one.\n• The Bag has tabs: Items, Gear and Materials. The Gear tab shows your whole gear bag, with filters for each slot.' },
   { id:'2026-12-03-pickaxe', date:'Dec 3, 2026', title:'Mining needs a pickaxe',
@@ -6623,7 +6623,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261204023603';   // stamped with a new id on every release
+const BUILD='20261204023751';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
