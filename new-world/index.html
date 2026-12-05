@@ -2053,7 +2053,7 @@ function runeStill(id){
   return RUNE_STILL[src];
 }
 // HD look sheets (Vault Quest lk_<rune>.webp): 5x2 grid of 512px cells, same order as the race sheet
-const LK_V=12; // bump when rune portraits change
+const LK_V=13; // bump when rune portraits change
 ['base',...RUNES.map(r=>r.id)].forEach(k=>SHEETS['lk_'+k]={ src:`art/lk_${k}.webp?v=${LK_V}`, c:5, r:2 });
 // put the tamer's current portrait (rune skin or base art) into a box
 function tamerPortrait(box, runeId){
@@ -7796,7 +7796,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261205135401';   // stamped with a new id on every release
+const BUILD='20261205135958';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
