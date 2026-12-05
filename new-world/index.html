@@ -1701,7 +1701,7 @@ function mapLevel(m){
 // tamer look reflects the armor you wear
 const PLAYER_WALKS=[0,1,2,3,4,5,6,7,8,9]; // R-sheet look indices that have a walk_p<i>.webp
 // rune-skin walk sheets that exist as art/walk_p<i>_<rune>.webp (add each one here as it's made)
-const RUNE_WALKS=new Set(['0_storm','0_tidal','0_earth','0_blood','0_void','0_ember','0_frost','0_shadow','0_verdant','0_celestial','5_ember','5_frost','5_storm','5_shadow','5_verdant','5_celestial','5_earth','5_blood','5_void','5_tidal','1_ember','1_frost','1_storm','1_shadow','1_verdant','1_celestial','1_tidal','1_earth','1_blood','1_void','6_ember','6_frost','6_storm','6_shadow','6_verdant','6_celestial','6_tidal','6_earth','6_blood','6_void','2_celestial','2_frost','2_shadow','2_storm','2_verdant','2_tidal','2_earth','2_blood','2_ember','2_void']);
+const RUNE_WALKS=new Set(['0_storm','0_tidal','0_earth','0_blood','0_void','0_ember','0_frost','0_shadow','0_verdant','0_celestial','5_ember','5_frost','5_storm','5_shadow','5_verdant','5_celestial','5_earth','5_blood','5_void','5_tidal','1_ember','1_frost','1_storm','1_shadow','1_verdant','1_celestial','1_tidal','1_earth','1_blood','1_void','6_ember','6_frost','6_storm','6_shadow','6_verdant','6_celestial','6_tidal','6_earth','6_blood','6_void','2_celestial','2_frost','2_shadow','2_storm','2_verdant','2_tidal','2_earth','2_blood','2_ember','2_void','7_ember']);
 function pxForLook(look, rune, ar){
   const o=Object.assign({}, pxFromSp(look||['R',0]));
   if(ar!=null) o.vest = ['#7a4a2a','#2f8a4a','#2f5fa8','#6a3a9a','#c8861a'][ar];
@@ -7796,7 +7796,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261205144222';   // stamped with a new id on every release
+const BUILD='20261205144529';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
