@@ -7668,12 +7668,12 @@ async function halvardScene(n){
   await say(["*On the ridge, crown soldiers in red-and-gold. Ember Von Ashford's squad, pinned in a burned orchard.*","*On the far rise, the Gilded Hunt, not moving. Huntmaster Dorne opens his ledger. \"Let them wear each other down.\"*"]);
   await say(["*And one demon isn't fighting.*","*It stands by the well, reading the burned notice nailed there. Tall, lean, ram horns curled back around a smooth bone mask with one crack running through the left eye.*","*Its intention isn't one color. It's black, with a seam of gray, and something like amusement.*"]);
   await say(["So. The old dog finally let go of his bone.","*The battle stops. Every demon in the field turns to look at you.*"],'???');
-  await say(["I am Halvard, of the Named. Your crown burned the books that had our names in them. It called that the Erasure.","Tell me, little Hollowborn. Who decided you were a demon?"],HV);
+  await say(["I am Halvard, of the Named. Your crown burned the books that had our names in them. It called that the Erasure.","Tell me, little Hollowborn. Who decided you were a demon?"],HV,'npc_halvard');
   await say(["*A gray memory: a desk by a rainy window. A classroom that never saw you either.*","*He means it. You can feel that he means it.*"]);
-  await say(["The First remembers what the crown forgot. Come north. Nobody there will put a collar on you."],HV);
+  await say(["The First remembers what the crown forgot. Come north. Nobody there will put a collar on you."],HV,'npc_halvard');
   const c=await choose('Halvard holds out a clawed hand.',['"No."','Say nothing']);
   await say([c===0?"No.":"*You don't take the hand.*"],G.name);
-  await say(["Pity.","*He flicks two fingers. The demons turn on the Hunt, on Ember's squad, and on Nyle.*","*Nyle goes down on one knee, bleeding.*"],HV);
+  await say(["Pity.","*He flicks two fingers. The demons turn on the Hunt, on Ember's squad, and on Nyle.*","*Nyle goes down on one knee, bleeding.*"],HV,'npc_halvard');
   const r=await startBattle({ kind:'boss', team:[mkMon('halvard',54)], bg:curMap().bg, halvard:1,
     boss:{ lose:'*Halvard steps back, one hand on the new crack in his mask. He is laughing.*', gold:4500, drop:['maxpotion',3] } });
   if(r!=='win') return;
@@ -8852,7 +8852,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206221324';   // stamped with a new id on every release
+const BUILD='20261206224201';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
