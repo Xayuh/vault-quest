@@ -3966,11 +3966,21 @@ async function openPlayerGuild(tab0){
     if(boss){ const b=el('div','btn sm','Motto'); b.onclick=async()=>{ const t=await textPrompt('Guild motto',g.motto||'',80); if(t==null) return; const { data:ok }=await NW.sb.rpc('nw_guild_motto',{ txt:t }); toast(ok?'Motto saved.':'Could not save the motto.'); render(); }; head.appendChild(b); }
     sc.body.appendChild(head);
     const tabs=el('div','tt-styles'), body=el('div','');
-    const T=[['roster','Roster'],['board','Board']].concat(boss?[['invite','Invite']]:[]);
+    const T=[['roster','Roster'],['raid','Raid'],['board','Board']].concat(boss?[['invite','Invite']]:[]);
     if(!T.find(t=>t[0]===tab)) tab='roster';
     T.forEach(([k,t])=>{ const b=el('div','tt-chip'+(k===tab?' on':''),t); b.onclick=()=>{ tab=k; tabs.querySelectorAll('.tt-chip').forEach(x=>x.classList.toggle('on',x===b)); show(); }; tabs.appendChild(b); });
     sc.body.append(tabs,body);
     const show=async()=>{ body.innerHTML='<div class="small">Loading…</div>';
+      if(tab==='raid'){
+        const { data } = await NW.sb.from('docs').select('path,data').eq('coll','nwgm').eq('data->>g',g.id);
+        if(!sc.isConnected || tab!=='raid') return; body.innerHTML='';
+        body.appendChild(gRaidCard(g, P.me, ()=>gRaidFight(sc.close), async()=>{ await gRaidClaim(); show(); }));
+        const wk=gWeekKey(), top=(data||[]).map(r=>r.data).filter(m=>m.rwk===wk && (m.rpts|0)>0).sort((a,b)=>(b.rpts|0)-(a.rpts|0));
+        body.appendChild(el('div','tt-title','Raid damage this week'));
+        if(!top.length) body.appendChild(el('div','card small','No one has struck yet.'));
+        top.forEach((m,i)=>body.appendChild(el('div','card row small',`<b style="width:26px">${i+1}.</b><span style="flex:1">${esc(m.name||'?')}</span><b>${(m.rpts|0).toLocaleString()}</b>`)));
+        return;
+      }
       if(tab==='roster'){
         const { data } = await NW.sb.from('docs').select('path,data').eq('coll','nwgm').eq('data->>g',g.id);
         const mem=(data||[]).map(r=>({ id:r.path.slice(5), ...r.data }));
@@ -4142,6 +4152,67 @@ async function gWeekClaim(){
   const lv=hero()?hero().lvl:5, gold=300+lv*25; G.gold+=gold; addItem('superpotion',2); if(hasSkill('tamer')) addItem('greatorb',1);
   playJingle('item'); updateHud(); save(true);
   toast(`Weekly guild reward: +${gold} g, 2× ${ITEMS.superpotion.n}${hasSkill('tamer')?', 1× '+ITEMS.greatorb.n:''}`);
+}
+// ---------- guild raid boss: one shared boss a week, 3 attempts a day each ----------
+const RAID_BOSSES = [ { sp:'grubnak', bg:'bgx_gloomroot' }, { sp:'morwen', bg:'bgx_crypt' }, { sp:'malgrith', bg:'bgc_vault' }, { sp:'demonlord', bg:'bgx_brookhollow' }, { sp:'brinecoil', bg:'bgx_saltmere' } ];
+const RAID_TURNS = 8, RAID_DAY = 3;
+const raidBoss = () => RAID_BOSSES[(parseInt(gWeekKey().slice(5),10)||0) % RAID_BOSSES.length];
+const raidToday = () => new Date().toISOString().slice(0,10);
+const raidHitsLeft = me => Math.max(0, RAID_DAY - (me && me.rday===raidToday() ? (me.rhits|0) : 0));
+function raidState(g){ const wk=gWeekKey(); return g && g.rwk===wk ? { hp:g.rhp|0, dmg:g.rdmg|0 } : null; }
+async function gRaidFight(closeFn){
+  if(!GLD.me || !GLD.g) return toast('Join a guild first.');
+  const h=hero(); if(!h || h.hp<=0) return toast('Heal your party before you take on the raid boss.');
+  if(!raidHitsLeft(GLD.me)) return toast('No raid attempts left today. They come back at midnight UTC.');
+  const rb=raidBoss(), S=SPECIES[rb.sp];
+  if(!(await confirmBox(`Fight ${S.n} for ${RAID_TURNS} turns? Every bit of damage you deal counts toward your guild's raid. (${raidHitsLeft(GLD.me)} of ${RAID_DAY} attempts left today. No gold is lost if you fall.)`))) return;
+  if(closeFn) closeFn();
+  const m=mkMon(rb.sp, h.lvl), base=stats(m), big=base.hp*20;
+  m.coopStats={ ...base, hp:big, atk:Math.round(base.atk*.3) }; m.hp=big;
+  m.raidHp=base.hp; m.moves=m.moves.filter(x=>(MOVES[x.id].p||0)<=95); if(!m.moves.length) m.moves=[{ id:'tackle', pp:99 }];
+  const opts={ kind:'boss', team:[m], bg:rb.bg, boss:{ lose:'' }, raid:{ turns:RAID_TURNS, hp:big }, noCoop:true };
+  const r=await startBattle(opts); if(r!=='raid') return;
+  const pts=Math.min(5000, Math.round(1000*(opts.raid.dmg||0)/base.hp));
+  let res=null; try{ const { data, error }=await NW.sb.rpc('nw_guild_raid_hit',{ pts }); if(!error) res=data; }catch(e){}
+  if(!res || res.err){ await say([res&&res.err==='nohits'?'You were out of raid attempts for today, so that one didn\'t count.':'The Registry couldn\'t record your raid attempt. Check your connection.']); return; }
+  Object.assign(GLD.me,{ rday:raidToday(), rhits:res.hits, rwk:res.rwk, rpts:(GLD.me.rwk===res.rwk?(GLD.me.rpts|0):0)+pts });
+  Object.assign(GLD.g,{ rwk:res.rwk, rhp:res.hp, rdmg:res.dmg });
+  gContrib(0,15); save(true);
+  const pct=Math.round(100*res.dmg/res.hp);
+  await say([`You dealt ${pts.toLocaleString()} raid damage to ${S.n}!`, res.dmg>=res.hp?`${S.n} has fallen! Open your guild's Raid tab to claim your reward.`:`Your guild has worn it down to ${100-pct}% health.`]);
+}
+async function gRaidClaim(){
+  const { data:r, error }=await NW.sb.rpc('nw_guild_raidclaim');
+  if(error) return toast('Could not claim right now.');
+  if(r==='claimed') return toast('You already claimed this week\'s raid reward.');
+  if(r==='nohit') return toast('Only members who hit the boss this week can claim.');
+  if(r!=='ok') return toast('The raid boss is still standing.');
+  const lv=hero()?hero().lvl:5, mine=GLD.me&&GLD.me.rpts|0, gold=1200+lv*40; G.gold+=gold;
+  const got=[`+${gold} g`]; addOrb(1); got.push(ORB_TIER[1].n);
+  const rk=pick(Object.keys(RUNE_TYPE)); addItem('rs_'+rk,1); got.push(ITEMS['rs_'+rk].n);
+  addItem('maxpotion',2); got.push(`2× ${ITEMS.maxpotion.n}`);
+  if(mine>=5000){ addOrb(1); got.push('a second '+ORB_TIER[1].n); }
+  let g=null; if(mine>=10000 || Math.random()<.35){ g=makeGear(lv,3,null,'boss'); }
+  playJingle('victory'); updateHud(); save(true);
+  await say([`Raid reward: ${got.join(', ')}.`]);
+  if(g) await gearFound(g, mine>=10000?'Top raider! The boss left you a piece of its hoard!':'Something glints in the raid boss\'s hoard!');
+}
+function gRaidCard(g, me, onFight, onClaim){
+  const rb=raidBoss(), S=SPECIES[rb.sp], st=raidState(g), dead=st && st.dmg>=st.hp, wk=gWeekKey();
+  const c=el('div','card'); const pct=st?Math.max(0,Math.round(100*(1-st.dmg/st.hp))):100;
+  const mine=me&&me.rwk===wk?(me.rpts|0):0, claimed=me&&me.rclaim===wk, left=raidHitsLeft(me);
+  c.innerHTML=`<div class="row" style="gap:10px;align-items:center"><div id="rbspr"></div><div style="flex:1"><b>This week: ${S.n}</b> ${typeTag(S.t)}
+    <div style="height:12px;border-radius:6px;background:#2a1a12;margin:6px 0;overflow:hidden;border:1px solid #6b4a2a"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#c0392b,#e67e22)"></div></div>
+    <div class="small">${dead?'Defeated! Everyone who hit it can claim the reward.':st?`${pct}% health left · ${(st.hp-st.dmg).toLocaleString()} of ${st.hp.toLocaleString()}`:'Untouched. Be the first to strike!'}</div>
+    <div class="small">Your damage this week: <b>${mine.toLocaleString()}</b> · Attempts left today: <b>${left}/${RAID_DAY}</b></div></div></div>
+    <div class="small" style="margin-top:6px;opacity:.85">Each attempt is ${RAID_TURNS} turns against the boss at your level. A new boss arrives every Monday (UTC). Rewards: gold, a ${ORB_TIER[1].n}, a runestone and Max Potions, with a chance at boss gear (guaranteed at 10,000 damage).</div>`;
+  const sp=sprDiv(monSpr(rb.sp),'',64); c.querySelector('#rbspr').appendChild(sp);
+  const row=el('div','row'); row.style.cssText='gap:8px;margin-top:8px';
+  if(!dead){ const b=el('div','btn'+(left?'':' off'),'⚔ Fight the boss'); b.onclick=onFight; row.appendChild(b); }
+  if(dead && mine>0 && !claimed){ const b=el('div','btn','Claim raid reward'); b.onclick=onClaim; row.appendChild(b); }
+  if(dead && claimed) row.appendChild(el('div','small','Reward claimed. See you next week!'));
+  if(dead && !mine) row.appendChild(el('div','small','You didn\'t hit it this week, so there\'s no reward. Next time!'));
+  c.appendChild(row); return c;
 }
 function gProgressCard(g, nMembers, me){
   const lv=gLevel(g.xp), cur=GLV[lv-1]||0, nxt=GLV[lv]; const wk=gWeekKey(), wkp=g.wk===wk?(g.wkp|0):0, goal=gWeekGoal(nMembers);
@@ -6197,7 +6268,7 @@ async function doMove(side, mvIdx, tgt){
     if(bt!==side){ return supportAlly(bt,bu,bS,M,who); }
     if(e.self){ await playFx(side, M.fx); for(const [k,v] of Object.entries(e.self)){ if(uS[k]>=4){ await bMsg(`${who}'s ${STAT_N[k]} won't go any higher!`); continue; } uS[k]=Math.min(4,uS[k]+v); await bMsg(`${who}'s ${STAT_N[k]} ${v>1?'rose sharply':'rose'}!`); } }
     if(e.foe){ await playFx(fside, M.fx, isFoeSide(side)); for(const [k,v] of Object.entries(e.foe)){ fS[k]=Math.max(-4,fS[k]+v); const fw = sideName(fside,foe); await bMsg(`${fw}'s ${STAT_N[k]} fell!`); } }
-    if(e.ward){ await playFx(side,'heal'); user.ward=(user.ward||0)+Math.floor(stats(user).hp*e.ward*(user.hero?1+cs('spow')/100:1)); bRefresh(); await bMsg(`${who} raised a Ward!`,800); }
+    if(e.ward){ await playFx(side,'heal'); user.ward=(user.ward||0)+Math.floor(tickHp(user)*e.ward*(user.hero?1+cs('spow')/100:1)); bRefresh(); await bMsg(`${who} raised a Ward!`,800); }
     if(e.heal){ const s=stats(user); if(user.hp>=s.hp){ await bMsg(`But ${mName(user)}'s HP is full!`); } else { await playFx(side,'heal'); await changeHp(side,user,Math.floor(s.hp*e.heal)); await bMsg(`${who} restored its HP!`); } }
     if(e.st){ await playFx(fside, M.fx, isFoeSide(side)); const ok=await applyStatus(foe,e.st,fside); if(!ok) await bMsg('But it failed!'); }
   }
@@ -6206,12 +6277,12 @@ async function doMove(side, mvIdx, tgt){
 async function supportAlly(bt, bu, bS, M, who){
   const e=M.eff, bn=sideName(bt,bu);
   if(e.self){ await playFx(bt,M.fx); for(const [k,v] of Object.entries(e.self)){ bS[k]=Math.min(4,bS[k]+v); await bMsg(`${who} empowers ${bn}! ${STAT_N[k]} rose!`,800); } }
-  if(e.heal){ await playFx(bt,'heal'); await changeHp(bt,bu,Math.floor(stats(bu).hp*e.heal*.8)); await bMsg(`${who} mends ${bn}'s wounds!`,800); }
-  if(e.ward){ await playFx(bt,'heal'); bu.ward=(bu.ward||0)+Math.floor(stats(bu).hp*e.ward); bRefresh(); await bMsg(`${who} wraps ${bn} in a Ward!`,800); }
+  if(e.heal){ await playFx(bt,'heal'); await changeHp(bt,bu,Math.floor(tickHp(bu)*e.heal*.8)); await bMsg(`${who} mends ${bn}'s wounds!`,800); }
+  if(e.ward){ await playFx(bt,'heal'); bu.ward=(bu.ward||0)+Math.floor(tickHp(bu)*e.ward); bRefresh(); await bMsg(`${who} wraps ${bn} in a Ward!`,800); }
 }
 async function tameShield(side, user){
   const m=E(); await bMsg(`${sideName(side,user)} braces in front of ${mName(m)}!`,700);
-  await playFx('e','heal'); m.ward=(m.ward||0)+Math.floor(stats(m).hp*.18); bRefresh();
+  await playFx('e','heal'); m.ward=(m.ward||0)+Math.floor(tickHp(m)*.18); bRefresh();
   await bMsg(`${mName(m)} is shielded by a Ward!`,800);
 }
 // a summoned tame's job: attack, buff, heal, debuff or tank
@@ -6338,14 +6409,16 @@ function aiPick(){
   const tot=opts.reduce((a,o)=>a+o[1],0); let r=Math.random()*tot; for(const o of opts){ r-=o[1]; if(r<=0) return o[0]; } return opts[0][0];
 }
 
+// raid bosses have a huge health pool; percentage effects use their normal health instead
+const tickHp = m => m.raidHp || stats(m).hp;
 async function endOfTurn(){
   for(const [side,m] of [['p',P()],['c',C()],['e',E()],['f',F()]]){
     if(!m) continue;
     if(m.hp<=0) continue;
     // ailment ticks are cut by resistance to their element: burn = Ember, poison = Verdant, bleed = Physical
-    if(m.st==='burn'||m.st==='poison'){ const s=stats(m); const rk=1-resOf(m,m.st==='burn'?'Ember':'Verdant')/100; const d=Math.max(1,Math.floor(s.hp/(m.st==='burn'?12:10)*(isFoeSide(side)&&m.st==='poison'?1+tb('venom')/100:1)*rk));
+    if(m.st==='burn'||m.st==='poison'){ const s={ hp:tickHp(m) }; const rk=1-resOf(m,m.st==='burn'?'Ember':'Verdant')/100; const d=Math.max(1,Math.floor(s.hp/(m.st==='burn'?12:10)*(isFoeSide(side)&&m.st==='poison'?1+tb('venom')/100:1)*rk));
       hitAnim(side); await changeHp(side,m,-d); await bMsg(`${sideName(side,m)} is hurt by its ${m.st}!`,800); }
-    if(m.bleed && m.hp>0){ const d=Math.max(1,Math.floor(stats(m).hp*.07*(1-resOf(m,'Neutral')/100))); hitAnim(side); await changeHp(side,m,-d); m.bleed--; await bMsg(`${sideName(side,m)} bleeds${m.bleed?'':', and the bleeding stops'}.`,750); }
+    if(m.bleed && m.hp>0){ const d=Math.max(1,Math.floor(tickHp(m)*.07*(1-resOf(m,'Neutral')/100))); hitAnim(side); await changeHp(side,m,-d); m.bleed--; await bMsg(`${sideName(side,m)} bleeds${m.bleed?'':', and the bleeding stops'}.`,750); }
     if(m.soak){ m.soak--; if(!m.soak){ const S=STG(side); S.def=Math.min(4,S.def+1); } }
     if(m.hp>0 && m.bleedB>0) m.bleedB=Math.max(0,m.bleedB-6);
     if(m.hero && m.hp>0 && m.st && Math.random()*100<tb('selfCure')){ m.st=null; bRefresh(); await bMsg(`${mName(m)} shook off the ailment!`,800); }
@@ -6548,6 +6621,10 @@ async function startBattle(opts){
       await doMove(side,mi,tg);
     }
     if(P().hp>0 && E().hp>0) await endOfTurn();
+    if(opts.raid && !result && P().hp>0){ B.turn=(B.turn||0)+1; const left=opts.raid.turns-B.turn;
+      if(E().hp<=0){ E().hp=0; bRefresh(); await bMsg(`${mName(E())} staggers! Your guild will finish it off.`,1500); result='raid'; }
+      else if(left<=0){ await bMsg(`${mName(E())} roars and drives you back!`,1300); result='raid'; }
+      else if(left<=2) await bMsg(`${left} turn${left>1?'s':''} left in this raid attempt!`,800); }
 
     // faint handling
     if(F() && F().hp<=0 && E().hp>0){
@@ -6555,7 +6632,7 @@ async function startBattle(opts){
       await bMsg(`${mName(F())} was defeated!`,900); await gainXp(F());
       if(!(await summonNext())) await bMsg(`${mName(E())} has no tames left to call!`,1000);
     }
-    if(E().hp<=0){
+    if(E().hp<=0 && !opts.raid){
       $('#fsp').classList.add('faint'); await sleep(300);
       sfx('faint'); await bMsg(opts.kind==='wild'?`The wild ${mName(E())} was defeated!`:E().person?`${mName(E())} is beaten!`:`The foe ${mName(E())} was defeated!`,1000);
       if(F() && F().hp>0){ $('#ftsp').classList.add('faint'); await bMsg(`${mName(F())} fades back into its contract.`,900); }
@@ -6574,12 +6651,13 @@ async function startBattle(opts){
     }
     if(!result && P().hp<=0){
       $('#psp').classList.add('faint'); await sleep(300);
-      sfx('faint'); await bMsg(`${G.name} collapsed!`,1000); result='lose';
+      sfx('faint'); await bMsg(`${G.name} collapsed!`,1000); result=opts.raid?'raid':'lose';
     }
   }
 
   // wrap up
   let drop=null;
+  if(result==='raid'){ opts.raid.dmg=Math.max(0,opts.raid.hp-Math.max(0,E().hp)); stopMusic(); playJingle('victory'); try{ await mealAfterBattle(t=>bMsg(t,1200)); }catch(e){} for(const m of G.team) if(m.hp<=0) m.hp=1; }
   if(result==='win' || result==='lose'){ stopMusic(); playJingle(result==='win'?'victory':'lose'); }
   if(result==='win'){
     const gb=(1+gearBonus().gold/100)*(1+(hasSkill('haggler')?.2:0)+tb('gold')/100);
@@ -8479,7 +8557,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206204023';   // stamped with a new id on every release
+const BUILD='20261206205343';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

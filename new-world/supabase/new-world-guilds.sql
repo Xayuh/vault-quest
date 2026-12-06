@@ -245,3 +245,49 @@ end $fn$;
 
 revoke execute on function public.nw_guild_contrib(int,int), public.nw_guild_weekclaim() from public, anon;
 grant execute on function public.nw_guild_contrib(int,int), public.nw_guild_weekclaim() to authenticated;
+
+-- ===================== Guild raid boss (stage 4) =====================
+-- One shared boss per guild per week. Each member gets 3 attempts a day. An attempt sends a score:
+-- 1000 = one full health bar of the boss at your own level (capped at 5000 per attempt).
+-- The boss has 15,000 points of health per member (at least 30,000). When it falls, everyone who
+-- hit it that week can claim the raid reward once.
+create or replace function public.nw_guild_raid_hit(pts int) returns jsonb
+language plpgsql security definer set search_path = public as $fn$
+declare me text := auth.uid()::text; gid text := public.nw_my_guild(); m jsonb; g jsonb;
+  today text := to_char(now() at time zone 'utc','YYYY-MM-DD'); wk text := to_char(now() at time zone 'utc','IYYY-IW');
+  hits int; p int; hp int; dmg int;
+begin
+  if gid is null then return jsonb_build_object('err','noguild'); end if;
+  select data into m from docs where path = 'nwgm/' || me;
+  hits := case when m->>'rday' = today then coalesce((m->>'rhits')::int,0) else 0 end;
+  if hits >= 3 then return jsonb_build_object('err','nohits'); end if;
+  p := least(greatest(coalesce(pts,0),0), 5000);
+  select data into g from docs where path = 'nwg/' || gid;
+  if coalesce(g->>'rwk','') = wk then hp := coalesce((g->>'rhp')::int, 30000); dmg := coalesce((g->>'rdmg')::int,0);
+  else hp := greatest(30000, 15000 * public.nw_guild_count(gid)); dmg := 0; end if;
+  dmg := least(hp, dmg + p);
+  update docs set data = data || jsonb_build_object('rwk', wk, 'rhp', hp, 'rdmg', dmg) where path = 'nwg/' || gid;
+  update docs set data = data || jsonb_build_object('rday', today, 'rhits', hits + 1,
+      'rpts', (case when data->>'rwk' = wk then coalesce((data->>'rpts')::int,0) else 0 end) + p, 'rwk', wk)
+    where path = 'nwgm/' || me;
+  return jsonb_build_object('hp', hp, 'dmg', dmg, 'hits', hits + 1, 'rwk', wk);
+end $fn$;
+
+-- claim once a week after the boss falls, if you hit it. Returns 'ok', 'notyet', 'nohit' or 'claimed'
+create or replace function public.nw_guild_raidclaim() returns text
+language plpgsql security definer set search_path = public as $fn$
+declare me text := auth.uid()::text; gid text := public.nw_my_guild(); g jsonb; m jsonb;
+  wk text := to_char(now() at time zone 'utc','IYYY-IW');
+begin
+  if gid is null then return 'notyet'; end if;
+  select data into g from docs where path = 'nwg/' || gid;
+  select data into m from docs where path = 'nwgm/' || me;
+  if coalesce(g->>'rwk','') <> wk or coalesce((g->>'rdmg')::int,0) < coalesce((g->>'rhp')::int,1) then return 'notyet'; end if;
+  if coalesce(m->>'rwk','') <> wk or coalesce((m->>'rpts')::int,0) <= 0 then return 'nohit'; end if;
+  if m->>'rclaim' = wk then return 'claimed'; end if;
+  update docs set data = data || jsonb_build_object('rclaim', wk) where path = 'nwgm/' || me;
+  return 'ok';
+end $fn$;
+
+revoke execute on function public.nw_guild_raid_hit(int), public.nw_guild_raidclaim() from public, anon;
+grant execute on function public.nw_guild_raid_hit(int), public.nw_guild_raidclaim() to authenticated;
