@@ -794,7 +794,7 @@ const MAPS = {
       'T.........=..........T',
       'TTTTTTTTTT==TTTTTTTTTT',
     ],
-    enc:{ rate:.13, list:[['gobbo',2,5,40],['toadle',2,5,30],['gale',3,6,20],['foxfire',3,6,6],['hootle',2,5,4],['pipup',3,6,4]] },
+    enc:{ rate:.13, list:[['gobbo',2,4,40],['toadle',2,4,30],['gale',3,5,20],['foxfire',3,5,6],['hootle',2,4,4],['pipup',3,5,4]] },
     buildings:[
       { kind:'cave',  x:2,  y:1, w:5, h:3, door:[4,3],  label:'Gloomroot Dungeon', to:'gloom1' },
       { kind:'tower', x:15, y:1, w:3, h:4, door:[16,4], label:'Spire of Cinders', to:'spire1', color:'#ff6a2b' },
@@ -3523,6 +3523,7 @@ const orbText = o => o.ins ? `${INS[o.ins].n}: +${insVal(o)}% ${INSCR_N[INS[o.in
 const orbName = o => (o.ins ? INS[o.ins].n+' ' : '')+ORB_TIER[o.t].n;
 function orbIcon(o, px){ const c=ORB_TIER[o.t].c; return `<span class="orbic${o.ins?' ins':''}" style="--c:${c};width:${px}px;height:${px}px"></span>`; }
 const SOCKETS = [0,0,1,1,2]; // by rarity (Uncommon has a 50% chance)
+const sockCost = g => Math.round((300 + (g.lvl||1)*20) * (1 + g.r*.25));   // Gem Atelier socket service
 function jewelInit(){ G.orbs=G.orbs||[]; return G.orbs; }
 function addOrb(t){ jewelInit(); const o={ id:'o'+Date.now().toString(36)+Math.floor(Math.random()*1e4), t, ins:null }; G.orbs.push(o); return o; }
 function gearSockets(g){
@@ -3568,9 +3569,22 @@ function openJewel(){
   };
   const allGear=()=>[...Object.values(G.gear.equip).filter(Boolean), ...G.gear.bag];
   const drawSocket=()=>{
+    // socket service: add one socket to gear that has none
+    const bare=allGear().filter(g=>!gearSockets(g).length).sort((a,b)=>(Object.values(G.gear.equip).includes(b)-Object.values(G.gear.equip).includes(a))||b.r-a.r);
+    if(bare.length){ const box=el('div','card'); box.style.margin='6px 0 10px';
+      box.appendChild(el('div','',`<b>Add a socket</b><div class="small">I can cut one socket into a piece that has none, so it can hold an inscribed Orb (Ward Orbs too).</div>`));
+      bare.slice(0,12).forEach(g=>{ const eq=Object.values(G.gear.equip).includes(g), cost=sockCost(g);
+        const r=el('div','row'); r.style.cssText='gap:8px;margin-top:6px;align-items:center';
+        r.innerHTML=`${gearArt(g,32)}<div style="flex:1"><b style="color:${GRAR[g.r].c}">${g.name}</b>${eq?' <span class="small" style="color:#7fe07f">· Equipped</span>':''}<div class="small">${GSLOTS.find(s=>s.id===g.slot).n} · Lv ${g.lvl||1}</div></div>`;
+        const b=el('div','btn sm gold'+(G.gold>=cost?'':' dis'),`${cost.toLocaleString()} g`);
+        b.onclick=async()=>{ if(G.gold<cost) return toast('Not enough gold.'); if(!(await confirmBox(`Cut a socket into ${g.name} for ${cost.toLocaleString()} g?`))) return;
+          G.gold-=cost; g.sock=[null]; GX_KEY=null; updateHud(); sfx('pick'); flashScreen(); toast(`${g.name} now has a socket!`); save(true); draw(); };
+        r.appendChild(b); box.appendChild(r); });
+      if(bare.length>12) box.appendChild(el('div','small',`…and ${bare.length-12} more. Equipped gear is listed first.`));
+      sc.body.appendChild(box); }
     const gs=allGear().filter(g=>gearSockets(g).length);
     sc.body.appendChild(el('div','small','Gear with sockets. Tap an empty socket to set an inscribed Orb, or a filled one to pull it out (the orb survives).')).style.margin='8px 2px';
-    if(!gs.length){ sc.body.appendChild(el('div','card small','None of your gear has sockets. Rare, Epic and Legendary gear comes with them.')); return; }
+    if(!gs.length){ sc.body.appendChild(el('div','card small','None of your gear has sockets yet. Rare, Epic and Legendary gear comes with them, or add one above.')); return; }
     gs.forEach(g=>{ const eq=Object.values(G.gear.equip).includes(g);
       const c=el('div','card'); c.style.margin='6px 0';
       c.innerHTML=`<div class="row" style="gap:8px">${gearArt(g,40)}<div style="flex:1"><b style="color:${GRAR[g.r].c}">${g.name}</b>${eq?' <span class="small" style="color:#7fe07f">· Equipped</span>':''}<div class="small">${GSLOTS.find(s=>s.id===g.slot).n}</div></div></div>`;
@@ -6581,6 +6595,7 @@ async function startBattle(opts){
     { const ot = (opts.kind==='boss'||(opts.trainer&&opts.trainer.master)) ? 1 : (opts.kind==='trainer'&&Math.random()<.2)||(opts.kind==='wild'&&Math.random()<.03) ? 0 : -1;
       if(ot>=0){ addOrb(ot); await bMsg(`You found a ${ORB_TIER[ot].n}!`,1300); } }
     if(opts.kind==='boss' || (opts.trainer && opts.trainer.master)){ const r=pick(Object.keys(RUNE_TYPE)); addItem('rs_'+r,1); await bMsg(`You found a ${ITEMS['rs_'+r].n}!`,1300); }
+    { const h=hero(); if(h && h.lvl<10 && h.hp>0){ const mx=stats(h).hp, add=Math.min(mx-h.hp, Math.ceil(mx*.2)); if(add>0){ h.hp+=add; await bMsg(`${G.name} catches their breath (+${add} HP).`,900); } } }
     if(G.rested>0) G.rested--;
     const lv=Math.max(...B.foe.map(f=>f.lvl));
     const ch = opts.kind==='boss'?1 : opts.trainer&&opts.trainer.master?1 : opts.kind==='trainer'?.3 : .12;
@@ -7504,7 +7519,7 @@ async function starterScene(){
     "So here's my offer. Head back out to Whisperwood Trail and prove you can handle yourself. Beat five wild monsters — the tall grass is full of them.",
     "Come back in one piece, and I'll teach you something the crown has nearly forgotten: how to form a contract with a wild creature.",
     "Out here, we call that being a Tamer."],'Warden Elric','npc_elric');
-  addItem('potion',5); G.flags.starter=1; G.flags.wildWins=0; G.skills=G.skills||{};
+  addItem('potion',8); G.flags.starter=1; G.flags.wildWins=0; G.skills=G.skills||{};
   await say(["Take these potions. And if you get hurt, the Healing Shrine is right here in town."],'Warden Elric','npc_elric');
   startQuest('q_elric');
 }
@@ -7551,6 +7566,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-06-early', date:'Dec 6, 2026', title:'Easier start and a socket service',
+    body:'• The Gem Atelier\'s Socket tab can now cut a socket into gear that has none (one socket per piece). The price depends on the gear\'s level and rarity. Great for fitting a Ward Orb before a tough tower.\n• Whisperwood Trail\'s monsters are a little weaker, Warden Elric now gives 8 potions, and until Lv 10 you catch your breath after each win (+20% HP).' },
   { id:'2026-12-06-hunt', date:'Dec 6, 2026', title:'Hunting, Fishing and Cooking',
     body:'The wilds just got a lot more alive!\n\n• HUNTING: Wild animals now roam Whisperwood Trail, Mistfen, Mistwood, the Saltwind Coast and beyond: hares, fowl, deer, boar, crabs, elk and bears. Walk into one to hunt it. Animals give XP and drop their own meat (Venison, Pork, Poultry, Rabbit, Bear Meat, Crab Meat), plus Bones, Hides and Feathers. They can\'t form contracts. They return a couple of minutes after a hunt.\n• FISHING: Old Pike by the Hearthvale pond teaches Fishing (bring him 3 Feathers). Face any water and press A, wait for the bite, then reel when the marker is in the green. Different waters hold different fish, and some only bite at night.\n• COOKING: Cook Marta in the Guild Hall\'s Hearth Lounge teaches Cooking (bring 5 raw meat of any kind and 2 Bones). Cook from the Menu, then eat a meal from your Bag. Meals give buffs like +Attack, +Speed or elemental resistance for several battles. One meal at a time.\n• New Daily Quests for hunting, fishing and cooking.' },
   { id:'2026-12-06-wards', date:'Dec 6, 2026', title:'Resistance Orbs and tower tips',
@@ -8462,7 +8479,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206170818';   // stamped with a new id on every release
+const BUILD='20261206171429';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
