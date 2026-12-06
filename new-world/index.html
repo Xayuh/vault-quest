@@ -3148,6 +3148,7 @@ async function questTalk(n, id, quiet){
 // battle / shop events
 function questEvent(kind, m){
   const msgs=[]; try{ msgs.push(...dailyEvent(kind, m)); }catch(e){}
+  if(kind==='kill') try{ gContrib(1,0); }catch(e){}
   if(!G.quests) return msgs;
   qActive().forEach(q=>{ const st=G.quests[q.id];
     q.obj.forEach((o,i)=>{ if((st.c[i]||0)>=o.n) return;
@@ -3216,13 +3217,13 @@ function dailyEvent(kind, m){
 }
 async function dailyClaim(i){
   const d=dailyInit(); if(!d) return; const q=d.list[i]; if(!q||!q.done||q.got) return;
-  q.got=1; G.gold+=q.r.gold; addItem(q.r.item[0],q.r.item[1]); playJingle('item'); updateHud();
+  q.got=1; try{ gContrib(0,10); }catch(e){} G.gold+=q.r.gold; addItem(q.r.item[0],q.r.item[1]); playJingle('item'); updateHud();
   toast(`+${q.r.gold} g · ${q.r.item[1]}× ${ITEMS[q.r.item[0]].n}`); save(true);
 }
 async function dailyBonus(){
   const d=dailyInit(); if(!d||d.bonus||!d.list.every(q=>q.got)) return;
   const y=new Date(); y.setDate(y.getDate()-1);
-  d.streak = d.last===dayKey(y) ? d.streak+1 : 1; d.last=d.day; d.bonus=1;
+  d.streak = d.last===dayKey(y) ? d.streak+1 : 1; d.last=d.day; d.bonus=1; try{ gContrib(0,25); }catch(e){}
   const lv=hero()?hero().lvl:5, lines=[`All daily quests done! Streak: ${d.streak} day${d.streak>1?'s':''}.`];
   const g=makeGear(lv, d.streak>=7?2:1, null, 'quest'); G.gear.bag.push(g); lines.push(`Bonus gear: ${g.name} (${GRAR[g.r].n}).`);
   const gold=150+lv*15+Math.min(d.streak,7)*50; G.gold+=gold; lines.push(`You received ${gold} gold.`);
@@ -3850,7 +3851,7 @@ async function openPlayerGuild(tab0){
   const render=async()=>{
     let P=null; try{ P=await gldMine(true); }catch(e){ return note('The Registry can\'t be reached right now. Check your connection and try again.'); }
     if(!sc.isConnected) return; sc.body.innerHTML='';
-    if(P){ gldTouch(); return renderGuild(P); }
+    if(P){ gldTouch(); await gFlush(); return renderGuild(P); }
     return renderNone();
   };
   // ---- not in a guild: invites, found one, browse ----
@@ -3904,7 +3905,7 @@ async function openPlayerGuild(tab0){
   const renderGuild=async P=>{
     const g=P.g, myRole=P.me.role, boss=myRole==='leader'||myRole==='officer';
     const head=el('div','card row'); head.style.gap='10px';
-    head.innerHTML=`${gEmblem(g,44)}<div style="flex:1"><div class="fac-n">${gTag(g)} ${esc(g.name)}</div><div class="small">${g.motto?esc(g.motto):(boss?'No motto yet.':'')}</div><div class="small" style="opacity:.8">You are ${GROLE[myRole]==='Officer'?'an':'the'} ${GROLE[myRole]==='Member'?'member':GROLE[myRole]}${myRole==='member'?'':''}</div></div>`;
+    head.innerHTML=`${gEmblem(g,44)}<div style="flex:1"><div class="fac-n">${gTag(g)} ${esc(g.name)} <span class="small">· Lv ${gLevel(g.xp)}</span></div><div class="small">${g.motto?esc(g.motto):(boss?'No motto yet.':'')}</div><div class="small" style="opacity:.8">You are ${GROLE[myRole]==='Officer'?'an':'the'} ${GROLE[myRole]==='Member'?'member':GROLE[myRole]}${myRole==='member'?'':''}</div></div>`;
     if(myRole==='member') head.querySelector('.small:last-child').textContent='Member';
     if(boss){ const b=el('div','btn sm','Motto'); b.onclick=async()=>{ const t=await textPrompt('Guild motto',g.motto||'',80); if(t==null) return; const { data:ok }=await NW.sb.rpc('nw_guild_motto',{ txt:t }); toast(ok?'Motto saved.':'Could not save the motto.'); render(); }; head.appendChild(b); }
     sc.body.appendChild(head);
@@ -3921,6 +3922,7 @@ async function openPlayerGuild(tab0){
         mem.forEach(m=>{ const p=pr[m.id]; if(p){ m.name=p.name||m.name; m.lvl=p.lvl||m.lvl; m.avatar=p.avatar; m.seen=p.t; m.on=nwOnline(p); m.map=p.map; } else m.seen=m.t; });
         mem.sort((a,b)=>(GROLE_N[a.role]-GROLE_N[b.role]) || (b.on-a.on) || ((b.lvl||0)-(a.lvl||0)));
         if(!sc.isConnected || tab!=='roster') return; body.innerHTML='';
+        body.appendChild(gProgressCard(g, mem.length, mem.find(x=>x.id===me)));
         body.appendChild(el('div','small',`${mem.length}/${GUILD_MAX} members · ${mem.filter(m=>m.on).length} online`));
         mem.forEach(m=>{ const c=el('div','card row pgrow'+(m.id===me?' sel':''));
           c.innerHTML=`${nwAvatar(m,38)}<div style="flex:1"><b>${esc(m.name)}</b> <span class="grole ${m.role}">${GROLE[m.role]}</span><div class="small">Lv ${m.lvl||1} · ${m.on?'<span style="color:#8fe08f">Online now</span>':'Last seen '+nwAgo(m.seen)}${m.on&&m.map?' · '+esc(m.map):''}</div></div>`;
@@ -4002,6 +4004,89 @@ function textPrompt(title, val, max){
     inp.onkeydown=e=>{ if(e.key==='Enter') ok.onclick(); };
     r.append(ok,x); d.appendChild(r); view().appendChild(ov); setTimeout(()=>inp.focus(),50); });
 }
+// ---------- guild XP, weekly goal, room upgrades, statues ----------
+const GLV = [0,500,1500,3000,5000,7500,10500,14000,18000,22500]; // XP needed for Lv 1..10
+const gLevel = xp => { let l=1; for(let i=1;i<GLV.length;i++) if((xp||0)>=GLV[i]) l=i+1; return l; };
+const gWeekKey = () => { const d=new Date(), t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())); const day=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-day+3);
+  const y=t.getUTCFullYear(), f=new Date(Date.UTC(y,0,4)); return `${y}-${String(1+Math.round(((t-f)/864e5-3+((f.getUTCDay()+6)%7))/7)).padStart(2,'0')}`; };
+const gWeekGoal = n => Math.max(300, 100*(n||1));
+const GPERKS = [ [2,'Guild banners in your color'], [3,'Rest by the Guild Room fire to heal your party'], [4,'A trophy wall and a second table'], [5,'Your emblem on the Guild Room floor'], [6,'A forge and brewing station in the room'], [8,'Golden statues for your top members'], [10,'A grand chandelier'] ];
+const GPEND = { k:0, x:0, busy:false };
+function gContrib(k,x){ if(!nwSignedIn() || !GLD.me) return; GPEND.k+=k||0; GPEND.x+=x||0; if(GPEND.k>=15 || GPEND.x>0) gFlush(); }
+async function gFlush(){
+  if(GPEND.busy || (!GPEND.k && !GPEND.x) || !NW.sb || !GLD.me) return; GPEND.busy=true;
+  const k=Math.min(GPEND.k,200), x=Math.min(GPEND.x,100); GPEND.k-=k; GPEND.x-=x;
+  try{ const { data, error }=await NW.sb.rpc('nw_guild_contrib',{ kills:k, xp:x });
+    if(error){ GPEND.k+=k; GPEND.x+=x; }
+    else if(data && GLD.g){ const before=gLevel(GLD.g.xp); Object.assign(GLD.g,{ xp:data.xp, wk:data.wk, wkp:data.wkp }); if(gLevel(data.xp)>before) toast(`[${GLD.g.tag}] reached guild level ${gLevel(data.xp)}!`); } }
+  catch(e){ GPEND.k+=k; GPEND.x+=x; }
+  GPEND.busy=false;
+}
+setInterval(()=>{ if(GPEND.k||GPEND.x) gFlush(); }, 120000);
+// statues for guild mates who aren't in the room right now
+const GSTAT = { list:[], gid:null, at:0 };
+const GSPOTS = [[3,2.2],[10,2.2],[2.2,3.6],[11.8,3.6],[2.6,7],[11.4,7],[4,2.2],[9,2.2]];
+async function gStatueLoad(){
+  if(!GLD.g || !NW.sb) return; const gid=GLD.g.id;
+  const { data } = await NW.sb.from('docs').select('path,data').eq('coll','nwgm').eq('data->>g',gid);
+  const ids=(data||[]).map(r=>r.path.slice(5)).filter(i=>i!==nwMe()); if(!ids.length){ GSTAT.list=[]; return; }
+  const r=await NW.sb.from('docs').select('path,data').in('path',ids.map(i=>'nwp/'+i));
+  const rk={}; (data||[]).forEach(x=>rk[x.path.slice(5)]=x.data);
+  GSTAT.list=(r.data||[]).map(x=>({ id:x.path.slice(4), ...x.data, role:(rk[x.path.slice(4)]||{}).role, wkk:(rk[x.path.slice(4)]||{}).wkk||0 }))
+    .sort((a,b)=>(GROLE_N[a.role]-GROLE_N[b.role])||(b.t||0)-(a.t||0)).slice(0,GSPOTS.length);
+  GSTAT.gid=gid; GSTAT.at=Date.now();
+}
+function gStatues(ents,c,ox,oy,s){
+  if(G.map!=='guildroom' || !GSTAT.list.length) return;
+  const gold=GLD.g && gLevel(GLD.g.xp)>=8;
+  GSTAT.list.forEach((p,i)=>{ if(MP.peers[p.id] && MP.peers[p.id].map==='guildroom') return;
+    const [x,y]=GSPOTS[i], cx=ox+x*s+s/2, by=oy+y*s+s*.95;
+    if(!p._px) p._px=pxForLook(p.look||null,p.rune||null,null);
+    ents.push({ y, d:()=>{ c.fillStyle='#5a544c'; c.fillRect(cx-s*.36,by-s*.12,s*.72,s*.2); c.fillStyle='#7a736a'; c.fillRect(cx-s*.36,by-s*.16,s*.72,s*.06);
+      c.save(); c.filter=(gold&&i<3)?'grayscale(1) sepia(1) saturate(3) brightness(1.05)':'grayscale(1) brightness(.95) contrast(.9)'; drawPx(c,p._px,'down',0,cx,by-s*.12,s); c.restore();
+      c.font=`bold ${Math.round(s*.2)}px system-ui,sans-serif`; c.textAlign='center'; const nm=String(p.name||'?').slice(0,12), w=c.measureText(nm).width+s*.16;
+      c.fillStyle='rgba(20,14,8,.75)'; c.fillRect(cx-w/2,by+s*.1,w,s*.26); c.fillStyle='#e8d8b0'; c.fillText(nm,cx,by+s*.29); c.textAlign='left'; } }); });
+}
+// room upgrades by guild level (looks plus a free rest at the fire)
+function gRoomDecor(){
+  const M=MAPS.guildroom, lv=GLD.g?gLevel(GLD.g.xp):1;
+  M.props=M.baseProps.map(p=>p.slice());
+  if(lv>=4) M.props.push(['pr_gtable',9.4,6.2,1.9], ['pr_decor_2',12,2.6,1.3]);
+  if(lv>=6) M.props.push(['pr_hall_7',1.1,3.2,1]);
+  M.banners = lv>=2; M.emblemFloor = lv>=5; M.chandelier = lv>=10;
+  M.props.forEach(p=>{ if(p[0]==='pr_gfire' && lv>=3) p[5]='grest'; });
+  STATIC.key='';
+}
+function gRoomOverlay(c,m,s){
+  if(m!==MAPS.guildroom || !GLD.g) return; const col=safeCol(GLD.g.color);
+  if(m.banners) [[4.4,0],[9.75,0]].forEach(([x,y])=>{ const X=x*s, Y=y*s-s*.4, W=s*.72; c.fillStyle='#3a2a14'; c.fillRect(X-s*.05,Y,W+s*.1,s*.06); c.fillStyle=col; c.beginPath(); c.moveTo(X,Y+s*.05); c.lineTo(X+W,Y+s*.05); c.lineTo(X+W,Y+s*1.05); c.lineTo(X+W/2,Y+s*.85); c.lineTo(X,Y+s*1.05); c.fill();
+    c.fillStyle='rgba(255,230,160,.9)'; c.font=`bold ${Math.round(s*.22)}px Georgia,serif`; c.textAlign='center'; c.fillText(String(GLD.g.tag||''),X+W/2,Y+s*.55); c.textAlign='left'; });
+  if(m.emblemFloor){ c.save(); c.globalAlpha=.35; c.fillStyle=col; c.beginPath(); c.arc(7*s,6.3*s,s*.7,0,7); c.fill(); c.restore(); }
+  if(m.chandelier){ c.save(); c.globalAlpha=.25; const g=c.createRadialGradient(7*s,4.5*s,s*.2,7*s,4.5*s,s*4); g.addColorStop(0,'#ffd98a'); g.addColorStop(1,'rgba(255,217,138,0)'); c.fillStyle=g; c.fillRect(0,0,14*s,10*s); c.restore(); }
+}
+async function gWeekClaim(){
+  const { data:r, error }=await NW.sb.rpc('nw_guild_weekclaim');
+  if(error) return toast('Could not claim right now.');
+  if(r==='claimed') return toast('You already claimed this week\'s guild reward.');
+  if(r!=='ok') return toast('The guild hasn\'t reached this week\'s goal yet.');
+  const lv=hero()?hero().lvl:5, gold=300+lv*25; G.gold+=gold; addItem('superpotion',2); if(hasSkill('tamer')) addItem('greatorb',1);
+  playJingle('item'); updateHud(); save(true);
+  toast(`Weekly guild reward: +${gold} g, 2× ${ITEMS.superpotion.n}${hasSkill('tamer')?', 1× '+ITEMS.greatorb.n:''}`);
+}
+function gProgressCard(g, nMembers, me){
+  const lv=gLevel(g.xp), cur=GLV[lv-1]||0, nxt=GLV[lv]; const wk=gWeekKey(), wkp=g.wk===wk?(g.wkp|0):0, goal=gWeekGoal(nMembers);
+  const c=el('div','card'); const nextPerk=GPERKS.find(p=>p[0]>lv);
+  c.innerHTML=`<div class="row" style="justify-content:space-between"><b>Guild level ${lv}</b><span class="small">${nxt?`${(g.xp|0)-cur}/${nxt-cur} XP`:'Max level'}</span></div>
+    <div class="qbar"><i style="width:${nxt?Math.round(((g.xp|0)-cur)/(nxt-cur)*100):100}%"></i></div>
+    <div class="small" style="margin-top:3px">${nextPerk?`Next at Lv ${nextPerk[0]}: ${nextPerk[1]}`:'Every room upgrade unlocked!'} · Guild XP comes from members' daily quests.</div>
+    <div class="row" style="justify-content:space-between;margin-top:10px"><b>This week: defeat ${goal} monsters together</b><span class="small">${Math.min(wkp,goal)}/${goal}</span></div>
+    <div class="qbar"><i style="width:${Math.round(Math.min(wkp,goal)/goal*100)}%"></i></div>
+    <div class="small" style="margin-top:3px">You: ${me&&me.wk===wk?(me.wkk|0):0} defeated. Resets Monday.</div>`;
+  if(wkp>=goal && !(me && me.wclaim===wk)){ const b=el('div','btn sm gold','Claim weekly reward'); b.style.marginTop='6px'; b.onclick=async()=>{ await gWeekClaim(); GLD.at=0; b.remove(); }; c.appendChild(b); }
+  else if(me && me.wclaim===wk) c.appendChild(el('div','small','✔ Weekly reward claimed.'));
+  return c;
+}
+
 // ---------- the Guild Room door and the room itself ----------
 async function guildDoor(){
   const no=lines=>say(lines);
@@ -4009,6 +4094,7 @@ async function guildDoor(){
   let P=null; try{ P=await gldMine(); }catch(e){ await no(["The door won't budge. (Couldn't reach the Registry. Check your connection.)"]); return false; }
   if(!P){ await no(["A heavy oak door with a brass plate: GUILD ROOMS · MEMBERS ONLY.","Found a guild or accept an invite at the Guild Registry to get your key."]); return false; }
   const g=P.g, M=MAPS.guildroom;
+  gRoomDecor(); gStatueLoad().catch(()=>{}); gFlush();
   M.name=`[${g.tag}] ${g.name}`; M.zones=[[`${g.tag} · ${g.name}`,7,0.15,safeCol(g.color)]]; M.rugs[0][5]=safeCol(g.color); STATIC.key='';
   return true;
 }
@@ -4029,9 +4115,10 @@ MAPS.guildroom={ name:'Guild Room', kind:'interior', room:'guild', bg:'bgc_vault
   warps:[ {x:6,y:9,to:'guild1',tx:24,ty:1} ], start:[6,8],
   rugs:[ [3.5,3.5,7,3.6,'#3a2418','#c9953e','registry'] ],
   zones:[],
-  props:[ ['pr_gfire',1,1,2.3], ['pr_hall_3',5.3,1,1.4,null,'gboard'], ['pr_hall_2',7.4,0,2.2], ['pr_hall_6',10.6,1,1.4,null,'gbank'], ['pr_decor_5',12,1,1.1],
+  baseProps:[ ['pr_gfire',1,1,2.3], ['pr_hall_3',5.3,1,1.4,null,'gboard'], ['pr_hall_2',7.4,0,2.2], ['pr_hall_6',10.6,1,1.4,null,'gbank'], ['pr_decor_5',12,1,1.1],
     ['pr_gtable',5.9,4,2.25], ['pr_hall_4',1,5,1.9], ['pr_hall_4',11,5,1.9], ['pr_hall_7',1,8,1], ['pr_hall_7',12,8,1], ['pr_hall_5',4.2,8,.8], ['pr_hall_5',8.2,8,.8] ],
-  npcs:[] };
+  props:[], npcs:[] };
+MAPS.guildroom.props=MAPS.guildroom.baseProps.map(p=>p.slice());
 
 // ===================== UI =====================
 let UI_BUSY = 0; // >0 while a dialog/screen blocks the overworld
@@ -4790,6 +4877,7 @@ function buildStatic(){
   for(let y=0;y<H;y++) for(let x=0;x<W;x++) drawTile(c,m.tiles[y][x],x,y,TS,m);
   if(m.rugs||m.zones){ drawRugs(c,m,TS); for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(m.tiles[y][x]==='R') drawRail(c,x,y,TS,m); }
   if(m.gdoor) drawGuildDoor(c,m.gdoor[0],m.gdoor[1],TS);
+  gRoomOverlay(c,m,TS);
   BANNER_Q=[]; (m.buildings||[]).forEach(b=>drawBuilding(c,b,TS));
   (m.signs||[]).forEach(sg=>{ const x=sg.x*TS,y=sg.y*TS; if(tilesReady()){ drawTileImg(c,12,x,y,TS); return; } c.fillStyle='#6b4423'; c.fillRect(x+TS*.45,y+TS*.45,TS*.1,TS*.5); c.fillStyle='#b8834a'; rr(c,x+TS*.12,y+TS*.15,TS*.76,TS*.4,TS*.06); c.fill(); c.fillStyle='#6b4423'; c.fillRect(x+TS*.22,y+TS*.28,TS*.56,TS*.04); c.fillRect(x+TS*.22,y+TS*.38,TS*.4,TS*.04); });
   STATIC={key,canvas:oc,pad};
@@ -4925,7 +5013,7 @@ function render(t){
     const tt=tileAt(m,Math.round(px),Math.round(py));
     if(tt===','){ if(tilesReady()){ const T=TILEIMG.naturalWidth/4; c.drawImage(TILEIMG,2*T,T*.55,T,T*.45,pcx-s/2,pby-s*.5,s,s*.45); } else { c.fillStyle='#2f7a2a'; for(let i=0;i<4;i++){ const bx=pcx-s*.5+i*s*.25; c.beginPath(); c.moveTo(bx,pby); c.lineTo(bx+s*.12,pby-s*.32); c.lineTo(bx+s*.24,pby); c.fill(); } } }
   }});
-  mpEnts(ents,c,ox,oy,s,t);
+  mpEnts(ents,c,ox,oy,s,t); gStatues(ents,c,ox,oy,s);
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
   mpTags(c,ox,oy,s,t,pcx,pby);
   if(m.kind!=='interior'&&m.kind!=='house') BANNER_Q.forEach(q=>floatBanner(c,q,ox,oy,s,t));
@@ -5076,6 +5164,7 @@ async function interact(){
   if(pr && pr[5]==='board') return openBoard();
   if(pr && pr[5]==='gbank') return openPlayerGuild();
   if(pr && pr[5]==='gboard') return openPlayerGuild('board');
+  if(pr && pr[5]==='grest'){ G.team.forEach(healMon); flashScreen(); updateHud(); save(true); return say(['You rest by the guild fire. Your party is fully healed.']); }
   const nd=nodeAt(m,x,y); if(nd) return harvestNode(nd);
   if(altarAt(m,x,y)) return openAltar();
   const ch=chestAt(m,x,y);
@@ -8025,7 +8114,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206023215';   // stamped with a new id on every release
+const BUILD='20261206034331';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

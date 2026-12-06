@@ -200,3 +200,48 @@ grant execute on function public.nw_my_guild(), public.nw_my_role(), public.nw_g
   public.nw_guild_motto(text), public.nw_guild_touch(text,int) to authenticated;
 
 create index if not exists docs_nwgm_g_idx on public.docs ((data->>'g')) where coll in ('nwgm','nwgi','nwgb');
+
+-- ===================== Guild XP and the weekly goal (stage 3) =====================
+-- Members send small batches: monsters defeated (counts toward the weekly goal) and guild XP
+-- (from daily quests). Caps per member per day keep it fair: 300 XP and 600 defeats.
+create or replace function public.nw_guild_contrib(kills int, xp int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me text := auth.uid()::text; gid text := public.nw_my_guild(); m jsonb; g jsonb;
+  today text := to_char(now() at time zone 'utc','YYYY-MM-DD'); wk text := to_char(now() at time zone 'utc','IYYY-IW');
+  dxp int; dk int; gx int; gk int;
+begin
+  if gid is null then return null; end if;
+  select data into m from docs where path = 'nwgm/' || me;
+  dxp := case when m->>'dday' = today then coalesce((m->>'dxp')::int,0) else 0 end;
+  dk  := case when m->>'dday' = today then coalesce((m->>'dk')::int,0) else 0 end;
+  gx := least(greatest(coalesce(xp,0),0), 100, greatest(0, 300 - dxp));
+  gk := least(greatest(coalesce(kills,0),0), 200, greatest(0, 600 - dk));
+  update docs set data = data || jsonb_build_object('dday', today, 'dxp', dxp + gx, 'dk', dk + gk, 'wk', wk,
+      'wkk', (case when data->>'wk' = wk then coalesce((data->>'wkk')::int,0) else 0 end) + gk,
+      'gxp', coalesce((data->>'gxp')::int,0) + gx)
+    where path = 'nwgm/' || me;
+  update docs set data = data || jsonb_build_object('xp', coalesce((data->>'xp')::int,0) + gx, 'wk', wk,
+      'wkp', (case when data->>'wk' = wk then coalesce((data->>'wkp')::int,0) else 0 end) + gk)
+    where path = 'nwg/' || gid returning data into g;
+  return jsonb_build_object('xp', g->'xp', 'wk', g->'wk', 'wkp', g->'wkp');
+end $$;
+
+-- the weekly goal is 100 defeats per member (at least 300). Each member claims the reward once a week.
+-- Returns 'ok', 'notyet' or 'claimed'
+create or replace function public.nw_guild_weekclaim() returns text
+language plpgsql security definer set search_path = public as $$
+declare me text := auth.uid()::text; gid text := public.nw_my_guild(); g jsonb; m jsonb;
+  wk text := to_char(now() at time zone 'utc','IYYY-IW'); goal int;
+begin
+  if gid is null then return 'notyet'; end if;
+  select data into g from docs where path = 'nwg/' || gid;
+  select data into m from docs where path = 'nwgm/' || me;
+  goal := greatest(300, 100 * public.nw_guild_count(gid));
+  if coalesce(g->>'wk','') <> wk or coalesce((g->>'wkp')::int,0) < goal then return 'notyet'; end if;
+  if m->>'wclaim' = wk then return 'claimed'; end if;
+  update docs set data = data || jsonb_build_object('wclaim', wk) where path = 'nwgm/' || me;
+  return 'ok';
+end $$;
+
+revoke execute on function public.nw_guild_contrib(int,int), public.nw_guild_weekclaim() from public, anon;
+grant execute on function public.nw_guild_contrib(int,int), public.nw_guild_weekclaim() to authenticated;
