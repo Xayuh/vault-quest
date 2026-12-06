@@ -7056,9 +7056,9 @@ Object.assign(MAPS, {
     enc:{ rate:.14, list:[['lunarfang',40,43,25],['mosstitan',40,43,22],['dreadarmor',41,44,20],['gargant',41,44,15],['warchief',42,44,10],['crimsonyx',42,44,5],['astralwyrm',43,44,3]] },
     warps:[ {x:0,y:16,to:'hearth',tx:20,ty:11}, {x:10,y:0,to:'sanctuary',tx:7,ty:10}, {x:11,y:0,to:'sanctuary',tx:7,ty:10} ],
     npcs:[
-      { id:'tw_sold1', x:5, y:9, sp:['R',3], vest:'#8a8a9a', name:'Crown Soldier', portrait:'npc_soldier', walk:'soldier', trainer:{ team:[['howlfang',40],['dreadarmor',41]], gold:1800,
+      { id:'tw_sold1', x:5, y:9, sp:['R',3], vest:'#8a8a9a', name:'Crown Soldier', portrait:'npc_soldier', walk:'soldier', walkH:1.8, trainer:{ team:[['howlfang',40],['dreadarmor',41]], gold:1800,
         intro:["By order of the Hero of Light, this forest is closed. Wolves, foxes, and anything with a core.","...Red eyes. You're it. Ren's going to promote me for this."], lose:"Ugh… the den. We burned the den two nights ago. Whatever you're looking for, it's deeper." } },
-      { id:'tw_sold2', x:16, y:4, sp:['R',1], vest:'#8a8a9a', name:'Hero-Rank Sergeant', portrait:'npc_soldier', walk:'soldier', trainer:{ team:[['warchief',42],['lunarfang',42],['gargant',43]], gold:2200,
+      { id:'tw_sold2', x:16, y:4, sp:['R',1], vest:'#8a8a9a', name:'Hero-Rank Sergeant', portrait:'npc_soldier', walk:'soldier', walkH:1.8, trainer:{ team:[['warchief',42],['lunarfang',42],['gargant',43]], gold:2200,
         intro:["Sir Ren said the Hollowborn would come here. Said it'd follow the grief like a dog follows a scent.","I didn't believe him. Now I do."], lose:"You… you didn't finish me. Why?" } },
     ],
     signs:[ { x:2, y:15, text:'Scratched into the bark: TURN BACK. THE OLD ONES COME HERE TO DIE.' } ],
@@ -8479,7 +8479,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206203631';   // stamped with a new id on every release
+const BUILD='20261206204023';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
