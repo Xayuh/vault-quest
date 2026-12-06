@@ -7198,6 +7198,21 @@ function drawSlots(){
     }
     col.appendChild(row);
   }
+  drawAcctLine();
+}
+// who's signed in, with sign out / sign in, under the save slots
+function drawAcctLine(){
+  const col=$('#titlecol'); if(!col) return; col.querySelectorAll('.acctline').forEach(x=>x.remove());
+  const a=el('div','small acctline'); a.style.cssText='margin-top:10px;text-align:center;opacity:.9';
+  if(nwSignedIn()){
+    a.innerHTML=`Signed in as <b></b> · <a href="#" style="color:#ffd98a">Sign out</a>`; a.querySelector('b').textContent=NW.user.email;
+    a.querySelector('a').onclick=async e=>{ e.preventDefault(); if(!(await confirmBox('Sign out? Your saves stay on this device.'))) return;
+      await nwSignOut(); const cb=$('#nwcloudbtn'); cb&&cb.remove(); toast('Signed out.'); drawAcctLine(); nwGate(); };
+  } else {
+    a.innerHTML=`Playing as guest · <a href="#" style="color:#ffd98a">Sign in</a>`;
+    a.querySelector('a').onclick=e=>{ e.preventDefault(); nwGate(); };
+  }
+  col.appendChild(a);
 }
 function confirmBox(q){ return choose(q,['Yes','No']).then(i=>i===0); }
 
@@ -7296,7 +7311,7 @@ const nwMe = () => NW.user && NW.user.id;
 const nwIsGuest = () => !NW.user || NW.user.is_anonymous || !NW.user.email;
 const nwOnline = p => p && p.t && Date.now()-p.t < 3*60*1000;
 const nwAgo = t => { if(!t) return 'a while ago'; const s=(Date.now()-t)/1000; return s<90?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'; };
-function nwEmit(){ NW.listeners.forEach(f=>{ try{ f(); }catch(e){} }); nwBadge(); }
+function nwEmit(){ NW.listeners.forEach(f=>{ try{ f(); }catch(e){} }); nwBadge(); try{ drawAcctLine(); }catch(e){} }
 function nwLoadLib(){
   if(window.supabase) return Promise.resolve(true);
   return new Promise(res=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload=()=>res(!!window.supabase); s.onerror=()=>res(false); document.head.appendChild(s); });
@@ -7383,7 +7398,7 @@ function nwGate(){
   const guest=el('div','btn','Continue as guest'); guest.style.marginTop='12px';
   const note=el('div','small','Guests play offline on this device only: no friends, messages, player guilds or cloud saves. You can sign in later from the Mailbox.'); note.style.cssText='margin-top:6px;opacity:.8';
   card.appendChild(guest); card.appendChild(note); g.appendChild(card); t.appendChild(g);
-  const close=()=>{ g.remove(); };
+  const close=()=>{ g.remove(); drawAcctLine(); };
   guest.onclick=()=>{ sfx('blip'); close(); };
   const fill=()=>{
     if(NW.state==='connecting'){ box.innerHTML='<div class="small">Connecting…</div>'; return; }
@@ -8165,7 +8180,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206152920';   // stamped with a new id on every release
+const BUILD='20261206153113';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
