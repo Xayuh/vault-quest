@@ -686,7 +686,7 @@ const DECOR = {
 const HOUSE_PRICE = 3000;
 function ui2(i,px,extra){ return `<span class="uic" style="background-image:url(art/uiicons2.webp?v=2);width:${px}px;height:${px}px;background-size:${px*4}px ${px*4}px;background-position:${-(i%4)*px}px ${-Math.floor(i/4)*px}px;vertical-align:middle;${extra||''}"></span>`; }
 function styIcon(i,px,extra){ return `<span class="uic" style="background-image:url(art/styleicons.webp?v=2);width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(i%4)*px}px ${-Math.floor(i/4)*px}px;vertical-align:middle;${extra||''}"></span>`; }
-const SK_ART = new Set(['sk_fishing']);   // separate skill icon images that exist in art/
+const SK_ART = new Set(['sk_fishing','sk_cooking']);   // separate skill icon images that exist in art/
 function skIcon(i,px,extra){ if(typeof i==='string' && SK_ART.has(i)) return `<span class="uic" style="width:${px}px;height:${px}px;background:url(art/${i}.webp?v=1) center/contain no-repeat;${extra||''}"></span>`;
   if(typeof i==='string'){ const S=SKILLS.find(x=>x.ic===i); return `<span class="uic" style="width:${px}px;height:${px}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(px*.62)}px;border-radius:50%;background:radial-gradient(#4a2a14,#1a0c06);border:2px solid #c9953e;${extra||''}">${S?S.emo:'✦'}</span>`; } return `<span class="uic" style="background-image:url(art/skillicons.webp);width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(i%4)*px}px ${-Math.floor(i/4)*px}px;${extra||''}"></span>`; }
 function itemIcon(id,px){ if(typeof id==='string' && ITEMS[id].meal) return mealIcon(id,px); if(typeof id==='string' && ITEMS[id].sk!=null) return skIcon(ITEMS[id].sk,px); if(typeof id==='string' && ITEMS[id].t2!=null) return t2Icon(ITEMS[id].t2,px); if(typeof id==='string' && ITEMS[id].uic!=null) return uiIcon(ITEMS[id].uic,px,ITEMS[id].uf?'filter:'+ITEMS[id].uf:''); const i=typeof id==='number'?id:ITEMS[id].ic, C=3; return `<span style="display:inline-block;flex:none;width:${px}px;height:${px}px;background:url(art/items.webp) ${-(i%C)*px}px ${-Math.floor(i/C)*px}px/${C*px}px ${C*px}px no-repeat"></span>`; }
@@ -4329,7 +4329,7 @@ async function mealAfterBattle(sayFn){
 function openCooking(){
   const sc=screen('Cooking'); cookInit();
   const draw=()=>{ sc.body.innerHTML=''; const c=cookInit(), need=craftNeed(c.lv);
-    sc.body.appendChild(el('div','card',`<div class="row" style="justify-content:space-between"><b>🍳 Cooking Lv ${c.lv}</b><span class="small">${c.lv>=CRAFT_MAX?'Max':`${c.xp}/${need} XP`}</span></div><div class="qbar"><i style="width:${c.lv>=CRAFT_MAX?100:Math.round(c.xp/need*100)}%"></i></div>
+    sc.body.appendChild(el('div','card',`<div class="row" style="justify-content:space-between"><b>${skIcon('sk_cooking',20,'vertical-align:middle')} Cooking Lv ${c.lv}</b><span class="small">${c.lv>=CRAFT_MAX?'Max':`${c.xp}/${need} XP`}</span></div><div class="qbar"><i style="width:${c.lv>=CRAFT_MAX?100:Math.round(c.xp/need*100)}%"></i></div>
       <div class="small" style="margin-top:4px">${G.meal&&G.meal.left>0?`Active meal: <b>${MEAL[G.meal.id].n}</b> (${MEAL[G.meal.id].d}, ${G.meal.left} battles left)`:'No meal active. Cook something, then eat it from your Bag.'}</div>`));
     MEALS.forEach(M=>{ const can=c.lv>=M.lv, have=hasMats(M.need), id='meal_'+M.id;
       const card=el('div','card row'); card.style.cssText+=';margin:6px 0;gap:8px'+(can?'':';opacity:.55');
@@ -4504,7 +4504,7 @@ function openMenu(){
     [5,'Hollowborn', openHollowborn], [4,'Shop', openRuneShop], [0,'Team', openTeam], [1,'Bag', ()=>openBag()], [2,'Monster Log', openDex], [3,'Crests', openCrests],
     ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests'+(dailyClaimable()?' <b class="dq-dot">'+dailyClaimable()+'</b>':''), openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<img src="art/ic_mailbox.webp" class="nwic" style="width:44px;height:44px" alt="">','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
   ];
-  if(hasSkill('cook')) items.splice(4,0,['<span class="uic" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:28px;border-radius:8px;background:#2a160a;border:2px solid #c9953e">🍳</span>','Cooking', openCooking]);
+  if(hasSkill('cook')) items.splice(4,0,[skIcon('sk_cooking',44),'Cooking', openCooking]);
   const info=el('div','card',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' Hollowborn · Lv '+hero().lvl:'Hollowborn'}${G.rune&&RUNES.find(r=>r.id===G.rune)?' · '+RUNES.find(r=>r.id===G.rune).n:''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
     <div class="small" style="margin-top:6px">Contracts ${Object.keys(G.caught).length} · Crests ${crestCount()}/${CRESTS.length}${G.house?' · '+ui2(12,18)+' Homeowner':''}</div>`);
@@ -5645,10 +5645,10 @@ function drawNode(c, n, x, y, s, t){
   }
 }
 function gathCard(){
-  const g=gathInit(), row=k=>{ const c=g[k], need=craftNeed(c.lv); return `<div class="row" style="justify-content:space-between;margin-top:4px"><b>${k==='mine'?ui('pick',18):k==='fish'?'🎣':'🌿'} ${GATHER_N[k]} Lv ${c.lv}${k==='mine'&&!G.flags.pickaxe?' <span class="small" style="color:#ff9a7a">(needs a pickaxe)</span>':''}</b><span class="small">${c.lv>=CRAFT_MAX?'MASTER':c.xp+' / '+need+' XP'}</span></div>`; };
+  const g=gathInit(), row=k=>{ const c=g[k], need=craftNeed(c.lv); return `<div class="row" style="justify-content:space-between;margin-top:4px"><b>${k==='mine'?ui('pick',18):k==='fish'?skIcon('sk_fishing',18,'vertical-align:middle'):'🌿'} ${GATHER_N[k]} Lv ${c.lv}${k==='mine'&&!G.flags.pickaxe?' <span class="small" style="color:#ff9a7a">(needs a pickaxe)</span>':''}</b><span class="small">${c.lv>=CRAFT_MAX?'MASTER':c.xp+' / '+need+' XP'}</span></div>`; };
   if(hasSkill('fisher')) fishInit();
   const ck=hasSkill('cook')?cookInit():null;
-  return el('div','card',`<div class="small">Gathering</div>${row('mine')}${row('herb')}${hasSkill('fisher')?row('fish'):''}${ck?`<div class="row" style="justify-content:space-between;margin-top:4px"><b>🍳 Cooking Lv ${ck.lv}</b><span class="small">${ck.lv>=CRAFT_MAX?'MASTER':ck.xp+' / '+craftNeed(ck.lv)+' XP'}</span></div>`:''}`);
+  return el('div','card',`<div class="small">Gathering</div>${row('mine')}${row('herb')}${hasSkill('fisher')?row('fish'):''}${ck?`<div class="row" style="justify-content:space-between;margin-top:4px"><b>${skIcon('sk_cooking',18,'vertical-align:middle')} Cooking Lv ${ck.lv}</b><span class="small">${ck.lv>=CRAFT_MAX?'MASTER':ck.xp+' / '+craftNeed(ck.lv)+' XP'}</span></div>`:''}`);
 }
 
 const bondIc = px => `<span style="display:inline-block;width:${px}px;height:${px}px;background:url(art/bond_heart.webp?v=1) center/contain no-repeat;vertical-align:middle;margin-right:4px"></span>`;
@@ -8451,7 +8451,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206165612';   // stamped with a new id on every release
+const BUILD='20261206165628';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

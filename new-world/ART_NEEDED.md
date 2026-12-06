@@ -47,5 +47,5 @@ walk_ember, walk_takumi, walk_nyle, walk_terran, walk_daiki (hero party leader o
 - ✅ DONE Animal battle sprites: an_hare, an_fowl, an_deer, an_boar, an_crab, an_elk, an_bear
 - ✅ DONE art/hunt_icons.webp (4x3)
 - art/meals.webp: 4x3 sheet in MEALS order (Grilled Skewer, Crispy Minnow Fry, Bone Broth, Hunter's Stew, Herb-Grilled Trout, Ember-Spiced Roast, Marsh Mudcat Gumbo, Frostmint Silverfin, Wayfarer's Pie, Lucky Eel Rolls, Glowfish Soup, Grand Hunt Feast). Then set MEAL_ART = true.
-- Skill icons for Fishing and Cooking (emoji for now)
+- ✅ DONE Skill icons sk_fishing, sk_cooking
 - Portraits npc_pike (Old Pike, fisherman, Hearthvale pond) and npc_marta (Cook Marta, Hearth Lounge)
