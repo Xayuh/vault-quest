@@ -4147,7 +4147,7 @@ setInterval(()=>{ try{
 // Animals roam the wilds (walk into one to hunt it): XP plus meat, bone, hide and feathers. They never take contracts.
 // Old Pike at the Hearthvale pond teaches Fishing (quest: Feathers for Lures). Cook Marta in the Hearth Lounge teaches Cooking (quest: Stocking the Larder).
 // Meals buff you for a number of battles; one meal at a time.
-const HUNT_ART = false;   // flip on once art/hunt_icons.webp (4x4: meat, bone, feather, then the 9 fish) exists
+const HUNT_ART = true;    // flip on once art/hunt_icons.webp (4x4: meat, bone, feather, then the 9 fish) exists
 const MEAL_ART = false;   // flip on once art/meals.webp (4x3, MEALS order) exists
 Object.assign(MATS, {
   meat:     { n:'Raw Meat',  c:'#d0605a', emo:'🍖', hi:0 },
@@ -4163,9 +4163,9 @@ Object.assign(MATS, {
   snapper:  { n:'Red Snapper', c:'#e86a4a', emo:'🐟', hi:10, fish:1 },
   goldfin:  { n:'Goldfin',   c:'#ffd24a', emo:'🐡', hi:11, fish:1 },
 });
-const HUNT_IMG = 'art/hunt_icons.webp';
+const HUNT_IMG = 'art/hunt_icons.webp?v=1';
 function huntIc(k,px){ px=px||18; const M=MATS[k];
-  if(HUNT_ART) return `<span class="uic" style="background-image:url(${HUNT_IMG});width:${px}px;height:${px}px;background-size:${px*4}px ${px*4}px;background-position:${-(M.hi%4)*px}px ${-Math.floor(M.hi/4)*px}px;vertical-align:middle;margin-right:2px"></span>`;
+  if(HUNT_ART) return `<span class="uic" style="background-image:url(${HUNT_IMG});width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(M.hi%4)*px}px ${-Math.floor(M.hi/4)*px}px;vertical-align:middle;margin-right:2px"></span>`;
   return `<span style="display:inline-block;width:${px}px;font-size:${Math.round(px*.85)}px;line-height:${px}px;text-align:center;vertical-align:middle;margin-right:2px">${M.emo}</span>`; }
 
 // ---------- animals ----------
@@ -8449,7 +8449,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206165106';   // stamped with a new id on every release
+const BUILD='20261206165553';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
