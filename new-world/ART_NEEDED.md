@@ -39,3 +39,11 @@ walk_ember, walk_takumi, walk_nyle, walk_terran, walk_daiki (hero party leader o
 | ✅ DONE bgx_thornwood.webp | Deep ancient forest backdrop | Thornwood and the Sanctuary use the Gloomroot backdrop for now |
 | ✅ DONE bgx_brookhollow.webp | Burned farming village / hills | Uses the Whisperwood backdrop for now |
 | Tide Crest icon | Crest list | Uses the Storm crest icon for now |
+
+## Guild Room door (Guild Hall, ground floor lounge) — temporary, drawn in code
+- Where: top wall of the Hearthvale Guild Hall lounge, just right of the stairs up (tile 24,0).
+- Now: a simple code-drawn oak door with a gold "GUILDS" plaque (`drawGuildDoor`).
+- Wanted: a prop image of a heavy guild door set into the wall (front view, about 1 tile wide × 1.5 tiles tall), transparent background, matching the Guild Hall props.
+
+## Guild Room — temporary, built from existing Guild Hall props
+- Map `guildroom` reuses the fireplace, notice board, tables and benches from the Guild Hall. A dedicated room look (banners in the guild's color, trophy wall) can replace them later.

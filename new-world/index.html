@@ -350,6 +350,7 @@ body.land #ftcard{top:calc(max(10px,env(safe-area-inset-top)) + 92px);right:max(
 .pgsw{width:26px;height:26px;border-radius:50%;border:2px solid #0006;cursor:pointer}.pgsw.on{border-color:#fff;box-shadow:0 0 8px #fff8}
 .pgtag{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:26px;padding:0 6px;border-radius:7px;font-weight:900;font-size:12px;color:#fff;text-shadow:0 1px 2px #000a;border:1.5px solid #fff5}
 .pgtag.big{min-width:56px;height:40px;font-size:16px}
+.gemb{display:inline-flex;align-items:center;justify-content:center;border:2px solid;border-radius:10px;flex:none}.grole{font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;background:#3a3a3a;color:#ddd;vertical-align:2px}.grole.leader{background:#6a4a10;color:#ffd98a}.grole.officer{background:#1f3a5a;color:#a8d4ff}.gpost{margin:6px 0;padding:8px 10px}.gpost .mdel{cursor:pointer;opacity:.6;margin-left:6px}.gpost-b{margin-top:5px;white-space:pre-wrap;word-break:break-word;user-select:text}
 .pgrow{gap:10px;margin:5px 0}.pgrow.sel{border-color:#f3c86b}
 .pgchat{height:240px;overflow:auto;background:#0006;border-radius:10px;padding:8px;margin-top:8px;font-size:13px;user-select:text}
 .pgmsg{padding:3px 0;border-bottom:1px solid #ffffff0d}.pgmsg b{color:#f3c86b}.pgmsg.me b{color:#9fe39f}
@@ -963,12 +964,12 @@ MAPS.hearth_forge.rugs=[[3,4.1,5,2.6,'#3a3a42','#c86a2a','smiths']];
 mkRoom('hearth_jewel','Gem Atelier',['hearth',7,21],{ room:'jewel', props:[['pr_jewelcase',4.1,3.55,2.8,3.6],['pr_alch_3',1,1,1.7],['pr_mart_6',3.15,1,.65],['pr_decor_6',7.3,1,1.7],['pr_mart_6',6.4,1,.65],['pr_hall_6',1.05,2,1.3],['pr_hall_1',9.02,2,.92],['pr_decor_4',1,5,1.6],['pr_hall_1',9.02,5,.92]],
   keeper:{ id:'hk_jewel', sp:['R',6], vest:'#3a5a8a', name:'Jewelcrafter Mirela', portrait:'npc_mirela', walk:'mirela', onTalk:n=>jewelTalk(n) } });
 MAPS.hearth_jewel.rugs=[[3,5.15,5,1.8,'#1a3450','#4fb3d8','jewel']];
-const GH1_TILES=["wwwwwwwwwwwwwwwwwwwwwwwwww", "wppppppppRppppppRppppppSpw", "wppppppppRppppppRppppppppw", "wppppppppppccccpRppppppppw", "wppppppppRpppppppppppppppw", "wRRRRRRRRRppppppRppppppppw", "wppppppppRppppppRppppppppw", "wppppppppRpppppppppppppppw", "wpppppppppppppppRRRRpRRRRw", "wppppppppRppppppRppppppppw", "wRRRRRRRRRppppppRppppppppw", "wppppppppRpppppppppppppppw", "wpppppppppppppppRppppppppw", "wppppppppRppppppRppppppppw", "wppppppppRppppppRppppppppw", "wwwwwwwwwwwwwpwwwwwwwwwwww"];
+const GH1_TILES=["wwwwwwwwwwwwwwwwwwwwwwwwpw", "wppppppppRppppppRppppppSpw", "wppppppppRppppppRppppppppw", "wppppppppppccccpRppppppppw", "wppppppppRpppppppppppppppw", "wRRRRRRRRRppppppRppppppppw", "wppppppppRppppppRppppppppw", "wppppppppRpppppppppppppppw", "wpppppppppppppppRRRRpRRRRw", "wppppppppRppppppRppppppppw", "wRRRRRRRRRppppppRppppppppw", "wppppppppRpppppppppppppppw", "wpppppppppppppppRppppppppw", "wppppppppRppppppRppppppppw", "wppppppppRppppppRppppppppw", "wwwwwwwwwwwwwpwwwwwwwwwwww"];
 const GH2_TILES=["wwwwwwwwwwwwwwwwwwwwwwwwww", "wpppppppppRppSpRpppppppppw", "wpppppppppRppppRpppppppppw", "wppppppppppppppRpppppppppw", "wpppppppppRppppRpppppppppw", "wRRRRpRRRRRppppRRRRRpRRRRw", "wppppppppppppppppppppppppw", "wppppppppppppppppppppppppw", "wRRRRRRRRRRppppRRRRRRRRRRw", "wpppppppppRppppRpppppppppw", "wppppppppppppppppppppppppw", "wpppppppppRppppRpppppppppw", "wpppppppppRppppRpppppppppw", "wwwwwwwwwwwwwwwwwwwwwwwwww"];
 // ---------- the Guild Hall: two big floors, every guild with its own corner ----------
 // rugs: [x, y, w, h, base, trim]
 MAPS.guild1={ name:'Guild Hall · Ground Floor', kind:'interior', room:'guild', bg:'bgc_vault', tiles:GH1_TILES, doorX:13,
-  warps:[ {x:13,y:15,to:'hearth',tx:10,ty:32}, {x:23,y:1,to:'guild2',tx:13,ty:2,stairs:1} ], start:[13,14],
+  warps:[ {x:13,y:15,to:'hearth',tx:10,ty:32}, {x:23,y:1,to:'guild2',tx:13,ty:2,stairs:1}, {x:24,y:0,to:'guildroom',tx:6,ty:8,guild:1} ], start:[13,14], gdoor:[24,0],
   rugs:[ [12,4,2,11,'#2e5a3a','#c9953e','entry'], [10.5,1,5,1.8,'#6a2a1a','#c9953e','recep'],
     [1,1,8,4,'#3a3a42','#c86a2a','smiths'], [1,6,8,4,'#3e2450','#9a6ad0','alch'], [1,11,8,4,'#1a3450','#4fb3d8','jewel'],
     [17,9,8,6,'#5a1a1a','#d6a640','registry'], [17,1,5,6,'#4a3018','#a07a3a','lounge'] ],
@@ -3815,101 +3816,222 @@ async function pgInit(){
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeCol = c => /^#[0-9a-fA-F]{6}$/.test(c||'') ? c : '#7a7a8a';
 const PG_COLORS = ['#c84a2a','#d6a640','#3fa36a','#3a88c8','#8a6ad8','#d04a8a','#7a7a8a','#2aa8a0'];
+// ===================== PLAYER GUILDS (Supabase) =====================
+// Rules live in supabase/new-world-guilds.sql. Invite-only: leaders and officers invite friends.
+// Founding costs 10,000 g. Members meet in their Guild Room through the door in the Guild Hall lounge.
+const GUILD_COST = 10000, GUILD_MAX = 30;
+const GLD = { me:null, g:null, at:0 };
+const GROLE = { leader:'Leader', officer:'Officer', member:'Member' }, GROLE_N = { leader:0, officer:1, member:2 };
+const gEmblem = (g,px) => `<span class="gemb" style="border-color:${safeCol(g.color)};background-color:${safeCol(g.color)}44;width:${px+8}px;height:${px+8}px"><span class="nwav" style="width:${px}px;height:${px}px;${avCss(g.emblem|0)}"></span></span>`;
+const gTag = g => `<span class="pgtag" style="background:${safeCol(g.color)}">${esc(g.tag)}</span>`;
+async function gldMine(force){
+  if(!NW.sb || !nwSignedIn()) return null;
+  if(!force && GLD.at && Date.now()-GLD.at<60000) return GLD.me&&GLD.g ? GLD : null;
+  const { data, error } = await NW.sb.from('docs').select('data').eq('path','nwgm/'+nwMe()).maybeSingle();
+  if(error) throw error;
+  GLD.me=data?data.data:null; GLD.g=null;
+  if(GLD.me){ const r=await NW.sb.from('docs').select('data').eq('path','nwg/'+GLD.me.g).maybeSingle(); GLD.g=r.data?{ id:GLD.me.g, ...r.data.data }:null; }
+  GLD.at=Date.now(); return GLD.me&&GLD.g ? GLD : null;
+}
+async function gldTouch(){ const h=hero(); try{ await NW.sb.rpc('nw_guild_touch',{ myname:String(G.name||'').slice(0,16), mylvl:h?h.lvl:1 }); }catch(e){} }
 async function registryTalk(n){
-  await say(["The Guild Registry. Adventurers who want to band together register their companies here.","Your company is shared with every other adventurer playing this world: the roster, the hall chat and the treasury are all live."],n.name,n.portrait);
+  await say(["The Guild Registry. Adventurers who want to band together register their guild here.",
+    `Founding a guild costs ${GUILD_COST.toLocaleString()} gold. After that it's invite only: the leader and officers invite their friends.`,
+    "Every guild gets its own Guild Room. The door is in the lounge corner, past the stairs."],n.name,n.portrait);
   openPlayerGuild();
 }
-async function openPlayerGuild(){
-  let stopAll=()=>{};
-  const sc=screen('Player Guilds', ()=>stopAll());
-  sc.body.appendChild(el('div','card small','Connecting to the Registry…'));
-  if(!nwSignedIn()){ sc.body.innerHTML=''; const c=el('div','card'); c.innerHTML='<b class="fname">Player guilds need an account</b><div class="small">Sign in or create an account to found or join a guild with real players.</div>'; const box=el('div',''); box.style.marginTop='10px'; c.appendChild(box); sc.body.appendChild(c); nwAuthBox(box, async()=>{ await nwAfterSignIn(); sc.close(); openPlayerGuild(); }); return; }
-  const P=await pgInit();
-  if(!P){ sc.body.innerHTML=''; sc.body.appendChild(el('div','card small','The Registry is closed in this view. Player guilds need you to be signed in to Claude with access to this game, so other players can see your company.')); return; }
-  const { db, uid } = P; let unsub=[], meDoc=null, guilds=[];
-  const stop=()=>{ unsub.forEach(u=>{ try{u();}catch(e){} }); unsub=[]; };
-  stopAll=stop;
-  const meRef=db.collection('gmembers').doc(uid);
-  const syncMe=async gid=>{ const body={ guild:gid, name:String(G.name).slice(0,16), lvl:hero()?hero().lvl:1, rank:advRank(), t:Date.now() }; await meRef.set(body); meDoc=body; };
+async function openPlayerGuild(tab0){
+  const sc=screen('Player Guilds');
+  const note=t=>{ sc.body.innerHTML=''; sc.body.appendChild(el('div','card small',t)); };
+  note('Connecting to the Registry…');
+  await nwInit();
+  if(!NW.sb || !nwSignedIn()){ note('<b class="fname">Player guilds need an account</b><br>Sign in from the Mailbox (Account tab) to found or join a guild with real players. Guests can\'t join player guilds.'); return; }
+  const me=nwMe(); let tab=tab0||'roster';
   const render=async()=>{
-    stop(); sc.body.innerHTML='';
-    try{ const s=await meRef.get(); meDoc=s.exists?s.data():null; }catch(e){ meDoc=null; }
-    if(meDoc && meDoc.guild){ return renderGuild(meDoc.guild); }
-    // browse
-    const top=el('div','card'); top.innerHTML='<div class="tt-title" style="margin:0 0 6px">Found a company</div>';
-    const nm=el('input','name'); nm.placeholder='Guild name'; nm.maxLength=22;
-    const tg=el('input','name'); tg.placeholder='Tag (2-4 letters)'; tg.maxLength=4; tg.style.marginTop='6px';
-    let col=PG_COLORS[0]; const cr=el('div','row'); cr.style.cssText='gap:6px;margin-top:8px;flex-wrap:wrap';
-    PG_COLORS.forEach(cc=>{ const d=el('div','pgsw'+(cc===col?' on':'')); d.style.background=cc; d.onclick=()=>{ col=cc; cr.querySelectorAll('.pgsw').forEach(x=>x.classList.toggle('on',x===d)); }; cr.appendChild(d); });
-    const mk=el('div','btn gold'+(G.gold<1000?' dis':''),'Register · 1,000 g'); mk.style.cssText+=';margin-top:10px;text-align:center';
-    mk.onclick=async()=>{ const name=nm.value.trim(), tag=tg.value.trim().toUpperCase();
-      if(name.length<3||!/^[A-Z0-9]{2,4}$/.test(tag)) return toast('Name 3+ letters, tag 2-4 letters or numbers');
-      if(G.gold<1000) return toast('Not enough gold');
-      try{ const ref=await db.collection('guilds').add({ name, tag, color:col, leader:uid, motto:'', created:Date.now() });
-        G.gold-=1000; updateHud(); await syncMe(ref.id); save(true); toast(`Founded [${tag}] ${name}!`); render(); }
-      catch(e){ toast(e&&e.code==='invalid_argument'?'You don\'t have permission to create guilds here':'Registry unavailable, try again'); } };
-    top.append(nm,tg,cr,mk); sc.body.appendChild(top);
-    sc.body.appendChild(el('div','tt-title','Registered companies'));
-    const list=el('div',''); list.appendChild(el('div','small','Loading…')); sc.body.appendChild(list);
-    const tm=setTimeout(()=>{ list.innerHTML='<div class="small">The Registry can\'t be reached right now.</div>'; },10000);
-    unsub.push(db.collection('guilds').orderBy('created','desc').limit(50).onSnapshot(async snap=>{ clearTimeout(tm); guilds=snap.docs.map(d=>({id:d.id,...d.data()}));
-      let mem=[]; try{ mem=(await db.collection('gmembers').limit(500).get()).docs.map(d=>d.data()); }catch(e){}
-      list.innerHTML=''; if(!guilds.length) list.appendChild(el('div','card small','No companies yet. Be the first to found one!'));
-      guilds.forEach(g=>{ const ms=mem.filter(m=>m.guild===g.id); const c=el('div','card row pgrow');
-        c.innerHTML=`<span class="pgtag" style="background:${safeCol(g.color)}">${esc(g.tag)}</span><div style="flex:1"><b>${esc(g.name)}</b><div class="small">${ms.length} member${ms.length===1?'':'s'} · total Lv ${ms.reduce((a,m)=>a+(+m.lvl||0),0)}</div></div>`;
-        const j=el('div','btn sm gold','Join'); j.onclick=async()=>{ try{ await syncMe(g.id); toast(`You joined [${g.tag}]`); render(); }catch(e){ toast('Could not join'); } }; c.appendChild(j); list.appendChild(c); }); }, e=>{ clearTimeout(tm); list.innerHTML='<div class="small">The Registry is unavailable.</div>'; }));
+    let P=null; try{ P=await gldMine(true); }catch(e){ return note('The Registry can\'t be reached right now. Check your connection and try again.'); }
+    if(!sc.isConnected) return; sc.body.innerHTML='';
+    if(P){ gldTouch(); return renderGuild(P); }
+    return renderNone();
   };
-  const renderGuild=async gid=>{
-    sc.body.innerHTML=''; let g=null;
-    try{ const s=await db.doc('guilds/'+gid).get(); g=s.exists?{id:gid,...s.data()}:null; }catch(e){}
-    if(!g){ await meRef.delete().catch(()=>{}); return render(); }
-    await syncMe(gid).catch(()=>{});
+  // ---- not in a guild: invites, found one, browse ----
+  const renderNone=async()=>{
+    const inv=el('div',''); sc.body.appendChild(inv);
+    NW.sb.from('docs').select('path,data').eq('coll','nwgi').then(({data})=>{ const list=(data||[]).map(r=>r.data).filter(d=>d.to===me).sort((a,b)=>b.t-a.t);
+      if(!list.length || !sc.isConnected) return; inv.appendChild(el('div','tt-title','Guild invites'));
+      list.forEach(d=>{ const c=el('div','card row pgrow'); c.innerHTML=`${gEmblem(d,34)}<div style="flex:1"><b>${gTag({tag:d.gtag,color:d.color})} ${esc(d.gname)}</b><div class="small">Invited by ${esc(d.fromName)} · ${nwAgo(d.t)}</div></div>`;
+        const a=el('div','btn sm gold','Join'), x=el('div','btn sm','✕');
+        a.onclick=async()=>{ const { data:r, error }=await NW.sb.rpc('nw_guild_accept',{ gid:d.g });
+          if(error) return toast('Could not join. Try again.');
+          const m={ joined:`You joined [${d.gtag}] ${d.gname}!`, noinvite:'That invite is no longer valid.', inguild:'You are already in a guild.', gone:'That guild has closed.', full:`That guild is full (${GUILD_MAX} members).` };
+          toast(m[r]||'Could not join.'); if(r==='joined'){ playJingle('item'); GLD.at=0; } render(); };
+        x.onclick=async()=>{ await NW.sb.rpc('nw_guild_decline',{ gid:d.g }); render(); };
+        c.append(a,x); inv.appendChild(c); }); });
+    // found
+    const top=el('div','card'); top.innerHTML=`<div class="tt-title" style="margin:0 0 6px">Found a guild</div><div class="small" style="margin-bottom:6px">Costs ${GUILD_COST.toLocaleString()} g. You become its leader and can invite your friends (up to ${GUILD_MAX} members).</div>`;
+    const nm=el('input','name'); nm.placeholder='Guild name (3-22 letters)'; nm.maxLength=22;
+    const tg=el('input','name'); tg.placeholder='Tag (2-4 letters or numbers)'; tg.maxLength=4; tg.style.marginTop='6px';
+    let col=PG_COLORS[0], emb=0;
+    const cr=el('div','row'); cr.style.cssText='gap:6px;margin-top:8px;flex-wrap:wrap';
+    PG_COLORS.forEach(cc=>{ const d=el('div','pgsw'+(cc===col?' on':'')); d.style.background=cc; d.onclick=()=>{ col=cc; cr.querySelectorAll('.pgsw').forEach(x=>x.classList.toggle('on',x===d)); drawEmb(); }; cr.appendChild(d); });
+    const eg=el('div','avgrid'); eg.style.marginTop='8px';
+    const drawEmb=()=>{ eg.innerHTML=''; AVATARS.forEach((n,i)=>{ const b=el('div','avopt'+(i===emb?' on':''),`<span style="${avCss(i)}"></span>`); b.title=n; if(i===emb) b.style.background=col+'66'; b.onclick=()=>{ emb=i; drawEmb(); }; eg.appendChild(b); }); };
+    drawEmb();
+    const mk=el('div','btn gold'+(G.gold<GUILD_COST?' dis':''),`Found guild · ${GUILD_COST.toLocaleString()} g`); mk.style.cssText+=';margin-top:10px;text-align:center';
+    let busy=false;
+    mk.onclick=async()=>{ if(busy) return; const name=nm.value.trim(), tag=tg.value.trim().toUpperCase();
+      if(name.length<3) return toast('The name needs at least 3 letters.');
+      if(!/^[A-Z0-9]{2,4}$/.test(tag)) return toast('The tag needs 2-4 letters or numbers.');
+      if(G.gold<GUILD_COST) return toast(`You need ${GUILD_COST.toLocaleString()} gold.`);
+      if(!(await confirmBox(`Found [${tag}] ${name} for ${GUILD_COST.toLocaleString()} gold?`))) return;
+      busy=true; const { data:r, error }=await NW.sb.rpc('nw_guild_create',{ gname:name, gtag:tag, gcolor:col, gemblem:emb }); busy=false;
+      if(error || !r) return toast('The Registry is busy. Try again.');
+      if(String(r).startsWith('err:')){ const m={ 'err:in_guild':'You are already in a guild.', 'err:bad_name':'The name needs 3-22 letters.', 'err:bad_tag':'The tag needs 2-4 letters or numbers.', 'err:taken':'That name or tag is already taken.' }; return toast(m[r]||'Could not found the guild.'); }
+      G.gold-=GUILD_COST; updateHud(); save(true); GLD.at=0; playJingle('item'); flashScreen();
+      toast(`You founded [${tag}] ${name}!`); render(); };
+    top.append(nm,tg,cr,el('div','small','Emblem'),eg,mk); top.querySelector('.small:last-of-type'); sc.body.appendChild(top);
+    // browse
+    sc.body.appendChild(el('div','tt-title','Registered guilds'));
+    const list=el('div',''); list.appendChild(el('div','small','Loading…')); sc.body.appendChild(list);
+    const [gs,ms]=await Promise.all([ NW.sb.from('docs').select('path,data').eq('coll','nwg').limit(100), NW.sb.from('docs').select('data').eq('coll','nwgm').limit(2000) ]);
+    if(!sc.isConnected) return; list.innerHTML='';
+    const cnt={}; (ms.data||[]).forEach(r=>{ cnt[r.data.g]=(cnt[r.data.g]||0)+1; });
+    const rows=(gs.data||[]).map(r=>({ id:r.path.slice(4), ...r.data, n:cnt[r.path.slice(4)]||0 })).sort((a,b)=>b.n-a.n);
+    if(!rows.length) list.appendChild(el('div','card small','No guilds yet. Be the first to found one!'));
+    rows.forEach(g=>list.appendChild(el('div','card row pgrow',`${gEmblem(g,30)}<div style="flex:1"><b>${gTag(g)} ${esc(g.name)}</b><div class="small">${g.n}/${GUILD_MAX} members${g.motto?' · '+esc(g.motto):''}</div></div>`)));
+    list.appendChild(el('div','small','Guilds are invite only. Ask a friend who is a leader or officer to invite you.'));
+  };
+  // ---- in a guild ----
+  const renderGuild=async P=>{
+    const g=P.g, myRole=P.me.role, boss=myRole==='leader'||myRole==='officer';
     const head=el('div','card row'); head.style.gap='10px';
-    head.innerHTML=`<span class="pgtag big" style="background:${safeCol(g.color)}">${esc(g.tag)}</span><div style="flex:1"><div class="fac-n">${esc(g.name)}</div><div class="small" id="pgmotto">${esc(g.motto||'No motto yet.')}</div></div>`;
+    head.innerHTML=`${gEmblem(g,44)}<div style="flex:1"><div class="fac-n">${gTag(g)} ${esc(g.name)}</div><div class="small">${g.motto?esc(g.motto):(boss?'No motto yet.':'')}</div><div class="small" style="opacity:.8">You are ${GROLE[myRole]==='Officer'?'an':'the'} ${GROLE[myRole]==='Member'?'member':GROLE[myRole]}${myRole==='member'?'':''}</div></div>`;
+    if(myRole==='member') head.querySelector('.small:last-child').textContent='Member';
+    if(boss){ const b=el('div','btn sm','Motto'); b.onclick=async()=>{ const t=await textPrompt('Guild motto',g.motto||'',80); if(t==null) return; const { data:ok }=await NW.sb.rpc('nw_guild_motto',{ txt:t }); toast(ok?'Motto saved.':'Could not save the motto.'); render(); }; head.appendChild(b); }
     sc.body.appendChild(head);
-    const tabs=el('div','tt-styles'); let tab='roster'; const body=el('div','');
-    [['roster','Roster'],['chat','Hall chat'],['treasury','Treasury'],['ranks','Rankings']].forEach(([k,t])=>{ const b=el('div','tt-chip'+(k===tab?' on':''),t); b.onclick=()=>{ tab=k; tabs.querySelectorAll('.tt-chip').forEach(x=>x.classList.toggle('on',x===b)); show(); }; tabs.appendChild(b); });
+    const tabs=el('div','tt-styles'), body=el('div','');
+    const T=[['roster','Roster'],['board','Board']].concat(boss?[['invite','Invite']]:[]);
+    if(!T.find(t=>t[0]===tab)) tab='roster';
+    T.forEach(([k,t])=>{ const b=el('div','tt-chip'+(k===tab?' on':''),t); b.onclick=()=>{ tab=k; tabs.querySelectorAll('.tt-chip').forEach(x=>x.classList.toggle('on',x===b)); show(); }; tabs.appendChild(b); });
     sc.body.append(tabs,body);
-    const show=()=>{ stop(); body.innerHTML='';
-      if(tab==='roster'){ const l=el('div',''); body.appendChild(l);
-        unsub.push(db.collection('gmembers').where('guild','==',gid).onSnapshot(s=>{ l.innerHTML=''; s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.lvl||0)-(a.lvl||0)).forEach(m=>{
-          l.appendChild(el('div','card row pgrow',`${rankBadge(Math.max(0,ADV_RANKS.findIndex(r=>r.r===m.rank)),30)}<div style="flex:1"><b>${esc(m.name)}</b>${m.id===g.leader?' <span class="small" style="color:#ffd36a">· Guild leader</span>':''}${m.id===uid?' <span class="small">(you)</span>':''}<div class="small">Lv ${+m.lvl||1}</div></div>`)); }); }));
-        if(g.leader===uid){ const row=el('div','row'); row.style.cssText='gap:6px;margin-top:8px'; const mi=el('input','name'); mi.maxLength=60; mi.placeholder='Guild motto'; mi.value=g.motto||''; mi.style.flex='1';
-          const mm=el('div','btn sm','Save motto'); mm.onclick=async()=>{ g.motto=mi.value.trim().slice(0,60); try{ await db.doc('guilds/'+gid).update({motto:g.motto}); $('#pgmotto').textContent=g.motto||'No motto yet.'; toast('Motto saved'); }catch(e){ toast('Could not save'); } }; row.append(mi,mm); body.appendChild(row); }
-        const lv=el('div','btn sm','Leave guild'); lv.style.cssText+=';margin:8px 0 0 8px'; lv.onclick=async()=>{ const c=await choose(`Leave [${g.tag}] ${g.name}?`,['Leave','Stay']); if(c!==0) return; try{ await meRef.delete(); }catch(e){} toast('You left the guild'); render(); }; body.appendChild(lv);
+    const show=async()=>{ body.innerHTML='<div class="small">Loading…</div>';
+      if(tab==='roster'){
+        const { data } = await NW.sb.from('docs').select('path,data').eq('coll','nwgm').eq('data->>g',g.id);
+        const mem=(data||[]).map(r=>({ id:r.path.slice(5), ...r.data }));
+        const ids=mem.map(m=>m.id), pr={}; if(ids.length){ const r=await NW.sb.from('docs').select('path,data').in('path',ids.map(i=>'nwp/'+i)); (r.data||[]).forEach(x=>pr[x.path.slice(4)]=x.data); }
+        mem.forEach(m=>{ const p=pr[m.id]; if(p){ m.name=p.name||m.name; m.lvl=p.lvl||m.lvl; m.avatar=p.avatar; m.seen=p.t; m.on=nwOnline(p); m.map=p.map; } else m.seen=m.t; });
+        mem.sort((a,b)=>(GROLE_N[a.role]-GROLE_N[b.role]) || (b.on-a.on) || ((b.lvl||0)-(a.lvl||0)));
+        if(!sc.isConnected || tab!=='roster') return; body.innerHTML='';
+        body.appendChild(el('div','small',`${mem.length}/${GUILD_MAX} members · ${mem.filter(m=>m.on).length} online`));
+        mem.forEach(m=>{ const c=el('div','card row pgrow'+(m.id===me?' sel':''));
+          c.innerHTML=`${nwAvatar(m,38)}<div style="flex:1"><b>${esc(m.name)}</b> <span class="grole ${m.role}">${GROLE[m.role]}</span><div class="small">Lv ${m.lvl||1} · ${m.on?'<span style="color:#8fe08f">Online now</span>':'Last seen '+nwAgo(m.seen)}${m.on&&m.map?' · '+esc(m.map):''}</div></div>`;
+          const can = m.id!==me && (myRole==='leader' || (myRole==='officer' && m.role==='member'));
+          if(can){ c.style.cursor='pointer'; c.onclick=async()=>{
+            const opts=[]; if(myRole==='leader'){ opts.push(m.role==='officer'?'Make member':'Make officer'); opts.push('Make leader'); } opts.push('Remove from guild'); opts.push('Cancel');
+            const i=await choose(`${m.name} (${GROLE[m.role]})`, opts); const o=opts[i];
+            if(o==='Make officer'||o==='Make member'){ const { data:ok }=await NW.sb.rpc('nw_guild_setrole',{ other:m.id, newrole:o==='Make officer'?'officer':'member' }); toast(ok?`${m.name} is now ${o==='Make officer'?'an officer':'a member'}.`:'Could not change their role.'); }
+            if(o==='Make leader'){ if(!(await confirmBox(`Hand the guild to ${m.name}? You will become an officer.`))) return; const { data:ok }=await NW.sb.rpc('nw_guild_setrole',{ other:m.id, newrole:'leader' }); toast(ok?`${m.name} now leads the guild.`:'Could not hand over the guild.'); if(ok){ GLD.at=0; return render(); } }
+            if(o==='Remove from guild'){ if(!(await confirmBox(`Remove ${m.name} from the guild?`))) return; const { data:ok }=await NW.sb.rpc('nw_guild_kick',{ other:m.id }); toast(ok?`${m.name} was removed.`:'Could not remove them.'); }
+            show(); }; }
+          body.appendChild(c); });
+        const lv=el('div','btn sm','Leave guild'); lv.style.cssText+=';margin-top:10px;display:inline-block';
+        lv.onclick=async()=>{ const last=mem.length<=1;
+          const q= last ? `You are the last member. Leaving closes [${g.tag}] ${g.name} for good. Leave?` : myRole==='leader' ? `Leave [${g.tag}] ${g.name}? Leadership passes to your longest-serving officer (or member).` : `Leave [${g.tag}] ${g.name}?`;
+          if(!(await confirmBox(q))) return;
+          const { data:r, error }=await NW.sb.rpc('nw_guild_leave'); if(error) return toast('Could not leave. Try again.');
+          GLD.me=null; GLD.g=null; GLD.at=0; toast(r==='closed'?'The guild has closed.':'You left the guild.');
+          if(G.map==='guildroom'){ sc.querySelector('.top .btn').click(); await warpTo('guild1',24,1); return; }
+          render(); };
+        body.appendChild(lv);
       }
-      if(tab==='chat'){
-        const log=el('div','pgchat'); body.appendChild(log);
-        const row=el('div','row'); row.style.cssText='gap:6px;margin-top:8px'; const inp=el('input','name'); inp.maxLength=160; inp.placeholder='Say something to your guild…'; inp.style.flex='1';
-        const send=el('div','btn sm gold','Send'); row.append(inp,send); body.appendChild(row);
+      if(tab==='board'){
+        const { data } = await NW.sb.from('docs').select('path,data').eq('coll','nwgb').eq('data->>g',g.id).order('updated_at',{ascending:false}).limit(60);
+        if(!sc.isConnected || tab!=='board') return; body.innerHTML='';
+        const row=el('div','row'); row.style.cssText='gap:6px;margin-bottom:8px';
+        const inp=el('input','name'); inp.maxLength=300; inp.placeholder='Post something for your guild…'; inp.style.flex='1';
+        const send=el('div','btn sm gold','Post'); row.append(inp,send); body.appendChild(row);
         let sending=false;
-        send.onclick=async()=>{ const t=inp.value.trim(); if(!t||sending) return; sending=true; try{ await db.collection('gchat').add({ guild:gid, uid, name:String(G.name).slice(0,16), text:t.slice(0,160), t:Date.now() }); inp.value=''; }catch(e){ toast('Message not sent'); } sending=false; };
+        send.onclick=async()=>{ const t=inp.value.trim(); if(!t||sending) return; sending=true;
+          const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+          const { error }=await NW.sb.from('docs').insert({ path:'nwgb/'+id, coll:'nwgb', data:{ g:g.id, from:me, name:String(G.name||'').slice(0,16), avatar:G.avatar|0, body:t.slice(0,300), t:Date.now() } });
+          sending=false; if(error) return toast('Could not post. Try again.'); inp.value=''; sfx('blip'); show(); };
         inp.onkeydown=e=>{ if(e.key==='Enter') send.onclick(); };
-        unsub.push(db.collection('gchat').where('guild','==',gid).orderBy('t','desc').limit(40).onSnapshot(s=>{ const ms=s.docs.map(d=>d.data()).reverse(); log.innerHTML='';
-          if(!ms.length) log.appendChild(el('div','small','No messages yet.'));
-          ms.forEach(m=>{ const d=el('div','pgmsg'+(m.uid===uid?' me':'')); const nmn=el('b',''); nmn.textContent=m.name+': '; const tx=el('span',''); tx.textContent=m.text; d.append(nmn,tx); log.appendChild(d); }); log.scrollTop=log.scrollHeight; }));
+        const posts=(data||[]).map(r=>({ path:r.path, ...r.data })).sort((a,b)=>b.t-a.t);
+        if(!posts.length) body.appendChild(el('div','card small','Nothing on the board yet. Leave the first note!'));
+        posts.forEach(p=>{ const c=el('div','card gpost'); c.innerHTML=`<div class="row" style="gap:8px;align-items:center">${nwAvatar(p,28)}<b style="flex:1">${esc(p.name)}</b><span class="small">${nwAgo(p.t)}</span></div><div class="gpost-b"></div>`;
+          c.querySelector('.gpost-b').textContent=p.body;
+          if(p.from===me || boss){ const d=el('span','mdel','✕'); d.title='Delete'; d.onclick=async()=>{ if(!(await confirmBox('Delete this post?'))) return; await NW.sb.from('docs').delete().eq('path',p.path); show(); }; c.querySelector('.row').appendChild(d); }
+          body.appendChild(c); });
       }
-      if(tab==='treasury'){
-        const info=el('div','card'); body.appendChild(info);
-        const draw=(tot,mine)=>{ const lvl=Math.floor(Math.sqrt(tot/2000)); info.innerHTML=`<div class="tt-title" style="margin:0 0 4px">Guild level ${lvl}</div><div class="small">${tot.toLocaleString()} g donated in total · you gave ${mine.toLocaleString()} g</div><div class="small" style="margin-top:4px">Each guild level gives every member +2% gold and XP from battles (now +${2*lvl}%).</div>`; G.pgLvl=lvl; tbReset(); };
-        unsub.push(db.collection('gdon').where('guild','==',gid).limit(1000).onSnapshot(s=>{ let tot=0,mine=0; s.docs.forEach(d=>{ const x=d.data(); tot+=+x.amt||0; if(x.uid===uid) mine+=+x.amt||0; }); draw(tot,mine); }));
-        [100,500,2000].forEach(a=>{ const b=el('div','btn sm gold'+(G.gold<a?' dis':''),`Donate ${a.toLocaleString()} g`); b.style.cssText+=';margin:8px 6px 0 0;display:inline-block'; b.onclick=async()=>{ if(G.gold<a) return; try{ await db.collection('gdon').add({ guild:gid, uid, amt:a, t:Date.now() }); G.gold-=a; updateHud(); save(true); toast(`Donated ${a} g`); }catch(e){ toast('Donation failed'); } }; body.appendChild(b); });
-      }
-      if(tab==='ranks'){
-        const l=el('div',''); l.appendChild(el('div','small','Loading…')); body.appendChild(l);
-        (async()=>{ try{ const [gs,ms,ds]=await Promise.all([db.collection('guilds').limit(200).get(), db.collection('gmembers').limit(1000).get(), db.collection('gdon').limit(1000).get()]);
-          const M=ms.docs.map(d=>d.data()), D=ds.docs.map(d=>d.data());
-          const rows=gs.docs.map(d=>{ const x=d.data(), mem=M.filter(m=>m.guild===d.id), don=D.filter(z=>z.guild===d.id).reduce((a,z)=>a+(+z.amt||0),0);
-            return { id:d.id, ...x, n:mem.length, lv:mem.reduce((a,m)=>a+(+m.lvl||0),0), don, score:mem.reduce((a,m)=>a+(+m.lvl||0),0)*10+Math.floor(don/100) }; }).sort((a,b)=>b.score-a.score);
-          l.innerHTML=''; rows.slice(0,20).forEach((r,i)=>l.appendChild(el('div','card row pgrow'+(r.id===gid?' sel':''),`<b style="width:24px">${i+1}</b><span class="pgtag" style="background:${safeCol(r.color)}">${esc(r.tag)}</span><div style="flex:1"><b>${esc(r.name)}</b><div class="small">${r.n} members · total Lv ${r.lv} · treasury ${r.don.toLocaleString()} g</div></div><b class="gold">${r.score}</b>`)));
-          l.appendChild(el('div','small','Score = total member levels × 10 + treasury ÷ 100.'));
-        }catch(e){ l.innerHTML='<div class="small">Rankings unavailable.</div>'; } })();
+      if(tab==='invite'){
+        await nwRefresh();
+        const fr=NW.fr.filter(f=>f.status==='accepted');
+        const ids=fr.map(f=>f.other);
+        const [ms,iv]=await Promise.all([ ids.length?NW.sb.from('docs').select('path,data').in('path',ids.map(i=>'nwgm/'+i)):{data:[]}, NW.sb.from('docs').select('path,data').eq('coll','nwgi').eq('data->>g',g.id) ]);
+        if(!sc.isConnected || tab!=='invite') return; body.innerHTML='';
+        const inG={}; (ms.data||[]).forEach(r=>inG[r.path.slice(5)]=r.data.g); const pend={}; (iv.data||[]).forEach(r=>pend[r.data.to]=r.data);
+        body.appendChild(el('div','small',`Invite friends to the guild. Add friends in the Mailbox (Friends tab) with their friend code.`));
+        if(!fr.length) body.appendChild(el('div','card small','You have no friends added yet.'));
+        fr.forEach(f=>{ const p=NW.profs[f.other]||{}; const c=el('div','card row pgrow');
+          const st = inG[f.other]===g.id ? 'In your guild' : inG[f.other] ? 'In another guild' : pend[f.other] ? 'Invited' : '';
+          c.innerHTML=`${nwAvatar(p,36)}<div style="flex:1"><b>${esc(nwName(f.other))}</b><div class="small">Lv ${p.lvl||1}${st?' · '+st:''}</div></div>`;
+          if(!inG[f.other] && !pend[f.other]){ const b=el('div','btn sm gold','Invite'); b.onclick=async()=>{ b.classList.add('dis');
+            const { data:r, error }=await NW.sb.rpc('nw_guild_invite',{ other:f.other });
+            if(error) { b.classList.remove('dis'); return toast('Could not send the invite.'); }
+            const m={ sent:`Invite sent to ${nwName(f.other)}!`, norole:'Only leaders and officers can invite.', notfriend:'You can only invite friends.', inguild:'They are already in a guild.', full:`Your guild is full (${GUILD_MAX}).` };
+            toast(m[r]||'Could not send the invite.');
+            if(r==='sent'){ const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+              NW.sb.from('docs').insert({ path:'nwm/'+id, coll:'nwm', data:{ from:me, to:f.other, fromName:String(G.name||'').slice(0,16), kind:'ginvite', t:Date.now(),
+                body:`${String(G.name||'A friend').slice(0,16)} invited you to join [${g.tag}] ${g.name}! Talk to Registrar Tobin at the Guild Registry in the Hearthvale Guild Hall to accept.` } }).then(()=>{}); }
+            show(); }; c.appendChild(b); }
+          else if(pend[f.other]){ const b=el('div','btn sm','Cancel'); b.onclick=async()=>{ await NW.sb.rpc('nw_guild_uninvite',{ other:f.other }); show(); }; c.appendChild(b); }
+          body.appendChild(c); });
       }
     };
     show();
   };
   render();
 }
+// small text prompt (motto)
+function textPrompt(title, val, max){
+  return new Promise(res=>{ UI_BUSY++;
+    const ov=el('div','ov dim'); ov.style.zIndex=50; const d=el('div','panel saybox'); ov.appendChild(d);
+    d.appendChild(el('b','',title)); const inp=el('input','name'); inp.maxLength=max||60; inp.value=val||''; d.appendChild(inp);
+    const r=el('div','row'); r.style.cssText='gap:6px;margin-top:8px';
+    const done=v=>{ if(!ov.isConnected) return; ov.remove(); UI_BUSY--; res(v); };
+    const ok=el('div','btn gold','Save'); ok.onclick=()=>done(inp.value.trim()); const x=el('div','btn','Cancel'); x.onclick=()=>done(null);
+    inp.onkeydown=e=>{ if(e.key==='Enter') ok.onclick(); };
+    r.append(ok,x); d.appendChild(r); view().appendChild(ov); setTimeout(()=>inp.focus(),50); });
+}
+// ---------- the Guild Room door and the room itself ----------
+async function guildDoor(){
+  const no=lines=>say(lines);
+  if(!nwSignedIn()){ await no(["A heavy oak door with a brass plate: GUILD ROOMS · MEMBERS ONLY.","You need an account and a guild to go in. Sign in from the Mailbox first."]); return false; }
+  let P=null; try{ P=await gldMine(); }catch(e){ await no(["The door won't budge. (Couldn't reach the Registry. Check your connection.)"]); return false; }
+  if(!P){ await no(["A heavy oak door with a brass plate: GUILD ROOMS · MEMBERS ONLY.","Found a guild or accept an invite at the Guild Registry to get your key."]); return false; }
+  const g=P.g, M=MAPS.guildroom;
+  M.name=`[${g.tag}] ${g.name}`; M.zones=[[`${g.tag} · ${g.name}`,7,0.15,safeCol(g.color)]]; M.rugs[0][5]=safeCol(g.color); STATIC.key='';
+  return true;
+}
+async function guildRoomEnter(){
+  const P=GLD.me&&GLD.g?GLD:null; if(!P) return;
+  if(MP.ch && !MP.guild){ toast(`You left ${MP.hostName||'the shared world'}.`); await mpLeave(true); }
+  if(MP.guild && MP.guild.id===P.g.id) return;
+  const ok=await mpConnect('guild:'+P.g.id, 'nwgroom-'+P.g.id, P.g.tag);
+  if(!ok) return toast('Could not connect to the Guild Room. You can still look around.');
+  MP.guild={ id:P.g.id, tag:P.g.tag, name:P.g.name, color:P.g.color }; mpPill(); gldTouch();
+}
+function guildRoomCheck(map){
+  if(map==='guildroom') guildRoomEnter();
+  else if(MP.guild) mpLeave(true);
+}
+MAPS.guildroom={ name:'Guild Room', kind:'interior', room:'guild', bg:'bgc_vault', doorX:6,
+  tiles:['wwwwwwwwwwwwww','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wwwwwwpwwwwwww'],
+  warps:[ {x:6,y:9,to:'guild1',tx:24,ty:1} ], start:[6,8],
+  rugs:[ [3.5,3.5,7,3.6,'#3a2418','#c9953e','registry'] ],
+  zones:[],
+  props:[ ['pr_gfire',1,1,2.3], ['pr_hall_3',5.3,1,1.4,null,'gboard'], ['pr_hall_2',7.4,0,2.2], ['pr_hall_6',10.6,1,1.4,null,'gbank'], ['pr_decor_5',12,1,1.1],
+    ['pr_gtable',5.9,4,2.25], ['pr_hall_4',1,5,1.9], ['pr_hall_4',11,5,1.9], ['pr_hall_7',1,8,1], ['pr_hall_7',12,8,1], ['pr_hall_5',4.2,8,.8], ['pr_hall_5',8.2,8,.8] ],
+  npcs:[] };
 
 // ===================== UI =====================
 let UI_BUSY = 0; // >0 while a dialog/screen blocks the overworld
@@ -4475,6 +4597,18 @@ function drawRugs(c,m,s){
     if(w>=3&&h>=3){ c.save(); c.globalAlpha=.35; c.fillStyle=trim; c.beginPath(); const cx=X+W/2, cy=Y+H/2, r=Math.min(W,H)*.22; c.moveTo(cx,cy-r); c.lineTo(cx+r,cy); c.lineTo(cx,cy+r); c.lineTo(cx-r,cy); c.fill(); c.restore(); }
     c.fillStyle=trim; for(let i=0;i<W;i+=s*.18){ c.fillRect(X+i,Y-s*.06,s*.05,s*.06); c.fillRect(X+i,Y+H,s*.05,s*.06); } });
 }
+// temporary art: the Guild Room door (logged in ART_NEEDED.md)
+function drawGuildDoor(c,tx,ty,s){
+  const x=tx*s, y=ty*s, top=y-s*.55, w=s, h=s*1.55;
+  c.fillStyle='#2a2420'; c.fillRect(x-s*.06,top-s*.08,w+s*.12,h+s*.08);           // stone frame
+  c.fillStyle='#6b6258'; c.fillRect(x-s*.02,top-s*.04,w+s*.04,s*.08);
+  c.fillStyle='#4a2a14'; c.beginPath(); c.moveTo(x+s*.08,y+s); c.lineTo(x+s*.08,top+s*.35); c.quadraticCurveTo(x+s*.5,top-s*.02,x+s*.92,top+s*.35); c.lineTo(x+s*.92,y+s); c.fill();
+  c.strokeStyle='#2a160a'; c.lineWidth=s*.03; for(let i=1;i<4;i++){ const xx=x+s*.08+i*s*.21; c.beginPath(); c.moveTo(xx,top+s*.2); c.lineTo(xx,y+s); c.stroke(); }
+  c.fillStyle='#8a6a2a'; c.fillRect(x+s*.08,top+s*.55,s*.84,s*.06); c.fillRect(x+s*.08,y+s*.55,s*.84,s*.06); // iron bands
+  c.fillStyle='#d6a640'; c.beginPath(); c.arc(x+s*.74,y+s*.25,s*.06,0,7); c.fill();                     // handle
+  c.fillStyle='#c9953e'; c.fillRect(x+s*.22,top+s*.28,s*.56,s*.2); c.fillStyle='#2a1206';
+  c.font=`bold ${Math.round(s*.12)}px Georgia,serif`; c.textAlign='center'; c.textBaseline='middle'; c.fillText('GUILDS',x+s*.5,top+s*.385); c.textAlign='left'; c.textBaseline='alphabetic';
+}
 function drawZones(c,m,s){
   (m.zones||[]).forEach(([name,x,y,col])=>{ c.font=`bold ${Math.round(s*.22)}px Georgia,serif`; const tw=c.measureText(name).width, pw=tw+s*.5, ph=s*.36, px=x*s-pw/2, py=y*s;
     c.fillStyle='rgba(20,12,6,.82)'; rr(c,px,py,pw,ph,s*.08); c.fill(); c.strokeStyle=col; c.lineWidth=s*.04; rr(c,px,py,pw,ph,s*.08); c.stroke();
@@ -4655,6 +4789,7 @@ function buildStatic(){
   const c=oc.getContext('2d'); c.translate(0,pad*TS);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++) drawTile(c,m.tiles[y][x],x,y,TS,m);
   if(m.rugs||m.zones){ drawRugs(c,m,TS); for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(m.tiles[y][x]==='R') drawRail(c,x,y,TS,m); }
+  if(m.gdoor) drawGuildDoor(c,m.gdoor[0],m.gdoor[1],TS);
   BANNER_Q=[]; (m.buildings||[]).forEach(b=>drawBuilding(c,b,TS));
   (m.signs||[]).forEach(sg=>{ const x=sg.x*TS,y=sg.y*TS; if(tilesReady()){ drawTileImg(c,12,x,y,TS); return; } c.fillStyle='#6b4423'; c.fillRect(x+TS*.45,y+TS*.45,TS*.1,TS*.5); c.fillStyle='#b8834a'; rr(c,x+TS*.12,y+TS*.15,TS*.76,TS*.4,TS*.06); c.fill(); c.fillStyle='#6b4423'; c.fillRect(x+TS*.22,y+TS*.28,TS*.56,TS*.04); c.fillRect(x+TS*.22,y+TS*.38,TS*.4,TS*.04); });
   STATIC={key,canvas:oc,pad};
@@ -4842,6 +4977,7 @@ function tryMove(dir){
 async function afterStep(){
   const m=curMap();
   const w=(m.warps||[]).find(w=>w.x===G.x&&w.y===G.y);
+  if(w && w.guild && !(await guildDoor())){ HELD=null; const back=DIRS[OPP[G.dir]]; G.x+=back[0]; G.y+=back[1]; G.dir=OPP[G.dir]; return; }
   if(w && w.req && !G.flags[w.req]){ HELD=null; await say(w.reqMsg); const back=DIRS[OPP[G.dir]]; G.x+=back[0]; G.y+=back[1]; G.dir=OPP[G.dir]; return; }
   if(w && w.mist && !G.flags.mist_open){ HELD=null; await warpTo('mistwood',11,16); return say(["The mist thickens until you can't see your own hands.","When it clears... you're back where the path began."]); }
   if(w){ return warpTo(w.to, w.tx, w.ty, w.stairs); }
@@ -4886,6 +5022,7 @@ async function warpInner(map, x, y, stairs){
   const M=MAPS[map];
   if(x==null||y==null){ [x,y]=M.start; }
   G.map=map; G.x=x; G.y=y;
+  try{ guildRoomCheck(map); }catch(e){}
   if(stairs && blocked(M,x,y)){ // step off occupied tiles
     for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]) if(!blocked(M,x+dx,y+dy)){ G.x=x+dx; G.y=y+dy; break; }
   }
@@ -4938,6 +5075,7 @@ async function interact(){
   if(pr && pr[5]==='alch') return openAlchemy();
   if(pr && pr[5]==='board') return openBoard();
   if(pr && pr[5]==='gbank') return openPlayerGuild();
+  if(pr && pr[5]==='gboard') return openPlayerGuild('board');
   const nd=nodeAt(m,x,y); if(nd) return harvestNode(nd);
   if(altarAt(m,x,y)) return openAltar();
   const ch=chestAt(m,x,y);
@@ -6975,6 +7113,7 @@ async function elricTalk(n){
 }
 
 async function startWorld(isNew){
+  if(G.map==='guildroom'){ G.map='guild1'; G.x=24; G.y=1; G.dir='down'; }
   setTimeout(()=>Object.values(MAPS).forEach(M=>{ try{ preloadMap(M); }catch(e){} }), 1500);
   G.quests=G.quests||{}; if(G.flags.starter && !hasSkill('tamer') && !G.quests.q_elric){ G.quests.q_elric={s:'active',c:[0]}; G.track='q_elric'; }
   $('#hud').style.display='flex'; resize(); updateHud(); skyInit(); skyHud(); mapMusic(); skyAudio(); G.team.forEach(bondInit); (G.box||[]).forEach(bondInit); gearInit(); gearRename(); contractTrim();
@@ -6987,6 +7126,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-05-guilds', date:'Dec 5, 2026', title:'Player Guilds',
+    body:'Team up with your friends in a guild of your own!\n\n• Talk to Registrar Tobin at the Guild Registry (Hearthvale Guild Hall) to found a guild for 10,000 g. Pick a name, a 2-4 letter tag, a color and an emblem.\n• Guilds are invite only. The leader and officers invite friends from the Invite tab, up to 30 members.\n• The Roster shows everyone\'s level and who is online. Leaders can promote officers, hand over the guild or remove members.\n• Leave notes for each other on the guild Board.\n• Use the GUILDS door in the Guild Hall lounge (top right, next to the stairs) to enter your Guild Room. Guild mates who are in the room show up live, and you can Say hi, trade or team up.\n\nYou need an account to join a guild. Your faction in the Guild Hall stays the same.' },
   { id:'2026-12-05-daily', date:'Dec 5, 2026', title:'Daily Quests',
     body:'Every day you get 3 new Daily Quests. Find them at the top of the Quests screen.\n\n• Goals like defeating monsters, hunting one element, gathering, selling gear, forming contracts, brewing or forging.\n• Each one pays gold and an item. Tap Claim when it\'s done.\n• Finish all 3 for a bonus gear piece and extra gold.\n• Come back every day to build a streak. Every 7 days in a row gives a big reward and better bonus gear.\n\nNew quests arrive at midnight. A red number on Quests in the menu means something is ready to claim.' },
   { id:'2026-12-04-gearlvl', date:'Dec 4, 2026', title:'Gear level requirements',
@@ -7184,7 +7325,7 @@ function mpOnPos(p){
   if(!p || p.id===nwMe()) return;
   const known=!!MP.peers[p.id], o=MP.peers[p.id]||(MP.peers[p.id]={});
   Object.assign(o,p); o.t0=performance.now(); o.seen=Date.now();
-  if(!known){ toast(mpHosting()?`${p.name} joined your world!`:`You see ${p.name}!`); mpPill(); }
+  if(!known){ toast(MP.guild?`${p.name} is in the Guild Room!`:mpHosting()?`${p.name} joined your world!`:`You see ${p.name}!`); mpPill(); }
   if(p.id===MP.host && MP.warpTo) mpGoToHost(p);
 }
 async function mpGoToHost(p){
@@ -7231,7 +7372,7 @@ async function mpConnect(host, chName, hostName){
       if(TR.on && key===TR.with) trClose(`${TR.wname} left. The trade was cancelled.`);
       if(B && B.allyId===key && B.allyRes){ clearTimeout(B.allyT); const r=B.allyRes; B.allyRes=null; r(null); }
       if(key===MP.host && !mpHosting()){ toast(`${MP.hostName||'Your friend'} left. You're back in your own world.`); mpLeave(true); }
-      else if(p) toast(`${p.name} left your world.`);
+      else if(p) toast(MP.guild?`${p.name} left the Guild Room.`:`${p.name} left your world.`);
     });
   await new Promise(res=>{ let done=false; const fin=()=>{ if(!done){ done=true; res(); } };
     ch.subscribe(async st=>{ if(st==='SUBSCRIBED'){ try{ await ch.track({ name:mpMe().name, t:Date.now() }); }catch(e){} ch.send({ type:'broadcast', event:'hello', payload:{ id:me } }); MP.sent=''; fin(); }
@@ -7266,7 +7407,7 @@ async function mpLeave(quiet){
   if(mpHosting()) try{ ch.send({ type:'broadcast', event:'end', payload:{ id:nwMe() } }); }catch(e){}
   if(CO.on) coopClose('');
   if(TR.on) trClose('The trade was cancelled.');
-  MP.ch=null; MP.peers={}; MP.host=null; MP.warpTo=false; MP.mine=null;
+  MP.ch=null; MP.peers={}; MP.host=null; MP.warpTo=false; MP.mine=null; MP.guild=null;
   try{ await ch.untrack(); }catch(e){} try{ NW.sb.removeChannel(ch); }catch(e){}
   mpPill(); if(!quiet) toast('You left the shared world.');
 }
@@ -7276,6 +7417,7 @@ function mpPill(){
   const n=Object.keys(MP.peers).length;
   const who=mpHosting() ? (n?`<b>${n}</b> friend${n>1?'s':''} here`:'Waiting for friends…') : `In <b>${esc(MP.hostName||'a friend')}</b>'s world`;
   p.innerHTML=`<span>${ui('house',16)} ${who}</span>`;
+  if(MP.guild){ p.innerHTML=`<span>${ui('house',16)} <b>[${esc(MP.guild.tag)}]</b> Guild Room${n?` · <b>${n+1}</b> here`:''}</span>`; const say=el('div','btn gold','Say'); say.onclick=e=>{ e.stopPropagation(); mpSayBox(); }; if(n){ const tr=el('div','btn gold','Trade'); tr.onclick=e=>{ e.stopPropagation(); trStart(); }; p.appendChild(tr); } p.appendChild(say); p.style.display='flex'; return; }
   const say=el('div','btn gold','Say'); say.onclick=e=>{ e.stopPropagation(); mpSayBox(); };
   const lv=el('div','btn',mpHosting()?'End':'Leave'); lv.onclick=async e=>{ e.stopPropagation(); if(await confirmBox(mpHosting()?'End the session? Friends in your world go back to their own.':'Leave and go back to your own world?')) mpLeave(); };
   if(n){ const tr=el('div','btn gold','Trade'); tr.onclick=e=>{ e.stopPropagation(); trStart(); }; p.appendChild(tr); }
@@ -7883,7 +8025,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206001056';   // stamped with a new id on every release
+const BUILD='20261206023215';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
