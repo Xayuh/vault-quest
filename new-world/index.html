@@ -986,7 +986,7 @@ MAPS.guild1={ name:'Guild Hall · Ground Floor', kind:'interior', room:'guild', 
     // Jewelers
     ['pr_alch_3',1,11,1.6], ['pr_decor_4',3,11,1.7], ['pr_decor_6',6.6,11,1.7], ['pr_hall_6',1,13,1.4], ['pr_mart_6',7.9,14,.8],
     // Lounge
-    ['pr_stairs_up',22.05,1.15,1.9,0], ['pr_gfire',17,1,2.3], ['pr_decor_5',19.6,1,1.1], ['pr_gtable',18.7,3,2.25], ['pr_gbar',17.05,5,4.8], ['pr_mart_7',23.65,4,1.3], ['pr_hall_7',24,6,1],
+    ['pr_stairs_up',22.05,1.15,1.9,0], ['pr_gdoor',23.88,0,1.24,0.02], ['pr_gfire',17,1,2.3], ['pr_decor_5',19.6,1,1.1], ['pr_gtable',18.7,3,2.25], ['pr_gbar',17.05,5,4.8], ['pr_mart_7',23.65,4,1.3], ['pr_hall_7',24,6,1],
     // Registry
     ['pr_hall_1',17,9,1.1], ['pr_mart_2',18.4,9,1.6], ['pr_hall_0',21,10,2], ['pr_decor_2',23.4,9,1.5], ['pr_hall_6',23,12,1.5,null,'gbank'], ['pr_decor_3',17,13,1.6], ['pr_hall_5',20.2,13,.8] ],
   npcs:[
@@ -4070,14 +4070,30 @@ async function gStatueLoad(){
     .sort((a,b)=>(GROLE_N[a.role]-GROLE_N[b.role])||(b.t||0)-(a.t||0)).slice(0,GSPOTS.length);
   GSTAT.gid=gid; GSTAT.at=Date.now();
 }
+// guild banners are white cloth tinted to the guild's color (cloth mask: pr_gbanner_m)
+const GBAN={};
+function gBannerImg(col){
+  if(GBAN[col]) return GBAN[col]; const b=propImg('pr_gbanner'), mk=propImg('pr_gbanner_m'); if(!b||!mk) return null;
+  const w=b.naturalWidth, h=b.naturalHeight, cv=document.createElement('canvas'); cv.width=w; cv.height=h; const x=cv.getContext('2d');
+  x.drawImage(b,0,0); const t=document.createElement('canvas'); t.width=w; t.height=h; const y=t.getContext('2d');
+  y.drawImage(mk,0,0); y.globalCompositeOperation='multiply'; y.fillStyle=col; y.fillRect(0,0,w,h); y.globalCompositeOperation='destination-in'; y.drawImage(mk,0,0);
+  x.drawImage(t,0,0); return (GBAN[col]=cv);
+}
+function gRoomLive(ents,c,ox,oy,s){
+  const M=MAPS.guildroom; if(G.map!=='guildroom' || !GLD.g) return;
+  if(M.banners){ const im=gBannerImg(safeCol(GLD.g.color)); if(im) [4.32,9.9].forEach(x=>{ const w=s*.62, h=w*im.height/im.width, X=ox+x*s, B=oy+2.0*s;
+    ents.push({ y:1.0, d:()=>{ c.drawImage(im,X,B-h,w,h); c.font=`bold ${Math.round(s*.26)}px Georgia,serif`; c.textAlign='center'; c.fillStyle='rgba(255,236,170,.95)'; c.strokeStyle='rgba(40,20,5,.7)'; c.lineWidth=s*.04;
+      const tag=String(GLD.g.tag||''); [...tag].forEach((ch,i)=>{ const ty=B-h+h*.32+i*s*.27; c.strokeText(ch,X+w/2,ty); c.fillText(ch,X+w/2,ty); }); c.textAlign='left'; } }); }); }
+  if(M.chandelier){ const im=propImg('pr_gchandelier'); if(im){ const w=s*1.9, h=w*im.naturalHeight/im.naturalWidth; ents.push({ y:99, d:()=>{ c.save(); c.globalAlpha=.95; c.drawImage(im, ox+7*s-w/2, oy+2.05*s, w, h); c.restore(); } }); } }
+}
 function gStatues(ents,c,ox,oy,s){
   if(G.map!=='guildroom' || !GSTAT.list.length) return;
   const gold=GLD.g && gLevel(GLD.g.xp)>=8;
   GSTAT.list.forEach((p,i)=>{ if(MP.peers[p.id] && MP.peers[p.id].map==='guildroom') return;
     const [x,y]=GSPOTS[i], cx=ox+x*s+s/2, by=oy+y*s+s*.95;
     if(!p._px) p._px=pxForLook(p.look||null,p.rune||null,null);
-    ents.push({ y, d:()=>{ c.fillStyle='#5a544c'; c.fillRect(cx-s*.36,by-s*.12,s*.72,s*.2); c.fillStyle='#7a736a'; c.fillRect(cx-s*.36,by-s*.16,s*.72,s*.06);
-      c.save(); c.filter=(gold&&i<3)?'grayscale(1) sepia(1) saturate(3) brightness(1.05)':'grayscale(1) brightness(.95) contrast(.9)'; drawPx(c,p._px,'down',0,cx,by-s*.12,s); c.restore();
+    ents.push({ y, d:()=>{ const pd=propImg('pr_gpedestal'); if(pd){ const w=s*.95, h=w*pd.naturalHeight/pd.naturalWidth; c.drawImage(pd,cx-w/2,by+s*.06-h,w,h); } else { c.fillStyle='#5a544c'; c.fillRect(cx-s*.36,by-s*.12,s*.72,s*.2); }
+      c.save(); c.filter=(gold&&i<3)?'grayscale(1) sepia(1) saturate(2.2) brightness(.85) contrast(1.1)':'grayscale(1) brightness(.95) contrast(.9)'; drawPx(c,p._px,'down',0,cx,by-s*.3,s); c.restore();
       c.font=`bold ${Math.round(s*.2)}px system-ui,sans-serif`; c.textAlign='center'; const nm=String(p.name||'?').slice(0,12), w=c.measureText(nm).width+s*.16;
       c.fillStyle='rgba(20,14,8,.75)'; c.fillRect(cx-w/2,by+s*.1,w,s*.26); c.fillStyle='#e8d8b0'; c.fillText(nm,cx,by+s*.29); c.textAlign='left'; } }); });
 }
@@ -4085,18 +4101,16 @@ function gStatues(ents,c,ox,oy,s){
 function gRoomDecor(){
   const M=MAPS.guildroom, lv=GLD.g?gLevel(GLD.g.xp):1;
   M.props=M.baseProps.map(p=>p.slice());
-  if(lv>=4) M.props.push(['pr_gtable',9.4,6.2,1.9], ['pr_decor_2',12,2.6,1.3]);
-  if(lv>=6) M.props.push(['pr_hall_7',1.1,3.2,1]);
+  if(lv>=4){ M.props=M.props.filter(p=>p[0]!=='pr_hall_2'); M.props.push(['pr_gtrophy',7.05,0,2.7], ['pr_gtable',9.4,6.2,1.9]); }
+  if(lv>=6){ M.props=M.props.filter(p=>!(p[0]==='pr_hall_4'&&p[1]<2)); M.props.push(['pr_gwork',0.9,5,3,null,'gwork']); }
   M.banners = lv>=2; M.emblemFloor = lv>=5; M.chandelier = lv>=10;
   M.props.forEach(p=>{ if(p[0]==='pr_gfire' && lv>=3) p[5]='grest'; });
   STATIC.key='';
 }
 function gRoomOverlay(c,m,s){
   if(m!==MAPS.guildroom || !GLD.g) return; const col=safeCol(GLD.g.color);
-  if(m.banners) [[4.4,0],[9.75,0]].forEach(([x,y])=>{ const X=x*s, Y=y*s-s*.4, W=s*.72; c.fillStyle='#3a2a14'; c.fillRect(X-s*.05,Y,W+s*.1,s*.06); c.fillStyle=col; c.beginPath(); c.moveTo(X,Y+s*.05); c.lineTo(X+W,Y+s*.05); c.lineTo(X+W,Y+s*1.05); c.lineTo(X+W/2,Y+s*.85); c.lineTo(X,Y+s*1.05); c.fill();
-    c.fillStyle='rgba(255,230,160,.9)'; c.font=`bold ${Math.round(s*.22)}px Georgia,serif`; c.textAlign='center'; c.fillText(String(GLD.g.tag||''),X+W/2,Y+s*.55); c.textAlign='left'; });
   if(m.emblemFloor){ c.save(); c.globalAlpha=.35; c.fillStyle=col; c.beginPath(); c.arc(7*s,6.3*s,s*.7,0,7); c.fill(); c.restore(); }
-  if(m.chandelier){ c.save(); c.globalAlpha=.25; const g=c.createRadialGradient(7*s,4.5*s,s*.2,7*s,4.5*s,s*4); g.addColorStop(0,'#ffd98a'); g.addColorStop(1,'rgba(255,217,138,0)'); c.fillStyle=g; c.fillRect(0,0,14*s,10*s); c.restore(); }
+  if(m.chandelier){ c.save(); c.globalAlpha=.22; const g=c.createRadialGradient(7*s,4.6*s,s*.2,7*s,4.6*s,s*4.5); g.addColorStop(0,'#ffd98a'); g.addColorStop(1,'rgba(255,217,138,0)'); c.fillStyle=g; c.fillRect(0,0,14*s,10*s); c.restore(); }
 }
 async function gWeekClaim(){
   const { data:r, error }=await NW.sb.rpc('nw_guild_weekclaim');
@@ -4916,7 +4930,6 @@ function buildStatic(){
   const c=oc.getContext('2d'); c.translate(0,pad*TS);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++) drawTile(c,m.tiles[y][x],x,y,TS,m);
   if(m.rugs||m.zones){ drawRugs(c,m,TS); for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(m.tiles[y][x]==='R') drawRail(c,x,y,TS,m); }
-  if(m.gdoor) drawGuildDoor(c,m.gdoor[0],m.gdoor[1],TS);
   gRoomOverlay(c,m,TS);
   BANNER_Q=[]; (m.buildings||[]).forEach(b=>drawBuilding(c,b,TS));
   (m.signs||[]).forEach(sg=>{ const x=sg.x*TS,y=sg.y*TS; if(tilesReady()){ drawTileImg(c,12,x,y,TS); return; } c.fillStyle='#6b4423'; c.fillRect(x+TS*.45,y+TS*.45,TS*.1,TS*.5); c.fillStyle='#b8834a'; rr(c,x+TS*.12,y+TS*.15,TS*.76,TS*.4,TS*.06); c.fill(); c.fillStyle='#6b4423'; c.fillRect(x+TS*.22,y+TS*.28,TS*.56,TS*.04); c.fillRect(x+TS*.22,y+TS*.38,TS*.4,TS*.04); });
@@ -5053,7 +5066,7 @@ function render(t){
     const tt=tileAt(m,Math.round(px),Math.round(py));
     if(tt===','){ if(tilesReady()){ const T=TILEIMG.naturalWidth/4; c.drawImage(TILEIMG,2*T,T*.55,T,T*.45,pcx-s/2,pby-s*.5,s,s*.45); } else { c.fillStyle='#2f7a2a'; for(let i=0;i<4;i++){ const bx=pcx-s*.5+i*s*.25; c.beginPath(); c.moveTo(bx,pby); c.lineTo(bx+s*.12,pby-s*.32); c.lineTo(bx+s*.24,pby); c.fill(); } } }
   }});
-  mpEnts(ents,c,ox,oy,s,t); gStatues(ents,c,ox,oy,s);
+  mpEnts(ents,c,ox,oy,s,t); gStatues(ents,c,ox,oy,s); gRoomLive(ents,c,ox,oy,s);
   ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
   mpTags(c,ox,oy,s,t,pcx,pby);
   if(m.kind!=='interior'&&m.kind!=='house') BANNER_Q.forEach(q=>floatBanner(c,q,ox,oy,s,t));
@@ -5204,6 +5217,7 @@ async function interact(){
   if(pr && pr[5]==='board') return openBoard();
   if(pr && pr[5]==='gbank') return openPlayerGuild();
   if(pr && pr[5]==='gboard') return openPlayerGuild('board');
+  if(pr && pr[5]==='gwork'){ const o=[]; if(hasSkill('blacksmith')) o.push('Forge'); if(hasSkill('alchemist')) o.push('Brew'); if(!o.length) return say(['The guild workbench: an anvil, a forge and an alchemy table.','Learn Blacksmithing or Alchemy to use it.']); o.push('Cancel'); const i=await choose('Guild workbench',o); if(o[i]==='Forge') return openForge(); if(o[i]==='Brew') return openAlchemy(); return; }
   if(pr && pr[5]==='grest'){ G.team.forEach(healMon); flashScreen(); updateHud(); save(true); return say(['You rest by the guild fire. Your party is fully healed.']); }
   const nd=nodeAt(m,x,y); if(nd) return harvestNode(nd);
   if(altarAt(m,x,y)) return openAltar();
@@ -8180,7 +8194,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206153113';   // stamped with a new id on every release
+const BUILD='20261206160945';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
