@@ -3483,16 +3483,16 @@ const INSCR = [
   { id:'warding',  cat:'Defensive', n:'Elemental Ward',k:'resAll',  v:5,  slots:['armor','helmet','boots'] },
   { id:'evasion',  cat:'Defensive', n:'Evasion',       k:'dodge',   v:3,  slots:['boots','armor'] },
   // resistance: one per element, so players can prepare for a tower on purpose
-  { id:'rw_ember', cat:'Resistance', n:'Emberward', k:'res_Ember', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_frost', cat:'Resistance', n:'Frostward', k:'res_Frost', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_storm', cat:'Resistance', n:'Stormward', k:'res_Storm', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_shadow', cat:'Resistance', n:'Shadeward', k:'res_Shadow', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_verdant', cat:'Resistance', n:'Thornward', k:'res_Verdant', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_celestial', cat:'Resistance', n:'Starward', k:'res_Celestial', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_tidal', cat:'Resistance', n:'Tideward', k:'res_Tidal', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_earth', cat:'Resistance', n:'Stoneward', k:'res_Earth', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_blood', cat:'Resistance', n:'Bloodward', k:'res_Blood', v:12, slots:['armor','helmet','boots','charm'] },
-  { id:'rw_void', cat:'Resistance', n:'Voidward', k:'res_Void', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_ember', cat:'Resistance', n:'Emberward', k:'res_Ember', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_frost', cat:'Resistance', n:'Frostward', k:'res_Frost', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_storm', cat:'Resistance', n:'Stormward', k:'res_Storm', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_shadow', cat:'Resistance', n:'Shadeward', k:'res_Shadow', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_verdant', cat:'Resistance', n:'Thornward', k:'res_Verdant', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_celestial', cat:'Resistance', n:'Starward', k:'res_Celestial', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_tidal', cat:'Resistance', n:'Tideward', k:'res_Tidal', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_earth', cat:'Resistance', n:'Stoneward', k:'res_Earth', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_blood', cat:'Resistance', n:'Bloodward', k:'res_Blood', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
+  { id:'rw_void', cat:'Resistance', n:'Voidward', k:'res_Void', v:10, vt:[10,15,25], slots:['armor','helmet','boots','charm'] },
   // support
   { id:'renewal',  cat:'Support',   n:'Renewal',       k:'regen',   v:1,  slots:['charm','helmet','armor'] },
   { id:'fortune',  cat:'Support',   n:'Fortune',       k:'gold',    v:8,  slots:['charm','gloves'] },
@@ -3508,7 +3508,9 @@ const INS = Object.fromEntries(INSCR.map(i=>[i.id,i]));
 const INSCR_N = { crit:'Crit chance', critMul:'Crit damage', combo:'Combo chance', spow:'Spell damage', ward:'Ward (of max HP)', guard:'Damage blocked', resAll:'All resistances',
   ...Object.fromEntries(['Ember','Frost','Storm','Shadow','Verdant','Celestial','Tidal','Earth','Blood','Void'].map(e=>['res_'+e, e+' resistance'])),
   dodge:'Dodge', regen:'HP healed per turn', gold:'Gold found', xp:'XP gained', comp:'Ally strength', bleed:'Bleed build-up', slowCh:'Chance to slow', proc:'Element effect chance', wpow:'Weapon damage' };
-const insVal = o => Math.max(1, Math.round(INS[o.ins].v*ORB_TIER[o.t].m));
+// value by orb tier (Lesser/Greater/Grand); some inscriptions set exact tier values with vt
+const insTierVal = (i,t) => i.vt ? i.vt[t] : Math.max(1, Math.round(i.v*ORB_TIER[t].m));
+const insVal = o => insTierVal(INS[o.ins], o.t);
 const orbText = o => o.ins ? `${INS[o.ins].n}: +${insVal(o)}% ${INSCR_N[INS[o.ins].k]}` : 'Blank: ready to be inscribed';
 const orbName = o => (o.ins ? INS[o.ins].n+' ' : '')+ORB_TIER[o.t].n;
 function orbIcon(o, px){ const c=ORB_TIER[o.t].c; return `<span class="orbic${o.ins?' ins':''}" style="--c:${c};width:${px}px;height:${px}px"></span>`; }
@@ -3550,7 +3552,7 @@ function openJewel(){
     const cost=Math.round([60,180,450][selOrb.t]*Math.max(.4,1-tb('insDisc')/100));
     ['Offensive','Defensive','Resistance','Support','Weapon'].forEach(cat=>{
       sc.body.appendChild(el('div','tt-title',cat));
-      INSCR.filter(i=>i.cat===cat).forEach(i=>{ const v=Math.max(1,Math.round(i.v*ORB_TIER[selOrb.t].m));
+      INSCR.filter(i=>i.cat===cat).forEach(i=>{ const v=insTierVal(i,selOrb.t);
         const c=el('div','card row'); c.style.cssText+=';margin:5px 0;gap:8px';
         c.appendChild(el('div','',`<b>${i.n}</b> <span class="small">+${v}% ${INSCR_N[i.k]}</span><div class="small" style="opacity:.75">Fits: ${i.slots.map(s=>GSLOTS.find(x=>x.id===s).n).join(', ')}</div>`)).style.flex='1';
         const b=el('div','btn sm gold'+(G.gold>=cost?'':' dis'),`${cost} g`); b.onclick=()=>{ if(G.gold<cost) return; G.gold-=cost; selOrb.ins=i.id; updateHud(); flashScreen(); toast(`Inscribed: ${i.n}`); save(true); selOrb=null; draw(); };
@@ -7248,7 +7250,7 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
   { id:'2026-12-06-wards', date:'Dec 6, 2026', title:'Resistance Orbs and tower tips',
-    body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +12% resistance to its element (more on Greater and Grand Orbs). Socket them into armor, a helmet, boots or a charm.\n• Full 6-piece gear sets now also resist their own element: an Ember set resists Ember, a Frost set resists Frost (8% on Common sets up to 26% on Legendary). Sets with no element resist everything a little.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
+    body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +10% resistance to its element on a Lesser Orb, +15% on a Greater Orb and +25% on a Grand Orb. Socket them into armor, a helmet, boots or a charm.\n• Full 6-piece gear sets now also resist their own element: an Ember set resists Ember, a Frost set resists Frost (8% on Common sets up to 26% on Legendary). Sets with no element resist everything a little.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
   { id:'2026-12-05-guilds', date:'Dec 5, 2026', title:'Player Guilds',
     body:'Team up with your friends in a guild of your own!\n\n• Talk to Registrar Tobin at the Guild Registry (Hearthvale Guild Hall) to found a guild for 10,000 g. Pick a name, a 2-4 letter tag, a color and an emblem.\n• Guilds are invite only. The leader and officers invite friends from the Invite tab, up to 30 members.\n• The Roster shows everyone\'s level and who is online. Leaders can promote officers, hand over the guild or remove members.\n• Leave notes for each other on the guild Board.\n• Use the GUILDS door in the Guild Hall lounge (top right, next to the stairs) to enter your Guild Room. Guild mates who are in the room show up live, and you can Say hi, trade or team up.\n\nYou need an account to join a guild. Your faction in the Guild Hall stays the same.' },
   { id:'2026-12-05-daily', date:'Dec 5, 2026', title:'Daily Quests',
@@ -8156,7 +8158,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206150407';   // stamped with a new id on every release
+const BUILD='20261206150636';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
