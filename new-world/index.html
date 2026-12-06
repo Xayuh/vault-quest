@@ -4745,7 +4745,7 @@ const WORLD = [
   { id:'mistfen',    n:'Mistfen Marsh',   x:55, y:86, built:1, d:'Sunken bogs between Hearthvale and Duskmoor.' },
   { id:'duskmoor',   n:'Duskmoor',        x:82, y:79, built:1, d:'Lakeside town. Home of Stormcrown Tower and the Sunken Crypt.' },
   { id:'thornwood',  n:'Thornwood Depths',x:45, y:76, d:'The deep ancient forest. Something old sleeps at its heart.' },
-  { id:'lumenhold',  n:'Lumenhold',       x:53, y:39, d:'The elven capital. Your classmates were crowned heroes here.' },
+  { id:'lumenhold',  n:'Sylvaris',       x:53, y:39, d:'The elven capital. Your classmates were crowned heroes here.' },
   { id:'saltmere',   n:'Saltmere',        x:13, y:46, d:'A port town on the western sea.' },
   { id:'brookhollow',n:'Brookhollow',     x:37, y:22, d:'A farming village in the northern hills. Demons have been seen nearby.' },
   { id:'ironpeak',   n:'Ironpeak',        x:84, y:17, d:'A dwarven hold carved into the snowy mountains.' },
@@ -6985,7 +6985,7 @@ async function lunaLore(){
   await say(["Sit. You've walked a long way to hear something no one in the capital will tell you.",
     "The crown's summoning circle was built to pull heroes from another world. Twenty-one of you. A whole class.",
     "But a circle that wide is like ice over a lake. It cracked."],L,P);
-  await say(["Most of your classmates landed where the circle aimed: the palace in Lumenhold, kneeling before Princess Aria, crowned as heroes.",
+  await say(["Most of your classmates landed where the circle aimed: the palace in Sylvaris, kneeling before Princess Aria, crowned as heroes.",
     "Some of you fell through the cracks instead. Down through the old places, where great beasts went to die.",
     "Their cores were still waiting there. When you fell through, they took you as their new home."],L,P);
   await say(["That's what a Hollowborn is. Not a demon wearing a human face. Just someone who fell the wrong way.",
@@ -7102,8 +7102,8 @@ Object.assign(MAPS, {
     npcs:[
       { id:'s_crier', x:9, y:8, sp:['R',6], vest:'#2a4a5a', name:'Harbor Crier', portrait:'npc_crier', walk:'crier',
         talk:g=>g.flags.salt_done?["Hear ye! The hero party sailed home in a hurry. Something about a demon who wouldn't fight back!"]
-          :g.flags.salt_takumi?["Hear ye! Heroes of Lumenhold are gathered at the north docks. Stay clear of their business!"]
-          :["Hear ye! A hero party out of Lumenhold arrived yesterday, hunting a Hollowborn in the Drowned Grotto!","Bounty's posted at the Mart. Two of the heroes keep asking how much it pays to bring it back… breathing or not."] },
+          :g.flags.salt_takumi?["Hear ye! Heroes of Sylvaris are gathered at the north docks. Stay clear of their business!"]
+          :["Hear ye! A hero party out of Sylvaris arrived yesterday, hunting a Hollowborn in the Drowned Grotto!","Bounty's posted at the Mart. Two of the heroes keep asking how much it pays to bring it back… breathing or not."] },
       { id:'s_kid', x:6, y:12, sp:['Y',15], walk:'tavi', walkH:1.3, name:'Pell the Dockhand', portrait:'npc_pell',
         talk:()=>["Something lives in the grotto. It draws on the walls! Pictures of a school, and people in funny uniforms.","Ma says it's a demon. Demons don't draw, do they?"] },
       { id:'s_old', x:19, y:12, sp:['R',9], vest:'#6a5a4a', name:'Old Netmender Ola', portrait:'npc_ola', walk:'ola',
@@ -7263,7 +7263,7 @@ MAPS.route1.warps.push({ x:0, y:10, to:'brookroad', tx:10, ty:11, req:'dragon_go
   MAPS.tide1 = genTower('tide1', { els:['Tidal','Storm'], bg:'bgx_storm', name:'Tidewatch Lighthouse 1F', color:'#2bb3c9', down:['saltmere',13,5], up:'tide2', attendant:1,
     trainer: tr('td_a','Keeper Bryn',['R',6],[['bloblet',38],['clawcrab',39]],1800,["Light's for ships, not Hollowborn. But the Harbormaster says anyone can climb.","She also says to hit you hard. So."],"You took that like a breakwater takes a wave.",{portrait:'npc_bryn',walk:'bryn'}) });
   MAPS.tide2 = genTower('tide2', { bg:'bgx_storm', name:'Tidewatch Lighthouse 2F', color:'#2bb3c9', down:['tide1',5,2], up:'tide3',
-    trainer: tr('td_b','Keeper Ondine',['R',8],[['voltwing',40],['gloop',40],['wraithe',41]],2100,["The heroes from Lumenhold climbed this far yesterday. The one with the golden sword laughed at my lamp.","You're not laughing. Good. Then fight me properly."],"Go up. She's already watching the storm for you.",{portrait:'npc_ondine',walk:'ondine'}) });
+    trainer: tr('td_b','Keeper Ondine',['R',8],[['voltwing',40],['gloop',40],['wraithe',41]],2100,["The heroes from Sylvaris climbed this far yesterday. The one with the golden sword laughed at my lamp.","You're not laughing. Good. Then fight me properly."],"Go up. She's already watching the storm for you.",{portrait:'npc_ondine',walk:'ondine'}) });
   MAPS.tide3 = genTower('tide3', { bg:'bgx_storm', name:'Tidewatch Lighthouse — Summit', color:'#2bb3c9', down:['tide2',5,2], exit:['saltmere',13,5],
     trainer: tr('td_m','Harbormaster Corsa',['R',3],[['clawcrab',42],['voltwing',42],['kinggloop',43],['leviathan',44]],5000,
       ["I'm Corsa. I keep the light, and the light keeps the ships off the rocks.","Some folk say a Hollowborn is a rock. Let's see if you sink ships, or guide them."],
@@ -7438,12 +7438,12 @@ async function terranTalk(n){
 }
 async function vaultEpilogue(){
   $('#hud').style.display='none'; await fade(true); sceneBg('vault'); await sleep(300); await fade(false);
-  await N(["Far to the north. Lumenhold. The royal vault, under the elven palace.","A girl with blue hair in twin buns and long pointed ears stands before a pedestal.","On it rests a golden egg. Unbreakable. The last dragon egg in the world, brought to the crown by travelers who swore they found it in a sacred tomb."]);
+  await N(["Far to the east. Sylvaris. The royal vault, deep under the Moonspire.","A girl with blue hair in twin buns and long pointed ears stands before a pedestal.","On it rests a golden egg. Unbreakable. The last dragon egg in the world, brought to the crown by travelers who swore they found it in a sacred tomb."]);
   await say(["The crystal reading confirms it, Your Highness. The vessel survived the fall. It absorbed a second core in the Thornwood tonight."],'Court Mage');
   await say(["…Then by law, they belong to the crown.","Bring them in."],'Princess Aria','npc_aria');
   await N(["She doesn't smile. She turns to leave.","Behind her, the egg, dormant for as long as anyone can remember…","…pulses once."]);
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
-  await say(["Her child is in Lumenhold. In the princess's vault.","…Of course it is."],G.name);
+  await say(["Her child is in Sylvaris. In the princess's vault.","…Of course it is."],G.name);
   await say(["(New lead: Warden Elric in Hearthvale has news about the northern hills.)"]);
 }
 SCENE_BG.vault = 'radial-gradient(ellipse at 50% 60%,#ffe9a8 0%,#c9953e 18%,#3a2a14 55%,#0b0806 100%)';
@@ -7474,8 +7474,8 @@ async function nyleScene(n){
 async function demonAfter(){
   await say(["*Vorgath dissolves into black smoke, still laughing.*","*Nyle lowers his axe, staring at the spot where it stood.*"]);
   await say(["It talked. Demons don't talk. Everybody knows demons don't talk.","…Who decided everybody should know that?"],'Nyle','npc_nyle');
-  await say(["Luna would know. Two hundred years of answers, and almost no one to give them to.","And the egg is in Lumenhold. And so is Ren. And the princess."],G.name);
-  await say(["To be continued: the road to Lumenhold.","(The capital, the royal vault, and the Hero of Light are still being built. Thank you for playing this far!)"]);
+  await say(["Luna would know. Two hundred years of answers, and almost no one to give them to.","And the egg is in Sylvaris. And so is Ren. And the princess."],G.name);
+  await say(["To be continued: the road to Sylvaris.","(The capital, the royal vault, and the Hero of Light are still being built. Thank you for playing this far!)"]);
   storyCheck(); save(true);
 }
 
@@ -8567,7 +8567,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206211602';   // stamped with a new id on every release
+const BUILD='20261206213648';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
