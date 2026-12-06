@@ -7012,13 +7012,13 @@ Object.assign(MAPS, {
     ],
     warps:[ {x:21,y:5,to:'saltroad',tx:1,ty:7} ],
     npcs:[
-      { id:'s_crier', x:9, y:8, sp:['R',6], vest:'#2a4a5a', name:'Harbor Crier', portrait:'npc_crier', walk:'guard',
+      { id:'s_crier', x:9, y:8, sp:['R',6], vest:'#2a4a5a', name:'Harbor Crier', portrait:'npc_crier', walk:'crier',
         talk:g=>g.flags.salt_done?["Hear ye! The hero party sailed home in a hurry. Something about a demon who wouldn't fight back!"]
           :g.flags.salt_takumi?["Hear ye! Heroes of Lumenhold are gathered at the north docks. Stay clear of their business!"]
           :["Hear ye! A hero party out of Lumenhold arrived yesterday, hunting a Hollowborn in the Drowned Grotto!","Bounty's posted at the Mart. Two of the heroes keep asking how much it pays to bring it back… breathing or not."] },
       { id:'s_kid', x:6, y:12, sp:['Y',15], walk:'tavi', walkH:1.3, name:'Pell the Dockhand', portrait:'npc_pell',
         talk:()=>["Something lives in the grotto. It draws on the walls! Pictures of a school, and people in funny uniforms.","Ma says it's a demon. Demons don't draw, do they?"] },
-      { id:'s_old', x:19, y:12, sp:['R',9], vest:'#6a5a4a', name:'Old Netmender Ola', portrait:'npc_ola', walk:'fenna',
+      { id:'s_old', x:19, y:12, sp:['R',9], vest:'#6a5a4a', name:'Old Netmender Ola', portrait:'npc_ola', walk:'ola',
         talk:g=>[g.flags.crest_tide?"The lighthouse burns for you now. The sea remembers who it lets pass.":"The Harbormaster keeps the lighthouse. She gives her crest to anyone who can stand in the storm she brings."] },
       { id:'h_party', x:9, y:3, sp:['R',1], name:'The Hero Party', portrait:'npc_daiki', walk:'daiki', onTalk:n=>oldFaces(n),
         hideIf:g=>!g.flags.salt_takumi || g.flags.salt_done },
@@ -7056,9 +7056,9 @@ Object.assign(MAPS, {
     enc:{ rate:.14, list:[['lunarfang',40,43,25],['mosstitan',40,43,22],['dreadarmor',41,44,20],['gargant',41,44,15],['warchief',42,44,10],['crimsonyx',42,44,5],['astralwyrm',43,44,3]] },
     warps:[ {x:0,y:16,to:'hearth',tx:20,ty:11}, {x:10,y:0,to:'sanctuary',tx:7,ty:10}, {x:11,y:0,to:'sanctuary',tx:7,ty:10} ],
     npcs:[
-      { id:'tw_sold1', x:5, y:9, sp:['R',3], vest:'#8a8a9a', name:'Crown Soldier', portrait:'npc_soldier', walk:'guard', trainer:{ team:[['howlfang',40],['dreadarmor',41]], gold:1800,
+      { id:'tw_sold1', x:5, y:9, sp:['R',3], vest:'#8a8a9a', name:'Crown Soldier', portrait:'npc_soldier', walk:'soldier', trainer:{ team:[['howlfang',40],['dreadarmor',41]], gold:1800,
         intro:["By order of the Hero of Light, this forest is closed. Wolves, foxes, and anything with a core.","...Red eyes. You're it. Ren's going to promote me for this."], lose:"Ugh… the den. We burned the den two nights ago. Whatever you're looking for, it's deeper." } },
-      { id:'tw_sold2', x:16, y:4, sp:['R',1], vest:'#8a8a9a', name:'Hero-Rank Sergeant', portrait:'npc_soldier', walk:'guard', trainer:{ team:[['warchief',42],['lunarfang',42],['gargant',43]], gold:2200,
+      { id:'tw_sold2', x:16, y:4, sp:['R',1], vest:'#8a8a9a', name:'Hero-Rank Sergeant', portrait:'npc_soldier', walk:'soldier', trainer:{ team:[['warchief',42],['lunarfang',42],['gargant',43]], gold:2200,
         intro:["Sir Ren said the Hollowborn would come here. Said it'd follow the grief like a dog follows a scent.","I didn't believe him. Now I do."], lose:"You… you didn't finish me. Why?" } },
     ],
     signs:[ { x:2, y:15, text:'Scratched into the bark: TURN BACK. THE OLD ONES COME HERE TO DIE.' } ],
@@ -7110,7 +7110,7 @@ Object.assign(MAPS, {
     enc:{ rate:.14, list:[['hornfiend',44,47,30],['warchief',44,47,20],['dreadarmor',45,47,18],['gargant',45,48,15],['lichlord',45,48,12],['geolith',46,48,5]] },
     warps:[ {x:10,y:12,to:'route1',tx:1,ty:10}, {x:11,y:12,to:'route1',tx:1,ty:10}, {x:10,y:0,to:'brookhollow',tx:10,ty:12}, {x:11,y:0,to:'brookhollow',tx:11,ty:12} ],
     npcs:[
-      { id:'bh_cultist', x:15, y:4, sp:['R',8], vest:'#3a1a2a', name:'Hooded Stranger', portrait:'npc_cultist', walk:'vesper', trainer:{ team:[['lichlord',45],['hornfiend',46],['wraithe',46]], gold:2600,
+      { id:'bh_cultist', x:15, y:4, sp:['R',8], vest:'#3a1a2a', name:'Hooded Stranger', portrait:'npc_cultist', walk:'cultist', trainer:{ team:[['lichlord',45],['hornfiend',46],['wraithe',46]], gold:2600,
         intro:["You smell of the White Wolf's old forest. And of a dead dragon.","My master would very much like to meet you. Alive, if you insist on it."], lose:"Hhh… he will speak to you himself, then. You won't like his voice." } },
     ],
     signs:[ { x:9, y:11, text:'NORTH — Brookhollow. Travelers: the Guild has posted NO protection on this road.' } ],
@@ -7147,9 +7147,9 @@ Object.assign(MAPS, {
 });
 // interiors
 mkRoom('salt_heal','Healing Shrine',['saltmere',7,5],{ room:'heal', props:MAPS.dusk_heal.props,
-  keeper:{ id:'sk_heal', sp:['R',9], vest:'#c84a7a', name:'Sister Maelis', portrait:'npc_maelis', walk:'ilsa', onTalk:n=>shrineHeal(n,['saltmere',7,5]) } });
+  keeper:{ id:'sk_heal', sp:['R',9], vest:'#c84a7a', name:'Sister Maelis', portrait:'npc_maelis', walk:'maelis', onTalk:n=>shrineHeal(n,['saltmere',7,5]) } });
 mkRoom('salt_mart','Vault Mart',['saltmere',18,5],{ room:'mart', props:MAPS.dusk_mart.props,
-  keeper:{ id:'sk_mart', sp:['R',6], vest:'#2a4a5a', name:'Merchant Corwin', portrait:'npc_corwin', walk:'bram', onTalk:n=>shopTalk(n,'mart') } });
+  keeper:{ id:'sk_mart', sp:['R',6], vest:'#2a4a5a', name:'Merchant Corwin', portrait:'npc_corwin', walk:'corwin', onTalk:n=>shopTalk(n,'mart') } });
 // the Whisperwood's north gate now also leads to the hill road (after the dragon)
 MAPS.route1.tiles[10]='='+MAPS.route1.tiles[10].slice(1);
 (MAPS.route1.signs=MAPS.route1.signs||[]).push({ x:1, y:9, text:'WEST — The Northern Hill Road to Brookhollow.' });
@@ -8479,7 +8479,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206202710';   // stamped with a new id on every release
+const BUILD='20261206203631';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
