@@ -1081,8 +1081,24 @@ function genTower(id, opts){
   map.npcs.push(Object.assign({ x:5, y:2, blocksStair:1 }, opts.trainer));
   map.chests.push({ id:id+'_gc', x:8, y:3, gear:1, gearFloor: opts.trainer.master?2:0 });
   if(opts.attendant) map.npcs.push({ id:id+'_att', x:2, y:7, sp:['Y',7], walk:'attendant', portrait:'npc_attendant', name:'Tower Attendant', heal:1,
-      talk:()=>["Welcome, challenger. Let me restore your team before you climb."] });
+      talk:()=>attendantTip(opts.els||[]) });
   return map;
+}
+
+// the Tower Attendant warns about the tower's elements and how to prepare
+function attendantTip(els){
+  if(!els.length) return ["Welcome, challenger. Let me restore your team before you climb."];
+  const list=a=>a.length<2?a[0]:a.slice(0,-1).join(', ')+' or '+a[a.length-1];
+  const counters=ELEMS.filter(t=>t!=='Neutral' && els.every(e=>typeMult(t,e)>1));
+  const wards=els.map(e=>INSCR.find(i=>i.k==='res_'+e)).filter(Boolean).map(i=>i.n);
+  const weak=els.filter(e=>typeMult(e,SPECIES[hero().sp].t)>1);
+  const key='attTip_'+els.join('_');
+  if(G.flags[key]) return [`Rested and ready. Expect ${list(els)} attacks up there.${wards.length?` ${list(wards)} orbs help.`:''}`];
+  G.flags[key]=1;
+  return ["Welcome, challenger. Let me restore your team before you climb.",
+    `A word first. Everyone who fights in this tower uses ${list(els)} power.`+(weak.length?` That hits a ${SPECIES[hero().sp].t} Hollowborn like you extra hard.`:''),
+    `Resistance is how you survive it. Gear can roll ${list(els)} resistance, and the Gem Atelier in Hearthvale can write ${list(wards)} into an Orb of Power for your armor, helmet, boots or charm.`,
+    counters.length?`A ${list(counters)} tame would hit them hard in return. Come back any time and I'll heal your team.`:"Come back any time and I'll heal your team."];
 }
 
 function buildProcedural(){
@@ -1108,7 +1124,7 @@ function buildProcedural(){
   link('gloom1','gloom2'); link('gloom2','gloom1'); link('crypt1','crypt2'); link('crypt2','crypt1');
 
   const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
-  MAPS.spire1 = genTower('spire1', { bg:'bgx_spire', name:'Spire of Cinders 1F', color:'#ff6a2b', down:['route1',16,5], up:'spire2', attendant:1,
+  MAPS.spire1 = genTower('spire1', { els:['Ember'], bg:'bgx_spire', name:'Spire of Cinders 1F', color:'#ff6a2b', down:['route1',16,5], up:'spire2', attendant:1,
     trainer: tr('sp_a','Acolyte Rook',['R',2],[['foxfire',10],['salamar',11]],400,["Halt! The Spire's first rule: nobody climbs on credit.","Last week a stranger snuck past and stole the Master's ember lantern. Beat me, and I'll believe it wasn't you."],"Clean fighting. Thieves never fight clean. Go on up.",{portrait:'npc_rook',walk:'rook'}) });
   MAPS.spire2 = genTower('spire2', { bg:'bgx_spire', name:'Spire of Cinders 2F', color:'#ff6a2b', down:['spire1',5,2], up:'spire3',
     trainer: tr('sp_b','Adept Cinna',['R',7],[['gobbo',12],['foxfire',12],['salamar',13]],550,["Ignatia only meets challengers who sweat. You haven't even broken one yet.","Let's fix that."],"You're soaked through. Good. She'll see you now.",{portrait:'npc_cinna',walk:'cinna'}) });
@@ -1116,7 +1132,7 @@ function buildProcedural(){
     trainer: tr('sp_m','Master Ignatia',['R',7],[['foxfire',14],['salamar',15],['pyrrak',17]],1500,
       "I am Ignatia, Master of this Spire. My flames have melted a hundred challengers. Will you be next?","Your spirit burns hotter than mine. Take the Cinder Crest!",
       { master:1, walk:'ignatia', crest:'crest_cinder', crestName:'Cinder Crest', portrait:'master_ignatia', tower:'Spire of Cinders', color:'#ff6a2b' }) });
-  MAPS.storm1 = genTower('storm1', { bg:'bgx_storm', name:'Stormcrown Tower 1F', color:'#f5d02a', down:['dusk',10,5], up:'storm2', attendant:1,
+  MAPS.storm1 = genTower('storm1', { els:['Storm'], bg:'bgx_storm', name:'Stormcrown Tower 1F', color:'#f5d02a', down:['dusk',10,5], up:'storm2', attendant:1,
     trainer: tr('st_a','Acolyte Volt',['R',4],[['gale',22],['cogsentry',23]],900,["Hey! You! Did you see a blue fox kit come running through here? It ate my lunch AND my lightning rod!","...You didn't? Then you're the next best thing. I need to burn off this mood."],"Okay, I feel better. If you see that fox, it owes me a sandwich.",{portrait:'npc_volt',walk:'volt'}) });
   MAPS.storm2 = genTower('storm2', { bg:'bgx_storm', name:'Stormcrown Tower 2F', color:'#f5d02a', down:['storm1',5,2], up:'storm3',
     trainer: tr('st_b','Adept Skye',['R',9],[['voltwing',24],['gazer',24],['gale',25]],1100,["You climbed all this way during a storm warning? Either you're brave or you're stupid.","The Master doesn't waste lightning on stupid. Prove which one you are."],"Brave, then. Mostly.",{portrait:'npc_skye',walk:'skye'}) });
@@ -1124,7 +1140,7 @@ function buildProcedural(){
     trainer: tr('st_m','Master Kestrel',['R',1],[['voltwing',27],['cogsentry',27],['astralwyrm',28],['tempestra',30]],3000,
       "I am Kestrel, Master of Stormcrown. Lightning never strikes twice — it doesn't need to.","Remarkable. The Storm Crest is yours.",
       { master:1, walk:'kestrel', crest:'crest_storm', crestName:'Storm Crest', portrait:'master_kestrel', tower:'Stormcrown Tower', color:'#f5d02a' }) });
-  MAPS.luna1 = genTower('luna1', { bg:'bgx_crypt', name:"Luna's Tower 1F", color:'#7a5ad0', down:['mistwood',16,5], up:'luna2', attendant:1,
+  MAPS.luna1 = genTower('luna1', { els:['Void','Shadow'], bg:'bgx_crypt', name:"Luna's Tower 1F", color:'#7a5ad0', down:['mistwood',16,5], up:'luna2', attendant:1,
     trainer: tr('ln_a','Apprentice Vesper',['R',8],[['impish',30],['mimicore',31]],1300,["Whoa, whoa. Nobody walks into the mistress's tower uninvited.","And if she DID invite you, she'd have told me, so either you're lying or I'm being tested. Either way, we fight."],"...Fine. She's expecting you anyway.",{portrait:'npc_vesper',walk:'vesper',walkH:1.45}) });
   MAPS.luna2 = genTower('luna2', { bg:'bgx_crypt', name:"Luna's Tower 2F", color:'#7a5ad0', down:['luna1',5,2], up:'luna3',
     trainer: tr('ln_b','Apprentice Corvo',['R',1],[['wraithe',32],['gazer',32],['gloomlamp',33]],1500,["Vesper let you through? Ugh, she's getting soft.","Here's a secret for free: Luna watched you fight Vesper through her glass and laughed. Let's give her something better to watch."],"Go on up. Mind the stairs. They move.",{portrait:'npc_corvo',walk:'corvo'}) });
@@ -3463,6 +3479,17 @@ const INSCR = [
   { id:'ironskin', cat:'Defensive', n:'Ironskin',      k:'guard',   v:4,  slots:['armor','helmet'] },
   { id:'warding',  cat:'Defensive', n:'Elemental Ward',k:'resAll',  v:5,  slots:['armor','helmet','boots'] },
   { id:'evasion',  cat:'Defensive', n:'Evasion',       k:'dodge',   v:3,  slots:['boots','armor'] },
+  // resistance: one per element, so players can prepare for a tower on purpose
+  { id:'rw_ember', cat:'Resistance', n:'Emberward', k:'res_Ember', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_frost', cat:'Resistance', n:'Frostward', k:'res_Frost', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_storm', cat:'Resistance', n:'Stormward', k:'res_Storm', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_shadow', cat:'Resistance', n:'Shadeward', k:'res_Shadow', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_verdant', cat:'Resistance', n:'Thornward', k:'res_Verdant', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_celestial', cat:'Resistance', n:'Starward', k:'res_Celestial', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_tidal', cat:'Resistance', n:'Tideward', k:'res_Tidal', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_earth', cat:'Resistance', n:'Stoneward', k:'res_Earth', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_blood', cat:'Resistance', n:'Bloodward', k:'res_Blood', v:12, slots:['armor','helmet','boots','charm'] },
+  { id:'rw_void', cat:'Resistance', n:'Voidward', k:'res_Void', v:12, slots:['armor','helmet','boots','charm'] },
   // support
   { id:'renewal',  cat:'Support',   n:'Renewal',       k:'regen',   v:1,  slots:['charm','helmet','armor'] },
   { id:'fortune',  cat:'Support',   n:'Fortune',       k:'gold',    v:8,  slots:['charm','gloves'] },
@@ -3476,6 +3503,7 @@ const INSCR = [
 ];
 const INS = Object.fromEntries(INSCR.map(i=>[i.id,i]));
 const INSCR_N = { crit:'Crit chance', critMul:'Crit damage', combo:'Combo chance', spow:'Spell damage', ward:'Ward (of max HP)', guard:'Damage blocked', resAll:'All resistances',
+  ...Object.fromEntries(['Ember','Frost','Storm','Shadow','Verdant','Celestial','Tidal','Earth','Blood','Void'].map(e=>['res_'+e, e+' resistance'])),
   dodge:'Dodge', regen:'HP healed per turn', gold:'Gold found', xp:'XP gained', comp:'Ally strength', bleed:'Bleed build-up', slowCh:'Chance to slow', proc:'Element effect chance', wpow:'Weapon damage' };
 const insVal = o => Math.max(1, Math.round(INS[o.ins].v*ORB_TIER[o.t].m));
 const orbText = o => o.ins ? `${INS[o.ins].n}: +${insVal(o)}% ${INSCR_N[INS[o.ins].k]}` : 'Blank: ready to be inscribed';
@@ -3517,7 +3545,7 @@ function openJewel(){
     orbList(o=>!o.ins, o=>{ selOrb=o; draw(); });
     if(!selOrb) return;
     const cost=Math.round([60,180,450][selOrb.t]*Math.max(.4,1-tb('insDisc')/100));
-    ['Offensive','Defensive','Support','Weapon'].forEach(cat=>{
+    ['Offensive','Defensive','Resistance','Support','Weapon'].forEach(cat=>{
       sc.body.appendChild(el('div','tt-title',cat));
       INSCR.filter(i=>i.cat===cat).forEach(i=>{ const v=Math.max(1,Math.round(i.v*ORB_TIER[selOrb.t].m));
         const c=el('div','card row'); c.style.cssText+=';margin:5px 0;gap:8px';
@@ -6837,7 +6865,7 @@ MAPS.route1.warps.push({ x:0, y:10, to:'brookroad', tx:10, ty:11, req:'dragon_go
   const g2=MAPS.grotto2, s=g2.start;
   g2.npcs.push({ id:'takumi_cave', x:s[0], y:s[1]+1<g2.tiles.length&&g2.tiles[s[1]+1][s[0]]!=='#'?s[1]+1:s[1]-1, sp:['R',0], vest:'#3a3a4a', name:'???', portrait:'npc_takumi', walk:'takumi', onTalk:n=>takumiCave(n), hideIf:g=>g.flags.salt_takumi });
   const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
-  MAPS.tide1 = genTower('tide1', { bg:'bgx_storm', name:'Tidewatch Lighthouse 1F', color:'#2bb3c9', down:['saltmere',13,5], up:'tide2', attendant:1,
+  MAPS.tide1 = genTower('tide1', { els:['Tidal','Storm'], bg:'bgx_storm', name:'Tidewatch Lighthouse 1F', color:'#2bb3c9', down:['saltmere',13,5], up:'tide2', attendant:1,
     trainer: tr('td_a','Keeper Bryn',['R',6],[['bloblet',38],['clawcrab',39]],1800,["Light's for ships, not Hollowborn. But the Harbormaster says anyone can climb.","She also says to hit you hard. So."],"You took that like a breakwater takes a wave.",{portrait:'npc_bryn',walk:'bryn'}) });
   MAPS.tide2 = genTower('tide2', { bg:'bgx_storm', name:'Tidewatch Lighthouse 2F', color:'#2bb3c9', down:['tide1',5,2], up:'tide3',
     trainer: tr('td_b','Keeper Ondine',['R',8],[['voltwing',40],['gloop',40],['wraithe',41]],2100,["The heroes from Lumenhold climbed this far yesterday. The one with the golden sword laughed at my lamp.","You're not laughing. Good. Then fight me properly."],"Go up. She's already watching the storm for you.",{portrait:'npc_ondine',walk:'ondine'}) });
@@ -7216,6 +7244,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-06-wards', date:'Dec 6, 2026', title:'Resistance Orbs and tower tips',
+    body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +12% resistance to its element (more on Greater and Grand Orbs). Socket them into armor, a helmet, boots or a charm.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
   { id:'2026-12-05-guilds', date:'Dec 5, 2026', title:'Player Guilds',
     body:'Team up with your friends in a guild of your own!\n\n• Talk to Registrar Tobin at the Guild Registry (Hearthvale Guild Hall) to found a guild for 10,000 g. Pick a name, a 2-4 letter tag, a color and an emblem.\n• Guilds are invite only. The leader and officers invite friends from the Invite tab, up to 30 members.\n• The Roster shows everyone\'s level and who is online. Leaders can promote officers, hand over the guild or remove members.\n• Leave notes for each other on the guild Board.\n• Use the GUILDS door in the Guild Hall lounge (top right, next to the stairs) to enter your Guild Room. Guild mates who are in the room show up live, and you can Say hi, trade or team up.\n\nYou need an account to join a guild. Your faction in the Guild Hall stays the same.' },
   { id:'2026-12-05-daily', date:'Dec 5, 2026', title:'Daily Quests',
@@ -8123,7 +8153,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206042521';   // stamped with a new id on every release
+const BUILD='20261206150317';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
