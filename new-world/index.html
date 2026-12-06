@@ -4121,6 +4121,12 @@ function gProgressCard(g, nMembers, me){
   return c;
 }
 
+// one-time 10,000 g guild test boost for the developer's account (once per save)
+setInterval(()=>{ try{
+  if(!G || !G.flags || !G.flags.starter || G.flags.devGuildBoost || !nwSignedIn()) return;
+  if(String(NW.user.email||'').toLowerCase()!=='x@trainerxayuh.com') return;
+  G.flags.devGuildBoost=1; G.gold+=10000; updateHud(); save(true); playJingle('item'); toast('Guild test boost: +10,000 g');
+}catch(e){} }, 4000);
 // ---------- the Guild Room door and the room itself ----------
 async function guildDoor(){
   const no=lines=>say(lines);
@@ -8159,7 +8165,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206151832';   // stamped with a new id on every release
+const BUILD='20261206152920';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
