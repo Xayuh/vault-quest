@@ -10,16 +10,16 @@ Everything below is already wired into the game. Until the art exists, the game 
 | npc_nyle.webp | ✅ DONE Nyle | Country-born brute, curly blond hair, green eyes, built like a wall, farmer's axe |
 | npc_aria.webp | ✅ DONE Princess Aria (elf) | Blue hair in twin buns, pointed ears, grey eyes, gentle smile, royal gown |
 | master_corsa.webp | ✅ DONE Harbormaster Corsa | Tower master of Tidewatch Lighthouse (Tidal). Sea captain's coat, weathered, keeps the light |
-| npc_bryn.webp / npc_ondine.webp | Lighthouse keepers | Tower floors 1F and 2F |
-| npc_crier.webp, npc_pell.webp (exists), npc_ola.webp | Saltmere townsfolk | Harbor crier, old netmender |
-| npc_maelis.webp, npc_corwin.webp | Saltmere shrine / Mart keepers | |
-| npc_fenwick.webp, npc_ysa.webp | Saltwind Coast trainers | Smuggler, fisher-girl |
-| npc_soldier.webp | Crown soldiers | Thornwood Depths trainers |
-| npc_cultist.webp | Hooded Stranger | Demon Captain's servant, Northern Hill Road |
+| npc_bryn.webp / npc_ondine.webp | ✅ DONE Lighthouse keepers | Tower floors 1F and 2F |
+| npc_crier.webp, npc_pell.webp (exists), npc_ola.webp | ✅ DONE Saltmere townsfolk | Harbor crier, old netmender |
+| npc_maelis.webp, npc_corwin.webp | ✅ DONE Saltmere shrine / Mart keepers | |
+| npc_fenwick.webp, npc_ysa.webp | ✅ DONE Saltwind Coast trainers | Smuggler, fisher-girl |
+| npc_soldier.webp | ✅ DONE Crown soldiers | Thornwood Depths trainers |
+| npc_cultist.webp | ✅ DONE Hooded Stranger | Demon Captain's servant, Northern Hill Road |
 
 ## Overworld walk sheets (3 columns × 4 rows, like walk_elric)
-walk_ember, walk_takumi, walk_nyle, walk_terran, walk_daiki (hero party leader on the docks), walk_corsa, walk_bryn, walk_ondine, walk_fenwick, walk_ysa
-(Right now they fall back to the basic pixel figures.)
+✅ DONE walk_ember, walk_nyle, walk_corsa, walk_pike, walk_marta (takumi, terran, daiki already had sheets)
+Still needed: walk_bryn, walk_ondine, walk_fenwick, walk_ysa (they fall back to the basic pixel figures for now)
 
 ## Monsters / bosses (battle sprites)
 | Species | Now using | Needs |
@@ -38,7 +38,7 @@ walk_ember, walk_takumi, walk_nyle, walk_terran, walk_daiki (hero party leader o
 | ✅ DONE bgx_saltmere.webp | Coast / harbor battle backdrop | Saltmere and Saltwind Coast use the Mistfen backdrop for now |
 | ✅ DONE bgx_thornwood.webp | Deep ancient forest backdrop | Thornwood and the Sanctuary use the Gloomroot backdrop for now |
 | ✅ DONE bgx_brookhollow.webp | Burned farming village / hills | Uses the Whisperwood backdrop for now |
-| Tide Crest icon | Crest list | Uses the Storm crest icon for now |
+| ✅ DONE crest_tide.webp | Tide Crest icon | |
 
 ## Guild Room art
 ✅ DONE pr_gdoor (Guild Hall door), pr_gbanner (+ pr_gbanner_m cloth mask, tinted to the guild color), pr_gtrophy (Lv 4), pr_gwork (Lv 6 forge + brewing bench), pr_gpedestal (statues), pr_gchandelier (Lv 10)

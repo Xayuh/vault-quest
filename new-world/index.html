@@ -4397,11 +4397,11 @@ QUESTS.push(
 QUESTS.slice(-2).forEach(q=>{ QUEST[q.id]=q; });
 
 // the two teachers
-MAPS.hearth.npcs.push({ id:'pike', x:9, y:13, sp:['R',1], vest:'#4a6a5a', name:'Old Pike', portrait:'npc_pike', dir:'left',
+MAPS.hearth.npcs.push({ id:'pike', x:9, y:13, sp:['R',1], vest:'#4a6a5a', name:'Old Pike', portrait:'npc_pike', walk:'pike', dir:'left',
   onTalk:async n=>{ if(await offerSkill(n,'fisher')) return;
     const here=(FISH_WATER[G.map]||[]).filter((f,i,a)=>a.indexOf(f)===i).map(f=>MATS[f].n+(FISH[f].night?' (night)':'')).join(', ');
     await say(["Face the water and cast. Wait for the float to dip, then strike, then reel when the fish turns.",`In this pond: ${here}. Out east the sea has bigger fish, and the marsh is full of mudcats and eels.`,"Some fish only come up at night. Patience is the whole trick."],n.name,n.portrait); } });
-MAPS.guild1.npcs.push({ id:'marta', x:22, y:5, sp:['R',6], vest:'#a84a3a', name:'Cook Marta', portrait:'npc_marta', dir:'left',
+MAPS.guild1.npcs.push({ id:'marta', x:22, y:5, sp:['R',6], vest:'#a84a3a', name:'Cook Marta', portrait:'npc_marta', walk:'marta', dir:'left',
   onTalk:async n=>{ if(await offerSkill(n,'cook')) return;
     await say(["Hungry? Cook in the field from your Menu, or right here.","Eat a meal from your Bag before a hard fight. One at a time, mind. Your belly's only so big."],n.name,n.portrait); openCooking(); } });
 DAILY_POOL.push(
@@ -4657,7 +4657,7 @@ function openDex(){
 
 function crestBadge(name, color, owned, ic, filt){
   ic = ic!=null ? ic : (name.startsWith('Cinder') ? 7 : 8);
-  return `<div class="card" style="text-align:center;${owned?'':'opacity:.45'}"><div style="display:grid;place-items:center;filter:${owned?`drop-shadow(0 0 14px ${color})`:'grayscale(1) brightness(.6)'}">${ic==='void'?t2Icon(1,96):itemIcon(ic,96).replace('style="','style="'+(filt?'filter:'+filt+';':''))}</div>
+  return `<div class="card" style="text-align:center;${owned?'':'opacity:.45'}"><div style="display:grid;place-items:center;filter:${owned?`drop-shadow(0 0 14px ${color})`:'grayscale(1) brightness(.6)'}">${ic==='void'?t2Icon(1,96):ic==='tide'?'<img src="art/crest_tide.webp" style="width:96px;height:96px">':itemIcon(ic,96).replace('style="','style="'+(filt?'filter:'+filt+';':''))}</div>
     <b style="color:${color}">${name}</b><div class="small">${owned?'Earned':'Not yet earned'}</div></div>`;
 }
 function openCrests(){
@@ -6938,7 +6938,7 @@ Object.assign(SPECIES, {
 MOVES.darkflame = { n:'Dark Flame', t:'Shadow', p:100, a:95, fx:'flame', pp:10, eff:{st:'burn',ch:25} };
 Object.assign(FOE_EL, { h_daisho:'Earth', h_ember:'Ember', tr_smug:'Tidal', tr_netter:'Storm', td_a:'Tidal', td_b:'Storm', td_m:'Tidal',
   tw_sold1:'Neutral', tw_sold2:'Neutral', bh_nyle:'Earth', bh_cultist:'Shadow' });
-CRESTS.push({ f:'crest_tide', n:'Tide Crest', c:'#2bb3c9', ic:8 });
+CRESTS.push({ f:'crest_tide', n:'Tide Crest', c:'#2bb3c9', ic:'tide' });
 
 // ---------- Hearthvale gets two new roads: west to the coast, east into the Thornwood ----------
 (function(){
@@ -8479,7 +8479,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206171542';   // stamped with a new id on every release
+const BUILD='20261206195549';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
