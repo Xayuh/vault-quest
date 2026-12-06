@@ -44,7 +44,7 @@ walk_ember, walk_takumi, walk_nyle, walk_terran, walk_daiki (hero party leader o
 ✅ DONE pr_gdoor (Guild Hall door), pr_gbanner (+ pr_gbanner_m cloth mask, tinted to the guild color), pr_gtrophy (Lv 4), pr_gwork (Lv 6 forge + brewing bench), pr_gpedestal (statues), pr_gchandelier (Lv 10)
 
 ## Hunting, fishing & cooking (stand-ins in use until the art exists)
-- Animal battle sprites (also drawn small on the map), one image each, drop in and they're used automatically: an_hare, an_fowl, an_deer, an_boar, an_crab, an_elk, an_bear (.webp)
+- ✅ DONE Animal battle sprites: an_hare, an_fowl, an_deer, an_boar, an_crab, an_elk, an_bear
 - art/hunt_icons.webp: 4x4 icon sheet in order: Raw Meat, Bone, Feather, Minnow, Speckled Trout, Mudcat, Marsh Eel, Glowfish, Moonfin, Silverfin, Red Snapper, Goldfin (last 4 cells empty). Then set HUNT_ART = true.
 - art/meals.webp: 4x3 sheet in MEALS order (Grilled Skewer, Crispy Minnow Fry, Bone Broth, Hunter's Stew, Herb-Grilled Trout, Ember-Spiced Roast, Marsh Mudcat Gumbo, Frostmint Silverfin, Wayfarer's Pie, Lucky Eel Rolls, Glowfish Soup, Grand Hunt Feast). Then set MEAL_ART = true.
 - Skill icons for Fishing and Cooking (emoji for now)
