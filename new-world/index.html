@@ -4157,12 +4157,12 @@ const HUNT_ART = true;    // flip on once art/hunt_icons.webp (4x4: meat, bone, 
 const MEAL_ART = true;    // flip on once art/meals.webp (4x3, MEALS order) exists
 Object.assign(MATS, {
   meat:     { n:'Any Raw Meat', c:'#d0605a', emo:'🍖', hi:0 },   // recipe/quest wildcard: any of the meats below
-  venison:  { n:'Raw Venison', c:'#b8504a', emo:'🍖', hi:0, meat:1, f:'hue-rotate(-8deg) saturate(.9) brightness(.85)' },
-  pork:     { n:'Raw Pork',    c:'#f0a0a0', emo:'🍖', hi:0, meat:1, f:'saturate(.6) brightness(1.25)' },
-  poultry:  { n:'Raw Poultry', c:'#f0d0b0', emo:'🍗', hi:0, meat:1, f:'sepia(.6) saturate(.7) brightness(1.3)' },
-  rabbit:   { n:'Raw Rabbit',  c:'#e0a090', emo:'🍖', hi:0, meat:1, f:'saturate(.5) brightness(1.15)' },
-  bearmeat: { n:'Raw Bear Meat', c:'#8a2a2a', emo:'🍖', hi:0, meat:1, f:'saturate(1.3) brightness(.65)' },
-  crabmeat: { n:'Crab Meat',   c:'#ff9a6a', emo:'🦀', hi:0, meat:1, f:'hue-rotate(25deg) saturate(1.3) brightness(1.2)' },
+  venison:  { n:'Raw Venison', c:'#b8504a', emo:'🍖', hi:0, meat:1, mi:0 },
+  pork:     { n:'Raw Pork',    c:'#f0a0a0', emo:'🍖', hi:0, meat:1, mi:1 },
+  poultry:  { n:'Raw Poultry', c:'#f0d0b0', emo:'🍗', hi:0, meat:1, mi:2 },
+  rabbit:   { n:'Raw Rabbit',  c:'#e0a090', emo:'🍖', hi:0, meat:1, mi:3 },
+  bearmeat: { n:'Raw Bear Meat', c:'#8a2a2a', emo:'🍖', hi:0, meat:1, mi:4 },
+  crabmeat: { n:'Crab Meat',   c:'#ff9a6a', emo:'🦀', hi:0, meat:1, mi:5 },
   bone:     { n:'Bone',      c:'#e8e0cc', emo:'🦴', hi:1 },
   feather:  { n:'Feather',   c:'#e8d8a0', emo:'🪶', hi:2 },
   minnow:   { n:'Minnow',    c:'#9ac8e0', emo:'🐟', hi:3, fish:1 },
@@ -4177,6 +4177,7 @@ Object.assign(MATS, {
 });
 const HUNT_IMG = 'art/hunt_icons.webp?v=1';
 function huntIc(k,px){ px=px||18; const M=MATS[k];
+  if(M.mi!=null) return `<span class="uic" style="background-image:url(art/meat_icons.webp?v=1);width:${px}px;height:${px}px;background-size:${px*3}px ${px*2}px;background-position:${-(M.mi%3)*px}px ${-Math.floor(M.mi/3)*px}px;vertical-align:middle;margin-right:2px"></span>`;
   if(HUNT_ART) return `<span class="uic" style="background-image:url(${HUNT_IMG});width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(M.hi%4)*px}px ${-Math.floor(M.hi/4)*px}px;vertical-align:middle;margin-right:2px;${M.f?'filter:'+M.f:''}"></span>`;
   return `<span style="display:inline-block;width:${px}px;font-size:${Math.round(px*.85)}px;line-height:${px}px;text-align:center;vertical-align:middle;margin-right:2px">${M.emo}</span>`; }
 
@@ -8461,7 +8462,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206170222';   // stamped with a new id on every release
+const BUILD='20261206170818';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
