@@ -1097,7 +1097,7 @@ function attendantTip(els){
   G.flags[key]=1;
   return ["Welcome, challenger. Let me restore your team before you climb.",
     `A word first. Everyone who fights in this tower uses ${list(els)} power.`+(weak.length?` That hits a ${SPECIES[hero().sp].t} Hollowborn like you extra hard.`:''),
-    `Resistance is how you survive it. Gear can roll ${list(els)} resistance, and the Gem Atelier in Hearthvale can write ${list(wards)} into an Orb of Power for your armor, helmet, boots or charm.`,
+    `Resistance is how you survive it. Gear can roll ${list(els)} resistance, a full 6-piece ${list(els)} gear set resists it too, and the Gem Atelier in Hearthvale can write ${list(wards)} into an Orb of Power for your armor, helmet, boots or charm.`,
     counters.length?`A ${list(counters)} tame would hit them hard in return. Come back any time and I'll heal your team.`:"Come back any time and I'll heal your team."];
 }
 
@@ -1892,12 +1892,15 @@ const GEAR2_SLOTS = new Set(['helmet','armor','gloves','boots','charm']);   // s
 const GSB_BASE = { atk:4, def:5, spd:4, xp:6, gold:8, catch:6, crit:2, critMul:8, combo:4, wpow:5, spow:5, ward:4, regen:1, dodge:2, bleed:8, slowCh:4 };
 const GSB_MUL = [1, 1.4, 1.9, 2.5, 3.3];
 const GSB_N = { atk:'Attack', def:'Defense', spd:'Speed', xp:'XP gained', gold:'Gold found', catch:'Contract rate', crit:'Crit chance', critMul:'Crit damage', combo:'Combo chance',
+  resAll:'All resistances', ...Object.fromEntries(['Ember','Frost','Storm','Shadow','Verdant','Celestial','Tidal','Earth','Blood','Void'].map(e=>['res_'+e, e+' resistance'])),
   wpow:'Weapon damage', spow:'Spell damage', ward:'Ward (of max HP) at battle start', regen:'HP healed per turn', dodge:'Dodge', bleed:'Bleed build-up', slowCh:'Chance to slow' };
 const GB_KEYS = ['atk','def','spd','xp','gold','catch'];
 const GSETS = GSET_LIST.map(([v,r,n,swap])=>{
   const T=GTHEME[v], m=GSB_MUL[r], val=k=>Math.max(1,Math.round(GSB_BASE[k]*m));
   let t2=T[4], t4=T[5]; if(swap) [t2,t4]=[t4,t2];
   const tiers=[[2,t2],[4,t4],[6,T[6]]].map(([pc,ks])=>{ const b={}; ks.forEach(k=>b[k]=val(k)); return [pc,b]; });
+  // the full 6-piece set also resists its own element (themes with no element resist everything a little)
+  { const b6=tiers[2][1]; if(T[2] && T[2]!=='Neutral') b6['res_'+T[2]]=Math.round(8*m); else b6.resAll=Math.round(3*m); }
   return { id:`gs${v}_${r}${swap?'b':''}`, v, art:SET_ART[n]||v, r, n, theme:T[0], maps:T[1], el:T[2], forge:T[3], b:tiers };
 });
 // every piece has exactly ONE source. A set's six pieces are spread across sources, so finishing a set takes several kinds of play.
@@ -7245,7 +7248,7 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
   { id:'2026-12-06-wards', date:'Dec 6, 2026', title:'Resistance Orbs and tower tips',
-    body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +12% resistance to its element (more on Greater and Grand Orbs). Socket them into armor, a helmet, boots or a charm.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
+    body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +12% resistance to its element (more on Greater and Grand Orbs). Socket them into armor, a helmet, boots or a charm.\n• Full 6-piece gear sets now also resist their own element: an Ember set resists Ember, a Frost set resists Frost (8% on Common sets up to 26% on Legendary). Sets with no element resist everything a little.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
   { id:'2026-12-05-guilds', date:'Dec 5, 2026', title:'Player Guilds',
     body:'Team up with your friends in a guild of your own!\n\n• Talk to Registrar Tobin at the Guild Registry (Hearthvale Guild Hall) to found a guild for 10,000 g. Pick a name, a 2-4 letter tag, a color and an emblem.\n• Guilds are invite only. The leader and officers invite friends from the Invite tab, up to 30 members.\n• The Roster shows everyone\'s level and who is online. Leaders can promote officers, hand over the guild or remove members.\n• Leave notes for each other on the guild Board.\n• Use the GUILDS door in the Guild Hall lounge (top right, next to the stairs) to enter your Guild Room. Guild mates who are in the room show up live, and you can Say hi, trade or team up.\n\nYou need an account to join a guild. Your faction in the Guild Hall stays the same.' },
   { id:'2026-12-05-daily', date:'Dec 5, 2026', title:'Daily Quests',
@@ -8153,7 +8156,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206150317';   // stamped with a new id on every release
+const BUILD='20261206150407';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
