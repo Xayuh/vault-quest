@@ -19,7 +19,7 @@ Everything below is already wired into the game. Until the art exists, the game 
 
 ## Overworld walk sheets (3 columns × 4 rows, like walk_elric)
 ✅ DONE walk_ember, walk_nyle, walk_corsa, walk_pike, walk_marta (takumi, terran, daiki already had sheets)
-Still needed: walk_bryn, walk_ondine, walk_fenwick, walk_ysa (they fall back to the basic pixel figures for now)
+✅ DONE walk_bryn, walk_ondine, walk_fenwick, walk_ysa
 
 ## Monsters / bosses (battle sprites)
 | Species | Now using | Needs |
