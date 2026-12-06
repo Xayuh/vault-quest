@@ -7690,7 +7690,7 @@ async function halvardScene(n){
   // the prince's order
   $('#hud').style.display='none'; await fade(true); sceneBg('moonspire'); await sleep(300); await fade(false);
   await N(["Three days later. Sylvaris. The Moonspire.","A Gilded Hunt courier kneels before a man with silver hair and a one-crescent seal on his ring."]);
-  await say(["A wolf. The vessel became a wolf the size of a horse, and the Huntmaster wants a bonus.","…Not to my sister's knights. Bring the vessel to me."],'Prince Valerian');
+  await say(["A wolf. The vessel became a wolf the size of a horse, and the Huntmaster wants a bonus.","…Not to my sister's knights. Bring the vessel to me."],'Prince Valerian','npc_valerian');
   await N(["Behind him, a boy in round glasses smiles and writes everything down.","Yusuke Endo. Class 2-B."]);
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   await say(["(New lead: the Silver Road runs east to Sylvaris. The festival of the two moons begins in five days.)"]);
