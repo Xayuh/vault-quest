@@ -237,6 +237,7 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 .qcard.tracked{border-color:#f3c86b;box-shadow:0 0 0 1px #f3c86b55,0 0 14px #f3c86b22}
 .qc-t{font-family:Georgia,serif;font-weight:700;font-size:16px;color:#f3c86b}
 .qc-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:9px;text-transform:uppercase;letter-spacing:.5px}
+.fishbox{text-align:center;min-width:260px}.fish-t{font-weight:900;font-size:20px;margin-bottom:8px}.fish-w{height:70px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#1d4a6a,#0e2a40);border-radius:10px;margin-bottom:10px}.fish-float{font-size:34px;animation:fbob 1.6s ease-in-out infinite}.fish-float.bite{animation:fbite .18s ease-in-out infinite}@keyframes fbob{50%{transform:translateY(4px)}}@keyframes fbite{50%{transform:translateY(14px) scale(.9)}}.fish-bar{position:relative;height:22px;border-radius:11px;background:#2a1a10;border:2px solid #c9953e;visibility:hidden;margin-bottom:6px}.fish-zone{position:absolute;top:0;bottom:0;background:#3fbf6a;border-radius:8px}.fish-mk{position:absolute;top:-4px;width:4px;height:26px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
 .qc-tag.daily{background:#1f4a3a;color:#9ff0c8}.qcard.daily{border-color:#4fbf8f66}.dq{margin-top:8px}.dq.got{opacity:.55}.dq-bonus{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #ffffff22}.dq-dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#d33;color:#fff;font-size:12px;line-height:18px;text-align:center}
 .qc-tag.main{background:#3a2a5a;color:#d7c2ff}.qc-tag.side{background:#5a3a1a;color:#ffd59a}
 .qc-o{display:flex;justify-content:space-between;font-size:13px;margin-top:5px}.qc-o.done{color:#9fe39f}
@@ -685,8 +686,8 @@ const DECOR = {
 const HOUSE_PRICE = 3000;
 function ui2(i,px,extra){ return `<span class="uic" style="background-image:url(art/uiicons2.webp?v=2);width:${px}px;height:${px}px;background-size:${px*4}px ${px*4}px;background-position:${-(i%4)*px}px ${-Math.floor(i/4)*px}px;vertical-align:middle;${extra||''}"></span>`; }
 function styIcon(i,px,extra){ return `<span class="uic" style="background-image:url(art/styleicons.webp?v=2);width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(i%4)*px}px ${-Math.floor(i/4)*px}px;vertical-align:middle;${extra||''}"></span>`; }
-function skIcon(i,px,extra){ return `<span class="uic" style="background-image:url(art/skillicons.webp);width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(i%4)*px}px ${-Math.floor(i/4)*px}px;${extra||''}"></span>`; }
-function itemIcon(id,px){ if(typeof id==='string' && ITEMS[id].sk!=null) return skIcon(ITEMS[id].sk,px); if(typeof id==='string' && ITEMS[id].t2!=null) return t2Icon(ITEMS[id].t2,px); if(typeof id==='string' && ITEMS[id].uic!=null) return uiIcon(ITEMS[id].uic,px,ITEMS[id].uf?'filter:'+ITEMS[id].uf:''); const i=typeof id==='number'?id:ITEMS[id].ic, C=3; return `<span style="display:inline-block;flex:none;width:${px}px;height:${px}px;background:url(art/items.webp) ${-(i%C)*px}px ${-Math.floor(i/C)*px}px/${C*px}px ${C*px}px no-repeat"></span>`; }
+function skIcon(i,px,extra){ if(typeof i==='string'){ const S=SKILLS.find(x=>x.ic===i); return `<span class="uic" style="width:${px}px;height:${px}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(px*.62)}px;border-radius:50%;background:radial-gradient(#4a2a14,#1a0c06);border:2px solid #c9953e;${extra||''}">${S?S.emo:'✦'}</span>`; } return `<span class="uic" style="background-image:url(art/skillicons.webp);width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(i%4)*px}px ${-Math.floor(i/4)*px}px;${extra||''}"></span>`; }
+function itemIcon(id,px){ if(typeof id==='string' && ITEMS[id].meal) return mealIcon(id,px); if(typeof id==='string' && ITEMS[id].sk!=null) return skIcon(ITEMS[id].sk,px); if(typeof id==='string' && ITEMS[id].t2!=null) return t2Icon(ITEMS[id].t2,px); if(typeof id==='string' && ITEMS[id].uic!=null) return uiIcon(ITEMS[id].uic,px,ITEMS[id].uf?'filter:'+ITEMS[id].uf:''); const i=typeof id==='number'?id:ITEMS[id].ic, C=3; return `<span style="display:inline-block;flex:none;width:${px}px;height:${px}px;background:url(art/items.webp) ${-(i%C)*px}px ${-Math.floor(i/C)*px}px/${C*px}px ${C*px}px no-repeat"></span>`; }
 
 // ===================== MAPS =====================
 // Tiles: . grass  , tall grass  T tree  ~ water  = path  r rock  f flowers
@@ -2642,7 +2643,7 @@ function tb(k){
   if(key!==TB_KEY){ TB_KEY=key; TB_CACHE=null; }
   if(!TB_CACHE){ TB_CACHE={}; for(const nd of ownedNodes()){ const e=nd.e; if(e) for(const kk in e) TB_CACHE[kk]=(TB_CACHE[kk]||0)+e[kk]; }
     if(typeof guildBonus==='function'){ const gb=guildBonus(); for(const kk in gb) TB_CACHE[kk]=(TB_CACHE[kk]||0)+gb[kk]; } }
-  return TB_CACHE[k]||0;
+  return (TB_CACHE[k]||0)+(typeof mealBonus==='function'?mealBonus(k):0);
 }
 const tbReset = () => { TB_CACHE=null; };
 function treeSpent(){
@@ -2788,7 +2789,7 @@ function openTrees(tab){
 // Materials drop from battles. The Blacksmith skill unlocks the anvil, the Alchemist skill unlocks the bench.
 // Each craft gives workshop XP (levels 1-10). Your level and your skill tree shape what comes out.
 
-const matIc = (k,px) => MATS[k].gi!=null ? `<span class="uic" style="background-image:url(art/gather_icons.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*4}px ${(px||18)*3}px;background-position:${-(MATS[k].gi%4)*(px||18)}px ${-Math.floor(MATS[k].gi/4)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : ui2(MATS[k].ui, px||18, (MATS[k].f?'filter:'+MATS[k].f+';':'')+'margin-right:2px');
+const matIc = (k,px) => MATS[k].hi!=null ? huntIc(k,px) : MATS[k].gi!=null ? `<span class="uic" style="background-image:url(art/gather_icons.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*4}px ${(px||18)*3}px;background-position:${-(MATS[k].gi%4)*(px||18)}px ${-Math.floor(MATS[k].gi/4)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : ui2(MATS[k].ui, px||18, (MATS[k].f?'filter:'+MATS[k].f+';':'')+'margin-right:2px');
 const MATS = {
   ore:     { n:'Iron Ore',       c:'#9aa3b5', ui:0 },
   hide:    { n:'Beast Hide',     c:'#b07a4a', ui:1 },
@@ -2819,6 +2820,7 @@ async function craftXp(kind, amt){
 
 // battle drops (called after a win)
 async function battleMats(opts, say){
+  if(opts.hunt) return huntDrops(opts, say);
   craftInit(); const got={};
   const give=(k,q)=>{ got[k]=(got[k]||0)+q; addMat(k,q); };
   if(opts.kind==='wild'){
@@ -3229,7 +3231,7 @@ function dailyEvent(kind, m){
   const d=dailyInit(); if(!d) return []; const msgs=[];
   d.list.forEach(q=>{ if(q.done) return; let hit=0;
     if(kind==='kill' && (q.k==='kill' || (q.k==='type' && m && SPECIES[m.sp] && SPECIES[m.sp].t===q.t))) hit=1;
-    if(kind===q.k && ['gather','sell','tame','brew','forge'].includes(kind)) hit=1;
+    if(kind===q.k && ['gather','sell','tame','brew','forge','hunt','fish','cook'].includes(kind)) hit=1;
     if(!hit) return; q.c++;
     if(q.c>=q.n){ q.done=1; msgs.push(`Daily quest done: ${q.title}! Claim it in Quests.`); }
   });
@@ -4141,6 +4143,246 @@ setInterval(()=>{ try{
   if(String(NW.user.email||'').toLowerCase()!=='x@trainerxayuh.com') return;
   G.flags.devGuildBoost=1; G.gold+=10000; updateHud(); save(true); playJingle('item'); toast('Guild test boost: +10,000 g');
 }catch(e){} }, 4000);
+// ===================== HUNTING, FISHING & COOKING =====================
+// Animals roam the wilds (walk into one to hunt it): XP plus meat, bone, hide and feathers. They never take contracts.
+// Old Pike at the Hearthvale pond teaches Fishing (quest: Feathers for Lures). Cook Marta in the Hearth Lounge teaches Cooking (quest: Stocking the Larder).
+// Meals buff you for a number of battles; one meal at a time.
+const HUNT_ART = false;   // flip on once art/hunt_icons.webp (4x4: meat, bone, feather, then the 9 fish) exists
+const MEAL_ART = false;   // flip on once art/meals.webp (4x3, MEALS order) exists
+Object.assign(MATS, {
+  meat:     { n:'Raw Meat',  c:'#d0605a', emo:'🍖', hi:0 },
+  bone:     { n:'Bone',      c:'#e8e0cc', emo:'🦴', hi:1 },
+  feather:  { n:'Feather',   c:'#e8d8a0', emo:'🪶', hi:2 },
+  minnow:   { n:'Minnow',    c:'#9ac8e0', emo:'🐟', hi:3, fish:1 },
+  trout:    { n:'Speckled Trout', c:'#c8a070', emo:'🐟', hi:4, fish:1 },
+  mudcat:   { n:'Mudcat',    c:'#8a7a5a', emo:'🐟', hi:5, fish:1 },
+  eel:      { n:'Marsh Eel', c:'#5a7a5a', emo:'🐍', hi:6, fish:1 },
+  glowfish: { n:'Glowfish',  c:'#a8f0ff', emo:'🐠', hi:7, fish:1 },
+  moonfin:  { n:'Moonfin',   c:'#d8d0ff', emo:'🐠', hi:8, fish:1 },
+  silverfin:{ n:'Silverfin', c:'#d8e0e8', emo:'🐟', hi:9, fish:1 },
+  snapper:  { n:'Red Snapper', c:'#e86a4a', emo:'🐟', hi:10, fish:1 },
+  goldfin:  { n:'Goldfin',   c:'#ffd24a', emo:'🐡', hi:11, fish:1 },
+});
+const HUNT_IMG = 'art/hunt_icons.webp';
+function huntIc(k,px){ px=px||18; const M=MATS[k];
+  if(HUNT_ART) return `<span class="uic" style="background-image:url(${HUNT_IMG});width:${px}px;height:${px}px;background-size:${px*4}px ${px*4}px;background-position:${-(M.hi%4)*px}px ${-Math.floor(M.hi/4)*px}px;vertical-align:middle;margin-right:2px"></span>`;
+  return `<span style="display:inline-block;width:${px}px;font-size:${Math.round(px*.85)}px;line-height:${px}px;text-align:center;vertical-align:middle;margin-right:2px">${M.emo}</span>`; }
+
+// ---------- animals ----------
+const ANIMALS = {
+  hare:  { n:'Wild Hare',  t:'Neutral', b:{hp:38,atk:36,def:30,spd:72}, xp:40,  L:[[1,'tackle'],[1,'quickstrike'],[18,'headbutt']], drop:[['meat',1],['hide',.5]], size:.9, stand:['P',9] },
+  fowl:  { n:'Wild Fowl',  t:'Neutral', b:{hp:40,atk:42,def:34,spd:62}, xp:42,  L:[[1,'scratch'],[1,'quickstrike'],[20,'headbutt']], drop:[['meat',1],['feather',2]], size:.9, stand:['M2',22] },
+  deer:  { n:'Wild Deer',  t:'Verdant', b:{hp:56,atk:50,def:46,spd:66}, xp:60,  L:[[1,'tackle'],[1,'headbutt'],[16,'leechsap']], drop:[['meat',2],['hide',1],['bone',1]], size:1.15, stand:['P',3] },
+  boar:  { n:'Wild Boar',  t:'Earth',   b:{hp:66,atk:66,def:60,spd:46}, xp:70,  L:[[1,'tackle'],[1,'headbutt'],[20,'rockslam']], drop:[['meat',2],['hide',1],['bone',1]], size:1.1, stand:['M',2] },
+  crab:  { n:'Shore Crab', t:'Tidal',   b:{hp:54,atk:60,def:82,spd:36}, xp:70,  L:[[1,'scratch'],[1,'harden'],[20,'aquajet']], drop:[['meat',1],['bone',1]], size:.95, stand:['M2',10] },
+  elk:   { n:'Mist Elk',   t:'Frost',   b:{hp:76,atk:70,def:62,spd:56}, xp:95,  L:[[1,'headbutt'],[1,'tackle'],[24,'icelance']], drop:[['meat',3],['hide',1],['bone',2]], size:1.3, stand:['P',3] },
+  bear:  { n:'Brown Bear', t:'Earth',   b:{hp:96,atk:86,def:70,spd:40}, xp:120, L:[[1,'scratch'],[1,'roar'],[1,'crushblow']], drop:[['meat',3],['hide',2],['bone',2]], size:1.5, stand:['M',8] },
+};
+for(const [id,a] of Object.entries(ANIMALS)){
+  SPECIES['an_'+id]={ n:a.n, t:a.t, sp:a.stand, b:a.b, cr:0, xp:a.xp, L:a.L, beast:1 };
+  // use the real art as soon as art/an_<id>.webp exists
+  const im=new Image(); im.onload=()=>{ SHEETS['an_'+id]={ src:`art/an_${id}.webp`, c:1, r:1 }; loadImg(`art/an_${id}.webp`); SPECIES['an_'+id].sp=['an_'+id,0]; }; im.src=`art/an_${id}.webp`;
+}
+const ANIMAL_POOL = {
+  route1:['hare','fowl','deer'], mistfen:['fowl','boar','fowl'], mistwood:['deer','elk','bear'], saltroad:['crab','fowl','crab'],
+  thornwood:['bear','boar','elk'], brookroad:['boar','deer','bear'],
+};
+const ANIMAL_RESPAWN = 2*60*1000;
+function animalsOf(m){
+  if(m._an) return m._an; const id=Object.keys(MAPS).find(k=>MAPS[k]===m), pool=ANIMAL_POOL[id]; m._an=[]; if(!pool) return m._an;
+  ensureNodes(m);
+  const W=m.tiles[0].length, H=m.tiles.length, ok=[];
+  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const t=m.tiles[y][x]; if(SOLID.has(t)||'=uSdD'.includes(t)||blocked(m,x,y)) continue;
+    if((m.warps||[]).some(w=>Math.abs(w.x-x)+Math.abs(w.y-y)<=3)) continue; ok.push([x,y]); }
+  const lv=mapLevel(m);
+  const step=Math.max(1,Math.floor(ok.length/pool.length)), off=Math.floor(Math.abs(hash(3,5,id.length*17))*1e6)%step;
+  pool.forEach((a,i)=>{ if(!ok.length) return; const [x,y]=ok[(off+i*step)%ok.length];
+    m._an.push({ a, sp:'an_'+a, x, y, hx:x, hy:y, lvl:Math.max(2,lv-2+i), dead:0, next:performance.now()+1000+i*700, mv:null, face:1 }); });
+  return m._an;
+}
+const animalAt = (m,x,y) => (m._an||[]).find(a=>!a.dead && ((a.x===x&&a.y===y) || (a.mv && a.mv.tx===x && a.mv.ty===y)));
+function animalTick(m, now){
+  for(const a of animalsOf(m)){
+    if(a.dead){ if(Date.now()>=a.dead){ a.dead=0; a.x=a.hx; a.y=a.hy; } continue; }
+    if(a.mv){ if(now-a.mv.t0>=a.mv.dur){ a.x=a.mv.tx; a.y=a.mv.ty; a.mv=null; } continue; }
+    if(now<a.next || UI_BUSY) continue;
+    a.next=now+1200+Math.random()*2200;
+    const d=pick([[1,0],[-1,0],[0,1],[0,-1]]), nx=a.x+d[0], ny=a.y+d[1];
+    if(Math.abs(nx-a.hx)+Math.abs(ny-a.hy)>4) continue;
+    if(blocked(m,nx,ny) || tileAt(m,nx,ny)==='=' || (m.warps||[]).some(w=>w.x===nx&&w.y===ny) || (nx===G.x&&ny===G.y) || (MOVE&&MOVE.tx===nx&&MOVE.ty===ny) || animalAt(m,nx,ny)) continue;
+    if(d[0]) a.face=d[0];
+    a.mv={ tx:nx, ty:ny, t0:now, dur:520 };
+  }
+}
+function drawAnimals(ents,c,m,ox,oy,s,now){
+  animalTick(m, now);
+  for(const a of m._an||[]){ if(a.dead) continue;
+    let x=a.x, y=a.y; if(a.mv){ const k=Math.min(1,(now-a.mv.t0)/a.mv.dur); x+= (a.mv.tx-a.x)*k; y+=(a.mv.ty-a.y)*k; }
+    const sz=s*ANIMALS[a.a].size, cx=ox+x*s+s/2, by=oy+y*s+s*.98, bob=a.mv?Math.abs(Math.sin((now-a.mv.t0)/90))*s*.05:0;
+    ents.push({ y, d:()=>{ c.fillStyle='rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(cx,by-s*.04,sz*.32,sz*.09,0,0,7); c.fill();
+      c.save(); if(a.face<0){ c.translate(cx,0); c.scale(-1,1); c.translate(-cx,0); } drawPxMon(c,SPECIES[a.sp].sp,cx,by-bob,sz); c.restore(); } });
+  }
+}
+async function huntAnimal(m, a){
+  if(!G.team.length) return;
+  HELD=null; G.dir=G.x<a.x?'right':G.x>a.x?'left':G.y<a.y?'down':'up';
+  if(!G.flags.huntTip){ G.flags.huntTip=1; await say([`A ${ANIMALS[a.a].n}! Animals aren't monsters: they can't form contracts.`,'Hunting them still earns XP, and they leave behind meat, bones, hides and feathers for cooking and crafting.']); }
+  const r=await startBattle({ kind:'wild', team:[mkMon(a.sp,a.lvl)], bg:m.bg, hunt:a.a });
+  if(r==='win'){ a.dead=Date.now()+ANIMAL_RESPAWN; a.mv=null; }
+}
+async function huntDrops(opts, say){
+  const A=ANIMALS[opts.hunt]; if(!A) return; const got=[];
+  for(const [k,q] of A.drop){ let n = q<1 ? (Math.random()<q?1:0) : q; if(n && Math.random()<.25) n++; if(n){ addMat(k,n); got.push(`${n}× ${MATS[k].n}`); } }
+  if(got.length) await say(`You gathered ${got.join(', ')}.`);
+}
+
+// ---------- fishing ----------
+// fish: map water type, Fishing level needed, xp, catch difficulty (0-1), night only
+const FISH = {
+  minnow:{ lv:1, xp:5,  d:.15 }, trout:{ lv:2, xp:8, d:.35 }, glowfish:{ lv:5, xp:16, d:.55, night:1 },
+  mudcat:{ lv:3, xp:10, d:.4 }, eel:{ lv:4, xp:14, d:.6 }, moonfin:{ lv:6, xp:20, d:.6, night:1 },
+  silverfin:{ lv:5, xp:15, d:.45 }, snapper:{ lv:7, xp:22, d:.65 }, goldfin:{ lv:9, xp:40, d:.85 },
+};
+const FISH_WATER = {
+  hearth:['minnow','minnow','trout','glowfish'], route1:['minnow','trout','trout','glowfish'], dusk:['minnow','trout','glowfish'],
+  mistfen:['mudcat','mudcat','eel','minnow'], mistwood:['trout','moonfin','moonfin'],
+  saltroad:['silverfin','silverfin','snapper','goldfin'], saltmere:['silverfin','snapper','snapper','goldfin'],
+};
+function fishInit(){ const g=gathInit(); g.fish=g.fish||{lv:1,xp:0}; return g.fish; }
+function fishPick(mapId){
+  const pool=(FISH_WATER[mapId]||['minnow']).filter(f=>!FISH[f].night || isNight()), sk=fishInit().lv;
+  const can=pool.filter(f=>FISH[f].lv<=sk || (FISH[f].lv===sk+1 && Math.random()<.2)); const list=can.length?can:['minnow'];
+  return pick(list);
+}
+async function goFishing(m){
+  if(!hasSkill('fisher')) return say(["The water is clear and full of fish.","You'd need a fishing rod. Old Pike by the Hearthvale pond might lend you one."]);
+  const mapId=G.map, f=fishPick(mapId), F=FISH[f], sk=fishInit();
+  const res=await fishGame(F, sk.lv);
+  if(res==='early') return say(["You yanked the line too soon. The fish darted away."]);
+  if(res==='late') return say(["The float popped back up. Something nibbled your bait and left."]);
+  if(res==='miss'){ await gathXp('fish', Math.ceil(F.xp/3)); save(true); return say([`It got away! It felt like a ${MATS[f].n}.`]); }
+  if(F.lv>sk.lv){ await gathXp('fish', Math.ceil(F.xp/2)); save(true); return say([`A ${MATS[f].n} bites… but it's too strong for you and snaps free. (Needs Fishing Lv ${F.lv}.)`]); }
+  let q=1; if(Math.random()<sk.lv*.04) q++;
+  addMat(f,q); playJingle('item'); toast(`+${q} ${MATS[f].n}`);
+  await gathXp('fish', F.xp); save(true);
+  for(const t of dailyEvent('fish')) toast(t);
+  if(f==='goldfin') await say(["A Goldfin! Its scales shine like coins. Fishermen talk about these for years."]);
+}
+// the minigame: wait for the bite (don't tap early), tap on the bite, then tap while the marker is in the green
+function fishGame(F, lv){
+  return new Promise(res=>{ UI_BUSY++;
+    const ov=el('div','ov dim'); ov.style.zIndex=50; const d=el('div','panel saybox fishbox'); ov.appendChild(d);
+    d.innerHTML=`<div class="fish-t">Fishing…</div><div class="fish-w"><div class="fish-float">🎣</div></div><div class="fish-bar"><i class="fish-zone"></i><b class="fish-mk"></b></div><div class="small fish-h">Wait for a bite, then tap.</div>`;
+    view().appendChild(ov);
+    const T=d.querySelector('.fish-t'), H=d.querySelector('.fish-h'), bar=d.querySelector('.fish-bar'), zone=d.querySelector('.fish-zone'), mk=d.querySelector('.fish-mk'), fl=d.querySelector('.fish-float');
+    let stage='wait', done=false, raf=0;
+    const end=v=>{ if(done) return; done=true; cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); setTimeout(()=>{ ov.remove(); UI_BUSY--; res(v); }, v==='catch'?500:300); };
+    const zw=Math.max(.12, .34 - F.d*.24 + lv*.012), zx=.15+Math.random()*(.7-zw), spd=.0007+F.d*.0011;
+    zone.style.left=(zx*100)+'%'; zone.style.width=(zw*100)+'%';
+    const t1=setTimeout(()=>{ stage='bite'; fl.classList.add('bite'); T.textContent='!! A bite !!'; H.textContent='Tap now!'; sfx('blip');
+      t2=setTimeout(()=>{ if(stage==='bite') end('late'); }, 900); }, 1400+Math.random()*2600);
+    let t2=0, p=0, dir=1, last=performance.now();
+    const loop=now=>{ const dt=now-last; last=now; p+=dir*spd*dt; if(p>1){p=1;dir=-1;} if(p<0){p=0;dir=1;} mk.style.left=(p*100)+'%'; raf=requestAnimationFrame(loop); };
+    ov.onclick=()=>{ if(done) return;
+      if(stage==='wait'){ T.textContent='Too soon!'; return end('early'); }
+      if(stage==='bite'){ stage='reel'; clearTimeout(t2); fl.classList.remove('bite'); T.textContent='Reel it in!'; H.textContent='Tap when the marker is in the green.'; bar.style.visibility='visible'; last=performance.now(); raf=requestAnimationFrame(loop); return; }
+      if(stage==='reel'){ const hit=p>=zx && p<=zx+zw; T.textContent=hit?'Caught!':'It slipped off!'; sfx(hit?'pluck':'break'); return end(hit?'catch':'miss'); }
+    };
+  });
+}
+
+// ---------- cooking ----------
+// meal buffs use the same keys as talents (tb): atk, def, spd, crit, regen, resAll, res_<Element>, gold, xp
+const MEALS = [
+  { id:'skewer',   n:'Grilled Skewer',      lv:1, need:{ meat:2 },                       e:{ atk:8 },              b:8,  d:'+8% Attack' },
+  { id:'minnowfry',n:'Crispy Minnow Fry',   lv:1, need:{ minnow:2 },                     e:{ spd:8 },              b:8,  d:'+8% Speed' },
+  { id:'broth',    n:'Bone Broth',          lv:2, need:{ bone:2, herb:1 },               e:{ def:10 },             b:8,  d:'+10% Defense' },
+  { id:'stew',     n:"Hunter's Stew",       lv:3, need:{ meat:2, bone:1, sunleaf:1 },    e:{ atk:6, def:6 },       b:10, d:'+6% Attack and Defense' },
+  { id:'trout',    n:'Herb-Grilled Trout',  lv:3, need:{ trout:2, herb:1 },              e:{ regen:1 },            b:10, d:'Heal 1% HP every turn' },
+  { id:'emberroast',n:'Ember-Spiced Roast', lv:4, need:{ meat:3, emberroot:1 },          e:{ atk:8, res_Ember:10 },b:10, d:'+8% Attack, +10% Ember resistance' },
+  { id:'mudcat',   n:'Marsh Mudcat Gumbo',  lv:4, need:{ mudcat:2, bone:1, frostmint:1 },e:{ def:8, res_Verdant:10 }, b:10, d:'+8% Defense, +10% Verdant resistance' },
+  { id:'salmon',   n:'Frostmint Silverfin', lv:5, need:{ silverfin:2, frostmint:1 },     e:{ spd:10, res_Frost:10 }, b:10, d:'+10% Speed, +10% Frost resistance' },
+  { id:'pie',      n:"Wayfarer's Pie",      lv:6, need:{ meat:2, trout:2, sunleaf:1 },   e:{ atk:8, def:8, spd:8 }, b:12, d:'+8% Attack, Defense and Speed' },
+  { id:'eel',      n:'Lucky Eel Rolls',     lv:7, need:{ eel:2, herb:1 },                e:{ gold:15, xp:10 },     b:12, d:'+15% gold and +10% XP' },
+  { id:'glowsoup', n:'Glowfish Soup',       lv:8, need:{ glowfish:1, moonpetal:1, bone:1 }, e:{ crit:6, resAll:8 }, b:12, d:'+6% crit chance, +8% all resistances' },
+  { id:'feast',    n:'Grand Hunt Feast',    lv:10,need:{ meat:4, bone:2, snapper:1, bloodthorn:1 }, e:{ atk:14, def:14, spd:10 }, b:15, d:'+14% Attack and Defense, +10% Speed' },
+];
+const MEAL = Object.fromEntries(MEALS.map(m=>[m.id,m]));
+MEALS.forEach((m,i)=>{ ITEMS['meal_'+m.id]={ n:m.n, price:Math.round(60+m.lv*40), d:`Meal: ${m.d} for ${m.b} battles. One meal at a time.`, meal:m.id, mi:i, noShop:1 }; });
+function mealIcon(id,px){ const i=ITEMS[id].mi;
+  if(MEAL_ART) return `<span style="display:inline-block;flex:none;width:${px}px;height:${px}px;background:url(art/meals.webp) ${-(i%4)*px}px ${-Math.floor(i/4)*px}px/${4*px}px ${3*px}px no-repeat"></span>`;
+  return `<span style="display:inline-flex;flex:none;align-items:center;justify-content:center;width:${px}px;height:${px}px;font-size:${Math.round(px*.7)}px">🍲</span>`; }
+function cookInit(){ const c=craftInit(); c.cook=c.cook||{lv:1,xp:0}; return c.cook; }
+const mealBonus = k => (G && G.meal && G.meal.left>0 && MEAL[G.meal.id] && MEAL[G.meal.id].e[k]) || 0;
+function eatMeal(itemId){
+  const M=MEAL[ITEMS[itemId].meal];
+  if(G.meal && G.meal.left>0 && G.meal.id!==M.id){ /* replace */ }
+  addItem(itemId,-1); G.meal={ id:M.id, left:M.b }; TB_CACHE=null; GX_KEY=null; playJingle('heal'); updateHud(); save(true);
+  toast(`${M.n}: ${M.d} for ${M.b} battles`);
+}
+async function mealAfterBattle(sayFn){
+  if(!G.meal || !(G.meal.left>0)) return; G.meal.left--; TB_CACHE=null;
+  if(G.meal.left<=0){ const n=MEAL[G.meal.id]?MEAL[G.meal.id].n:'meal'; G.meal=null; await sayFn(`The effects of your ${n} wore off.`); }
+}
+function openCooking(){
+  const sc=screen('Cooking'); cookInit();
+  const draw=()=>{ sc.body.innerHTML=''; const c=cookInit(), need=craftNeed(c.lv);
+    sc.body.appendChild(el('div','card',`<div class="row" style="justify-content:space-between"><b>🍳 Cooking Lv ${c.lv}</b><span class="small">${c.lv>=CRAFT_MAX?'Max':`${c.xp}/${need} XP`}</span></div><div class="qbar"><i style="width:${c.lv>=CRAFT_MAX?100:Math.round(c.xp/need*100)}%"></i></div>
+      <div class="small" style="margin-top:4px">${G.meal&&G.meal.left>0?`Active meal: <b>${MEAL[G.meal.id].n}</b> (${MEAL[G.meal.id].d}, ${G.meal.left} battles left)`:'No meal active. Cook something, then eat it from your Bag.'}</div>`));
+    MEALS.forEach(M=>{ const can=c.lv>=M.lv, have=hasMats(M.need), id='meal_'+M.id;
+      const card=el('div','card row'); card.style.cssText+=';margin:6px 0;gap:8px'+(can?'':';opacity:.55');
+      card.insertAdjacentHTML('beforeend',mealIcon(id,44));
+      card.appendChild(el('div','',`<b>${M.n}</b>${G.bag[id]?` <span class="small">×${G.bag[id]}</span>`:''}<div class="small">${M.d} · ${M.b} battles</div><div class="small">${can?matLine(M.need,true):`Needs Cooking Lv ${M.lv}`}</div>`)).style.flex='1';
+      if(can){ const b=el('div','btn sm gold'+(have?'':' dis'),'Cook'); b.onclick=async()=>{ if(!hasMats(M.need)) return toast('Missing ingredients.');
+        for(const [k,q] of Object.entries(M.need)) addMat(k,-q); addItem(id,1); sfx('pluck'); toast(`Cooked: ${M.n}`);
+        await cookXp(8+M.lv*4); for(const t of dailyEvent('cook')) toast(t); save(true); draw(); }; card.appendChild(b); }
+      sc.body.appendChild(card); });
+    sc.body.appendChild(el('div','small','Meat, bones and hides come from hunting animals. Fish come from fishing. Herbs from gathering.')).style.cssText='margin-top:8px;opacity:.8';
+  };
+  draw();
+}
+async function cookXp(amt){ const c=cookInit(); if(c.lv>=CRAFT_MAX) return; c.xp+=amt;
+  while(c.lv<CRAFT_MAX && c.xp>=craftNeed(c.lv)){ c.xp-=craftNeed(c.lv); c.lv++; playJingle('lvup'); toast(`Cooking reached Lv ${c.lv}!`); } }
+
+// ---------- teachers ----------
+SKILLS.push(
+  { id:'fisher', n:'Fishing', ic:'sk_fishing', emo:'🎣', d:'Fish in any water with your rod: face the water and press A. Different fish live in different places, and some only bite at night.', quest:'q_pike',
+    how:"Bring Old Pike at the Hearthvale pond feathers for his lures (quest: Feathers for Lures)." },
+  { id:'cook', n:'Cooking', ic:'sk_cooking', emo:'🍳', d:'Cook meat, fish and herbs into meals from the Menu. Eat a meal from your Bag for a buff that lasts several battles.', quest:'q_marta',
+    how:"Stock Cook Marta's larder at the Hearth Lounge in the Guild Hall (quest: Stocking the Larder)." },
+);
+SKILLS.slice(-2).forEach(s=>{ SKILL[s.id]=s; });
+QUESTS.push(
+  { id:'q_pike', title:'Feathers for Lures', giver:'Old Pike', where:'Hearthvale pond', skill:'fisher',
+    blurb:'Old Pike ties his own lures, but his hands are too stiff to hunt for feathers anymore.',
+    obj:[ {t:'mat', k:'feather', n:3} ], reward:{ skill:'fisher' },
+    pitch:["Hm? You're the Hollowborn, aren't you. Folk say you've a fighter's hands.","Mine shake too much to hunt these days. Can't tie a lure without feathers, and can't fish without a lure.","Bring me three Feathers. Wild Fowl peck around Whisperwood Trail. Do that, and I'll give you my spare rod and teach you to use it."],
+    nag:["Wild Fowl. Brown birds, loud, wander the Whisperwood grass. Three feathers is all I ask."],
+    done:["Ah, good stiff quills. These'll make fine lures.","Here, take this rod. Watch the float. When it dips, strike. Not before, mind you.","Then keep the line tight and pull when the fish turns. You'll get the feel of it."] },
+  { id:'q_marta', title:'Stocking the Larder', giver:'Cook Marta', where:'Hearth Lounge, Guild Hall', skill:'cook',
+    blurb:'The Hearth Lounge kitchen is out of meat and bones, and adventurers are getting grumpy.',
+    obj:[ {t:'mat', k:'meat', n:5}, {t:'mat', k:'bone', n:2} ],
+    reward:{ skill:'cook' },
+    pitch:["Out of my kitchen, unless you're bringing something! Oh. You look like you can hunt.","My larder's empty. Five Raw Meat and two Bones would get the stewpot going again.","Bring them and I'll show you how to cook proper food. A good meal does more for a fighter than any potion."],
+    nag:["Deer and boar give the most meat. Bones come from the bigger animals."],
+    done:["Look at that! Fresh as morning.","Now watch. Hot pan, a pinch of herb, and never rush the meat.","There. Cook in the field from your Menu, and eat from your Bag before a big fight."] },
+);
+QUESTS.slice(-2).forEach(q=>{ QUEST[q.id]=q; });
+
+// the two teachers
+MAPS.hearth.npcs.push({ id:'pike', x:9, y:13, sp:['R',1], vest:'#4a6a5a', name:'Old Pike', portrait:'npc_pike', dir:'left',
+  onTalk:async n=>{ if(await offerSkill(n,'fisher')) return;
+    const here=(FISH_WATER[G.map]||[]).filter((f,i,a)=>a.indexOf(f)===i).map(f=>MATS[f].n+(FISH[f].night?' (night)':'')).join(', ');
+    await say(["Face the water and cast. Wait for the float to dip, then strike, then reel when the fish turns.",`In this pond: ${here}. Out east the sea has bigger fish, and the marsh is full of mudcats and eels.`,"Some fish only come up at night. Patience is the whole trick."],n.name,n.portrait); } });
+MAPS.guild1.npcs.push({ id:'marta', x:22, y:5, sp:['R',6], vest:'#a84a3a', name:'Cook Marta', portrait:'npc_marta', dir:'left',
+  onTalk:async n=>{ if(await offerSkill(n,'cook')) return;
+    await say(["Hungry? Cook in the field from your Menu, or right here.","Eat a meal from your Bag before a hard fight. One at a time, mind. Your belly's only so big."],n.name,n.portrait); openCooking(); } });
+DAILY_POOL.push(
+  () => { const n=dRand(2,4); return { k:'hunt', n, title:'The Hunt', label:`Hunt ${n} wild animals` }; },
+  () => hasSkill('fisher') ? (()=>{ const n=dRand(3,5); return { k:'fish', n, title:'Gone Fishing', label:`Catch ${n} fish` }; })() : null,
+  () => hasSkill('cook') ? { k:'cook', n:2, title:'Something Tasty', label:'Cook 2 meals' } : null,
+);
+
 // ---------- the Guild Room door and the room itself ----------
 async function guildDoor(){
   const no=lines=>say(lines);
@@ -4260,6 +4502,7 @@ function openMenu(){
     [5,'Hollowborn', openHollowborn], [4,'Shop', openRuneShop], [0,'Team', openTeam], [1,'Bag', ()=>openBag()], [2,'Monster Log', openDex], [3,'Crests', openCrests],
     ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests'+(dailyClaimable()?' <b class="dq-dot">'+dailyClaimable()+'</b>':''), openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<img src="art/ic_mailbox.webp" class="nwic" style="width:44px;height:44px" alt="">','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
   ];
+  if(hasSkill('cook')) items.splice(4,0,['<span class="uic" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:28px;border-radius:8px;background:#2a160a;border:2px solid #c9953e">🍳</span>','Cooking', openCooking]);
   const info=el('div','card',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' Hollowborn · Lv '+hero().lvl:'Hollowborn'}${G.rune&&RUNES.find(r=>r.id===G.rune)?' · '+RUNES.find(r=>r.id===G.rune).n:''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
     <div class="small" style="margin-top:6px">Contracts ${Object.keys(G.caught).length} · Crests ${crestCount()}/${CRESTS.length}${G.house?' · '+ui2(12,18)+' Homeowner':''}</div>`);
@@ -4337,6 +4580,7 @@ function openBag(inBattle, startTab){
         c.insertAdjacentHTML('beforeend',itemIcon(id,48)); c.appendChild(el('div','',`<b>${it.n}</b> ×${G.bag[id]}<div class="small">${it.d}</div>`)).style.flex='1';
         if(!it.orb || inBattle){ const b=el('div','btn sm','Use'); b.onclick=()=>{
           if(it.rs){ if(inBattle) return toast('Runestones can only be used outside battle.'); pickMon('Awaken which Tamable?', async m=>{ sc.close(); await useRunestone(id,m); }, m=>!m.hero); return; }
+          if(it.meal){ if(inBattle) return toast('Eat meals outside battle.'); eatMeal(id); draw(); return; }
           if(it.ward){ if(inBattle) return toast('Not during a battle!'); G.ward=150; addItem(id,-1); toast('The incense smoulders. Wild monsters will keep away.'); draw(); return; }
           if(it.orb){ if(inBattle!=='wild'){ toast(inBattle==='boss'?'It refuses any contract!':'That monster is already bound to a tamer!'); return; } fin({item:id}); sc.close(); return; }
           pickMon('Use '+it.n+' on…', m=>{ const before=m.hp, msg=useItemOn(id,m); if(inBattle && !/effect|full|down\. Use|Can't/.test(msg)){ fin({item:id,target:m,msg,before}); sc.close(); } else { if(m.hp>before) healPopup(m,before); else toast(msg); draw(); } });
@@ -4373,7 +4617,7 @@ function pickMon(title, cb, filter){
 
 function openDex(){
   const sc=screen('Monster Log');
-  const ids=Object.keys(SPECIES).filter(k=>!SPECIES[k].boss && !SPECIES[k].hero);
+  const ids=Object.keys(SPECIES).filter(k=>!SPECIES[k].boss && !SPECIES[k].hero && !SPECIES[k].beast);
   sc.body.appendChild(el('div','small',`Seen ${ids.filter(i=>G.seen[i]).length} · Tamed ${ids.filter(i=>G.caught[i]).length} / ${ids.length}`));
   const g=el('div','grid3'); g.style.marginTop='8px';
   ids.forEach((id,n)=>{ const c=el('div','card'); c.style.textAlign='center';
@@ -4571,6 +4815,7 @@ function blocked(m,x,y){
   const t=tileAt(m,x,y); if(SOLID.has(t)) return true;
   const b=buildingAt(m,x,y); if(b) return true;
   if(m.gates && m.gates.some(g=>(g.block||[]).some(b=>b[0]===x&&b[1]===y))) return true;
+  if(m._an && animalAt(m,x,y)) return true;
   if(npcAt(m,x,y)) return true; if(chestAt(m,x,y)) return true; if(signAt(m,x,y)) return true; if(furnAt(m,x,y)) return true; if(decoAt(m,x,y)) return true; if(nodeAt(m,x,y)) return true; if(altarAt(m,x,y)) return true;
   return false;
 }
@@ -5033,6 +5278,7 @@ function render(t){
   (m.props||[]).forEach(p=>{ const im=propImg(p[0]); if(!im) return; ents.push({y:p[4]!=null?p[4]:p[2]+.01,d:()=>{ const w=p[3]*s, h=w*im.naturalHeight/im.naturalWidth; c.drawImage(im, ox+p[1]*s, oy+(p[2]+1.05)*s-h, w, h); }}); });
   { const a=ALTARS[G.map]; if(a && m===curMap()) ents.push({y:a[1],d:()=>drawAltar(c,ox+a[0]*s,oy+a[1]*s,s,t)}); }
   ensureNodes(m); (m.nodes||[]).forEach(n=>ents.push({y:n.y,d:()=>drawNode(c,n,ox+n.x*s,oy+n.y*s,s,t)}));
+  if(ANIMAL_POOL[G.map]) drawAnimals(ents,c,m,ox,oy,s,performance.now());
   (m.chests||[]).forEach(ch=>ents.push({y:ch.y,d:()=>{ const op=G.flags['chest_'+ch.id]; if(dReady()) drawD(c, op?17:16, ox+ch.x*s, oy+ch.y*s, s); else drawChest(c,ox+ch.x*s,oy+ch.y*s,s,op); }}));
   (m.npcs||[]).forEach(n=>{ if(!npcVisible(n)) return; const [nx,ny]=npcPos(n); ents.push({y:ny,d:()=>{
     const cx=ox+nx*s+s/2, by=oy+ny*s+s*.95;
@@ -5110,6 +5356,7 @@ function tryMove(dir){
   if(b && (b.door[0]===nx || (b.doorW && nx>b.door[0] && nx<b.door[0]+b.doorW)) && b.door[1]===ny){ enterBuilding(b); return; }
   const w=(m.warps||[]).find(w=>w.x===nx&&w.y===ny);
   if(w && !G.flags.starter && G.map==='hearth' && G.story!=='walk'){ HELD=null; say("You should talk to Warden Elric before heading out. He's just up ahead!"); return; }
+  { const an=m._an&&animalAt(m,nx,ny); if(an){ huntAnimal(m,an); return; } }
   if(blocked(m,nx,ny) && !w) return;
   followStep(); MOVE={fx:G.x,fy:G.y,tx:nx,ty:ny,t0:performance.now(),dur:STEP_MS};
   setTimeout(()=>{ G.x=nx; G.y=ny; MOVE=null; G.steps++; afterStep(); },STEP_MS);
@@ -5247,6 +5494,7 @@ async function interact(){
     if(f==='dining') return say(["A sturdy oak table. Perfect for planning your next tower climb."]);
     if(f==='chair') return say(["You sit down for a moment. Ahh, home."]);
   }
+  if(tileAt(m,x,y)==='~' && FISH_WATER[G.map]) return goFishing(m);
   if(tileAt(m,x,y)==='S' || tileAt(m,x,y)==='u' || tileAt(m,x,y)==='d') return;
 }
 
@@ -5289,7 +5537,7 @@ const NODE_T = {
   blackmetal:{k:'mine',lv:7,xp:18,find:.4,bonus:.12,rg:15}, mithril:{k:'mine',lv:9,xp:30,find:.12,bonus:0,rg:40},
   herb:{k:'herb',lv:1,xp:5}, sunleaf:{k:'herb',lv:1,xp:6}, frostmint:{k:'herb',lv:3,xp:9}, emberroot:{k:'herb',lv:4,xp:11}, bloodthorn:{k:'herb',lv:5,xp:13}, mistbloom:{k:'herb',lv:6,xp:15}, moonpetal:{k:'herb',lv:8,xp:22},
 };
-const GATHER_N = { mine:'Mining', herb:'Herbalism' };
+const GATHER_N = { mine:'Mining', herb:'Herbalism', fish:'Fishing' };
 const NODE_REGROW = 5*60*1000;
 // where nodes grow: pool of types per map (placed automatically on open ground that never blocks a path)
 const NODE_POOL = {
@@ -5395,8 +5643,10 @@ function drawNode(c, n, x, y, s, t){
   }
 }
 function gathCard(){
-  const g=gathInit(), row=k=>{ const c=g[k], need=craftNeed(c.lv); return `<div class="row" style="justify-content:space-between;margin-top:4px"><b>${k==='mine'?ui('pick',18):'🌿'} ${GATHER_N[k]} Lv ${c.lv}${k==='mine'&&!G.flags.pickaxe?' <span class="small" style="color:#ff9a7a">(needs a pickaxe)</span>':''}</b><span class="small">${c.lv>=CRAFT_MAX?'MASTER':c.xp+' / '+need+' XP'}</span></div>`; };
-  return el('div','card',`<div class="small">Gathering</div>${row('mine')}${row('herb')}`);
+  const g=gathInit(), row=k=>{ const c=g[k], need=craftNeed(c.lv); return `<div class="row" style="justify-content:space-between;margin-top:4px"><b>${k==='mine'?ui('pick',18):k==='fish'?'🎣':'🌿'} ${GATHER_N[k]} Lv ${c.lv}${k==='mine'&&!G.flags.pickaxe?' <span class="small" style="color:#ff9a7a">(needs a pickaxe)</span>':''}</b><span class="small">${c.lv>=CRAFT_MAX?'MASTER':c.xp+' / '+need+' XP'}</span></div>`; };
+  if(hasSkill('fisher')) fishInit();
+  const ck=hasSkill('cook')?cookInit():null;
+  return el('div','card',`<div class="small">Gathering</div>${row('mine')}${row('herb')}${hasSkill('fisher')?row('fish'):''}${ck?`<div class="row" style="justify-content:space-between;margin-top:4px"><b>🍳 Cooking Lv ${ck.lv}</b><span class="small">${ck.lv>=CRAFT_MAX?'MASTER':ck.xp+' / '+craftNeed(ck.lv)+' XP'}</span></div>`:''}`);
 }
 
 const bondIc = px => `<span style="display:inline-block;width:${px}px;height:${px}px;background:url(art/bond_heart.webp?v=1) center/contain no-repeat;vertical-align:middle;margin-right:4px"></span>`;
@@ -6306,7 +6556,8 @@ async function startBattle(opts){
   if(result==='win' || result==='lose'){ stopMusic(); playJingle(result==='win'?'victory':'lose'); }
   if(result==='win'){
     const gb=(1+gearBonus().gold/100)*(1+(hasSkill('haggler')?.2:0)+tb('gold')/100);
-    if(opts.kind==='wild'){ const g=Math.round(E().lvl*8*gb); G.gold+=g; await bMsg(`You found ${g} gold.`,900); G.flags.wildWins=(G.flags.wildWins||0)+1;
+    if(opts.hunt){ for(const t of dailyEvent('hunt')) await bMsg(t,1200); }
+    else if(opts.kind==='wild'){ const g=Math.round(E().lvl*8*gb); G.gold+=g; await bMsg(`You found ${g} gold.`,900); G.flags.wildWins=(G.flags.wildWins||0)+1;
       for(const f of B.foe){ for(const t of questEvent('kill',f)) await bMsg(t,1200); }
       if(Math.random() < (hasSkill('forager')?.3:0)+tb('forage')/100){ const r=Math.random(), f=tb('forage2') ? (r<.3?'potion':r<.5?'remedy':r<.75?'superpotion':r<.9?'orb':'greatorb') : (r<.5?'potion':r<.75?'remedy':r<.9?'superpotion':'orb'); addItem(f,1); await bMsg(`You foraged a ${ITEMS[f].n}!`,1000); } }
     if(opts.kind==='trainer'){ await bMsg(`${opts.trainer.name}: "${opts.trainer.lose}"`,1800); const tg=Math.round(opts.trainer.gold*gb); G.gold+=tg; await bMsg(`You received ${tg} gold for winning!`,1300); }
@@ -6320,7 +6571,8 @@ async function startBattle(opts){
     if(G.rested>0) G.rested--;
     const lv=Math.max(...B.foe.map(f=>f.lvl));
     const ch = opts.kind==='boss'?1 : opts.trainer&&opts.trainer.master?1 : opts.kind==='trainer'?.3 : .12;
-    if(opts.kind==='wild'){ const f=E(), d=monDrops(f.sp);
+    if(opts.hunt){}
+    else if(opts.kind==='wild'){ const f=E(), d=monDrops(f.sp);
       if(d.piece && Math.random()*100<SIG_PCT){ const g=makeGear(f.lvl, 0, null, d.piece); g.sig=f.sp; g.sigFix=1; playJingle('tame'); drop={ g, src:`✨ Rare drop! The ${SPECIES[f.sp].n} left behind a piece of the ${d.piece[0].n} set!` }; }
       else if(Math.random()*100<GEAR_PCT+tb('gearDrop')) drop={ g:makeGear(f.lvl, Math.min(d.form,2), null, 'monster'), src:`The wild ${SPECIES[f.sp].n} dropped something!` }; }
     else if((()=>{ const f=pick(B.foe), d=monDrops(f.sp); if(d.piece && Math.random()*100<SIG_PCT){ const g=makeGear(f.lvl,0,null,d.piece); g.sig=f.sp; g.sigFix=1; playJingle('tame'); drop={ g, src:`✨ Rare drop! ${SPECIES[f.sp].n} left behind a piece of the ${d.piece[0].n} set!` }; return true; } })()){}
@@ -6331,6 +6583,7 @@ async function startBattle(opts){
     if(G.story!=='walk'){ const lost=Math.floor(G.gold*0.05); G.gold-=lost;
     await bMsg(`You dropped ${lost} gold and woke up at the Healing Shrine…`,1800); }
   }
+  if(result==='win'||result==='lose') try{ await mealAfterBattle(t=>bMsg(t,1200)); }catch(e){}
   coopEnd(result);
   root.style.transition='opacity .3s'; root.style.opacity=0; await sleep(300); root.remove();
   B=null; UI_BUSY--; if(result!=='lose') mapMusic();
@@ -7285,6 +7538,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-06-hunt', date:'Dec 6, 2026', title:'Hunting, Fishing and Cooking',
+    body:'The wilds just got a lot more alive!\n\n• HUNTING: Wild animals now roam Whisperwood Trail, Mistfen, Mistwood, the Saltwind Coast and beyond: hares, fowl, deer, boar, crabs, elk and bears. Walk into one to hunt it. Animals give XP and drop Raw Meat, Bones, Hides and Feathers. They can\'t form contracts. They return a couple of minutes after a hunt.\n• FISHING: Old Pike by the Hearthvale pond teaches Fishing (bring him 3 Feathers). Face any water and press A, wait for the bite, then reel when the marker is in the green. Different waters hold different fish, and some only bite at night.\n• COOKING: Cook Marta in the Guild Hall\'s Hearth Lounge teaches Cooking (bring 5 Raw Meat and 2 Bones). Cook from the Menu, then eat a meal from your Bag. Meals give buffs like +Attack, +Speed or elemental resistance for several battles. One meal at a time.\n• New Daily Quests for hunting, fishing and cooking.' },
   { id:'2026-12-06-wards', date:'Dec 6, 2026', title:'Resistance Orbs and tower tips',
     body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +10% resistance to its element on a Lesser Orb, +15% on a Greater Orb and +25% on a Grand Orb. Socket them into armor, a helmet, boots or a charm.\n• Full 6-piece gear sets now also resist their own element: an Ember set resists Ember, a Frost set resists Frost (8% on Common sets up to 26% on Legendary). Sets with no element resist everything a little.\n• Resistance also shrinks damage-over-time: Ember resistance cuts burn damage, Verdant resistance cuts poison, and Physical resistance cuts bleeding.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
   { id:'2026-12-05-guilds', date:'Dec 5, 2026', title:'Player Guilds',
@@ -8194,7 +8449,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206160945';   // stamped with a new id on every release
+const BUILD='20261206163015';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
