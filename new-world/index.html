@@ -237,6 +237,7 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 .qcard.tracked{border-color:#f3c86b;box-shadow:0 0 0 1px #f3c86b55,0 0 14px #f3c86b22}
 .qc-t{font-family:Georgia,serif;font-weight:700;font-size:16px;color:#f3c86b}
 .qc-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:9px;text-transform:uppercase;letter-spacing:.5px}
+.qc-tag.daily{background:#1f4a3a;color:#9ff0c8}.qcard.daily{border-color:#4fbf8f66}.dq{margin-top:8px}.dq.got{opacity:.55}.dq-bonus{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed #ffffff22}.dq-dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#d33;color:#fff;font-size:12px;line-height:18px;text-align:center}
 .qc-tag.main{background:#3a2a5a;color:#d7c2ff}.qc-tag.side{background:#5a3a1a;color:#ffd59a}
 .qc-o{display:flex;justify-content:space-between;font-size:13px;margin-top:5px}.qc-o.done{color:#9fe39f}
 .qbar{height:4px;background:#ffffff18;border-radius:3px;margin-top:3px;overflow:hidden}.qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9953e,#f3c86b)}
@@ -2789,6 +2790,7 @@ function addMat(k,q){ craftInit(); G.mats[k]=Math.max(0,(G.mats[k]||0)+q); }
 const hasMats = m => Object.entries(m).every(([k,q])=>(G.mats[k]||0)>=q);
 const matLine = (m, have) => Object.entries(m).map(([k,q])=>`<span class="mat" style="--c:${MATS[k].c}${have&&(G.mats[k]||0)<q?';opacity:.5':''}">${matIc(k)} ${q}${have?` <i>/${G.mats[k]||0}</i>`:''} ${MATS[k].n}</span>`).join(' ');
 async function craftXp(kind, amt){
+  for(const t of dailyEvent(kind==='alch'?'brew':'forge')) toast(t);
   const c=craftInit()[kind]; if(c.lv>=CRAFT_MAX) return;
   c.xp+=amt;
   while(c.lv<CRAFT_MAX && c.xp>=craftNeed(c.lv)){ c.xp-=craftNeed(c.lv); c.lv++; toast(`${kind==='smith'?'Smithing':'Alchemy'} reached Lv ${c.lv}!`); }
@@ -3144,7 +3146,8 @@ async function questTalk(n, id, quiet){
 
 // battle / shop events
 function questEvent(kind, m){
-  if(!G.quests) return []; const msgs=[];
+  const msgs=[]; try{ msgs.push(...dailyEvent(kind, m)); }catch(e){}
+  if(!G.quests) return msgs;
   qActive().forEach(q=>{ const st=G.quests[q.id];
     q.obj.forEach((o,i)=>{ if((st.c[i]||0)>=o.n) return;
       if(kind==='kill' && (o.t==='kill'||o.t==='drop')){
@@ -3162,6 +3165,86 @@ function questEvent(kind, m){
     if(qReady(q) && !st.told){ st.told=1; msgs.push(`Quest ready: return to ${q.giver}.`); }
   });
   questHud(); return msgs;
+}
+
+// ===================== DAILY QUESTS: 3 small goals a day, reset at local midnight =====================
+const DAILY_N = 3;
+const dayKey = (d=new Date()) => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const dailyLeft = () => { const n=new Date(), m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1); const s=Math.max(0,(m-n)/1000|0); return `${s/3600|0}h ${(s%3600)/60|0}m`; };
+const dRand = (a,b) => a+Math.floor(Math.random()*(b-a+1));
+// pool of goal makers; each returns a quest or null if the player can't do it yet
+const DAILY_POOL = [
+  () => { const n=dRand(8,12); return { k:'kill', n, title:'Monster Sweep', label:`Defeat ${n} wild monsters` }; },
+  () => { const ts=[...new Set(Object.keys(G.seen||{}).filter(id=>SPECIES[id]&&!SPECIES[id].boss).map(id=>SPECIES[id].t))].filter(t=>t&&t!=='Neutral');
+          if(!ts.length) return null; const t=ts[Math.floor(Math.random()*ts.length)], n=dRand(3,5);
+          return { k:'type', t, n, title:`${t} Hunt`, label:`Defeat ${n} ${t} monsters` }; },
+  () => { const n=dRand(3,5); return { k:'gather', n, title:'Forager\'s Round', label:`Gather herbs or ore ${n} times` }; },
+  () => (G.gear&&G.gear.bag&&G.gear.bag.length) ? { k:'sell', n:2, title:'Clear the Pack', label:'Sell 2 gear pieces at a Mart' } : null,
+  () => hasSkill('tamer') ? { k:'tame', n:1, title:'New Partner', label:'Form a contract with a Tamable' } : null,
+  () => hasSkill('alchemist') ? { k:'brew', n:2, title:'Simmer and Stir', label:'Brew 2 potions' } : null,
+  () => hasSkill('blacksmith') ? { k:'forge', n:2, title:'Hot Iron', label:'Forge, temper or salvage gear 2 times' } : null,
+];
+function dailyReward(){ const lv=hero()?hero().lvl:5;
+  const it=[['potion',3],['superpotion',1],['remedy',2]].concat(hasSkill('tamer')?[['orb',1]]:[]);
+  return { gold:80+lv*20, item:it[Math.floor(Math.random()*it.length)] }; }
+function dailyRoll(){
+  const made=[], kinds=new Set(), pool=[...DAILY_POOL].sort(()=>Math.random()-.5);
+  for(const f of pool){ if(made.length>=DAILY_N) break; const q=f(); if(!q || kinds.has(q.k)) continue; kinds.add(q.k); made.push(Object.assign(q,{ c:0, done:0, got:0, r:dailyReward() })); }
+  while(made.length<DAILY_N){ const n=dRand(5,8); made.push({ k:'kill', n, title:'More Monsters', label:`Defeat ${n} more wild monsters`, c:-(made.filter(q=>q.k==='kill').reduce((a,q)=>a+q.n,0)), done:0, got:0, r:dailyReward() }); }
+  return made;
+}
+function dailyInit(){
+  if(!G || !G.flags || !G.flags.starter) return null;
+  const today=dayKey();
+  if(!G.daily || G.daily.day!==today){ const old=G.daily||{};
+    G.daily={ day:today, list:dailyRoll(), bonus:0, streak:old.streak||0, last:old.last||null }; }
+  return G.daily;
+}
+const dailyClaimable = () => { const d=G&&G.daily&&G.daily.day===dayKey()?G.daily:null; if(!d) return 0;
+  return d.list.filter(q=>q.done&&!q.got).length + (d.list.every(q=>q.got)&&!d.bonus?1:0); };
+// called from questEvent (kill / sell / gather) and from taming, brewing and forging
+function dailyEvent(kind, m){
+  const d=dailyInit(); if(!d) return []; const msgs=[];
+  d.list.forEach(q=>{ if(q.done) return; let hit=0;
+    if(kind==='kill' && (q.k==='kill' || (q.k==='type' && m && SPECIES[m.sp] && SPECIES[m.sp].t===q.t))) hit=1;
+    if(kind===q.k && ['gather','sell','tame','brew','forge'].includes(kind)) hit=1;
+    if(!hit) return; q.c++;
+    if(q.c>=q.n){ q.done=1; msgs.push(`Daily quest done: ${q.title}! Claim it in Quests.`); }
+  });
+  return msgs;
+}
+async function dailyClaim(i){
+  const d=dailyInit(); if(!d) return; const q=d.list[i]; if(!q||!q.done||q.got) return;
+  q.got=1; G.gold+=q.r.gold; addItem(q.r.item[0],q.r.item[1]); playJingle('item'); updateHud();
+  toast(`+${q.r.gold} g · ${q.r.item[1]}× ${ITEMS[q.r.item[0]].n}`); save(true);
+}
+async function dailyBonus(){
+  const d=dailyInit(); if(!d||d.bonus||!d.list.every(q=>q.got)) return;
+  const y=new Date(); y.setDate(y.getDate()-1);
+  d.streak = d.last===dayKey(y) ? d.streak+1 : 1; d.last=d.day; d.bonus=1;
+  const lv=hero()?hero().lvl:5, lines=[`All daily quests done! Streak: ${d.streak} day${d.streak>1?'s':''}.`];
+  const g=makeGear(lv, d.streak>=7?2:1, null, 'quest'); G.gear.bag.push(g); lines.push(`Bonus gear: ${g.name} (${GRAR[g.r].n}).`);
+  const gold=150+lv*15+Math.min(d.streak,7)*50; G.gold+=gold; lines.push(`You received ${gold} gold.`);
+  if(d.streak%7===0){ const k=hasSkill('tamer')?'greatorb':'superpotion', n=hasSkill('tamer')?1:3; addItem(k,n); lines.push(`7-day streak reward: ${n}× ${ITEMS[k].n}!`); }
+  playJingle('item'); flashScreen(); updateHud(); save(true);
+  await say(lines);
+}
+function dailyCard(redraw){
+  const d=dailyInit(); if(!d) return null;
+  const c=el('div','card qcard daily');
+  const allGot=d.list.every(q=>q.got);
+  c.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><div class="qc-t">Daily Quests</div><div class="small">New quests in ${dailyLeft()}${d.streak?` · Streak ${d.streak}🔥`:''}</div></div><div class="qc-tag daily">Daily</div></div>`;
+  d.list.forEach((q,i)=>{ const p=Math.min(q.c<0?0:q.c,q.n);
+    const r=el('div','dq'+(q.got?' got':''));
+    r.innerHTML=`<div class="qc-o${q.done?' done':''}"><span>${q.got?'✔':q.done?'✦':'◇'} ${q.label}</span><b>${p}/${q.n}</b></div><div class="qbar"><i style="width:${Math.round(p/q.n*100)}%"></i></div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:3px"><span class="small">Reward: <b class="gold">${q.r.gold} g</b> · ${q.r.item[1]}× ${ITEMS[q.r.item[0]].n}</span></div>`;
+    if(q.done && !q.got){ const b=el('div','btn sm gold','Claim'); b.onclick=async e=>{ e.stopPropagation(); await dailyClaim(i); redraw(); }; r.querySelector('.row').appendChild(b); }
+    c.appendChild(r); });
+  const bn=el('div','dq-bonus'+(d.bonus?' got':''));
+  bn.innerHTML=`<span class="small">${d.bonus?'✔ Bonus claimed. Come back tomorrow!':'Finish all 3 for bonus gear and gold. Keep a 7-day streak for a big reward.'}</span>`;
+  if(allGot && !d.bonus){ const b=el('div','btn sm gold','Claim bonus'); b.onclick=async e=>{ e.stopPropagation(); await dailyBonus(); redraw(); }; bn.appendChild(b); }
+  c.appendChild(bn);
+  return c;
 }
 
 // ---------- HUD tracker (top right) ----------
@@ -3182,6 +3265,7 @@ function openQuests(){
   const sc=screen('Quests');
   const draw=()=>{ sc.body.innerHTML='';
     const act=qActive(), done=QUESTS.filter(q=>qState(q.id)&&qState(q.id).s==='done');
+    { const dc=dailyCard(draw); if(dc) sc.body.appendChild(dc); }
     if(!act.length) sc.body.appendChild(el('div','card small','No active quests. People around the kingdom need help; talk to them and they\'ll tell you what they need. Skills are earned by helping the people who teach them.'));
     act.forEach(q=>{ const tr=G.track===q.id, ready=qReady(q);
       const c=el('div','card qcard'+(tr?' tracked':''));
@@ -3911,7 +3995,7 @@ function openMenu(){
   const sc=screen('Menu');
   const items=[
     [5,'Hollowborn', openHollowborn], [4,'Shop', openRuneShop], [0,'Team', openTeam], [1,'Bag', ()=>openBag()], [2,'Monster Log', openDex], [3,'Crests', openCrests],
-    ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests', openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<img src="art/ic_mailbox.webp" class="nwic" style="width:44px;height:44px" alt="">','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
+    ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests'+(dailyClaimable()?' <b class="dq-dot">'+dailyClaimable()+'</b>':''), openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<img src="art/ic_mailbox.webp" class="nwic" style="width:44px;height:44px" alt="">','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
   ];
   const info=el('div','card',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' Hollowborn · Lv '+hero().lvl:'Hollowborn'}${G.rune&&RUNES.find(r=>r.id===G.rune)?' · '+RUNES.find(r=>r.id===G.rune).n:''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
@@ -5800,6 +5884,7 @@ async function tryCatch(orbId){
     sc.classList.add('sealed'); await sleep(500);
     playJingle('tame'); await bMsg(`The contract is sealed! ${sp.n} is now your partner!`,1500); sc.remove();
     const where=addMon(e); e.st=null;
+    for(const t of dailyEvent('tame')) await bMsg(t,1300);
     if(where==='box') await bMsg(`You can only carry ${CONTRACT_MAX} contracts, so ${sp.n} went to your Storage Chest${G.house?'':' (buy a house to access it)'}.`,1800);
     return true;
   }
@@ -6902,6 +6987,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-05-daily', date:'Dec 5, 2026', title:'Daily Quests',
+    body:'Every day you get 3 new Daily Quests. Find them at the top of the Quests screen.\n\n• Goals like defeating monsters, hunting one element, gathering, selling gear, forming contracts, brewing or forging.\n• Each one pays gold and an item. Tap Claim when it\'s done.\n• Finish all 3 for a bonus gear piece and extra gold.\n• Come back every day to build a streak. Every 7 days in a row gives a big reward and better bonus gear.\n\nNew quests arrive at midnight. A red number on Quests in the menu means something is ready to claim.' },
   { id:'2026-12-04-gearlvl', date:'Dec 4, 2026', title:'Gear level requirements',
     body:'You can no longer wear gear above your level. Pieces you can\'t wear yet are dimmed and show "Needs Lv __".\n\nIf you were already wearing something too high, it was moved back to your Gear bag. Keep it: you can put it on once you level up.\n\nAt Lv 100, all gear opens up, including 100+ gear.' },
   { id:'2026-12-04-trade', date:'Dec 4, 2026', title:'Trading with friends',
@@ -7796,7 +7883,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206000125';   // stamped with a new id on every release
+const BUILD='20261206001056';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
