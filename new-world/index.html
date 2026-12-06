@@ -7288,6 +7288,13 @@ async function nwGoOnline(){
 const nwSignedIn = () => NW.state==='on' && NW.user && !NW.user.is_anonymous && !!NW.user.email;
 async function nwSignOut(){ try{ await mpLeave(true); }catch(e){} try{ await NW.sb.auth.signOut(); }catch(e){} if(NW.chan){ try{ NW.sb.removeChannel(NW.chan); }catch(e){} NW.chan=null; }
   NW.user=null; NW.prof=null; NW.fr=[]; NW.mail=[]; NW.profs={}; NW.cloud=null; NW.state='guest'; nwEmit(); }
+// after a code is emailed: show where it went so a typo is easy to spot
+function nwSentNote(box, email, ei, before){
+  let n=box.querySelector('.nwsent'); if(!n){ n=el('div','small nwsent'); n.style.cssText='margin-top:8px;padding:6px 8px;border-radius:8px;background:#ffffff10'; box.insertBefore(n, before); }
+  n.innerHTML=`Code sent to <b></b>. Not right? <a href="#" style="color:#ffd98a">Change email</a><br>Not there in a minute? Check Spam or Junk, and only use the newest code.`;
+  n.querySelector('b').textContent=email;
+  n.querySelector('a').onclick=e=>{ e.preventDefault(); ei.focus(); ei.select(); };
+}
 // one email box for both signing in and creating an account (a 6-digit code is emailed either way)
 function nwAuthBox(box, onDone){
   let email='';
@@ -7303,7 +7310,7 @@ function nwAuthBox(box, onDone){
     const r=await NW.sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:true } });
     sendB.textContent='Send a new code'; sendB.style.pointerEvents='';
     if(r.error){ toast(/rate|seconds/i.test(r.error.message)?'Please wait a minute before asking for another code.':'Could not send: '+r.error.message); return; }
-    toast('Check your email for the code!'); ci.style.display=''; ok.style.display=''; ci.focus(); };
+    toast('Check your email for the code!'); nwSentNote(box,email,ei,ci); ci.style.display=''; ok.style.display=''; ci.focus(); };
   ok.onclick=async()=>{ const token=ci.value.replace(/\D/g,''); if(token.length<6){ toast('Enter the code from the email.'); return; }
     ok.textContent='Signing in…';
     let r=await NW.sb.auth.verifyOtp({ email, token, type:'email' });
@@ -8097,7 +8104,7 @@ function openMailbox(tab){
         const r = mode==='link' ? await NW.sb.auth.updateUser({ email }) : await NW.sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false } });
         sendB.textContent='Email me a code';
         if(r.error){ toast(/already|registered|exists/i.test(r.error.message)?'That email already has an account. Use "Sign in" instead.':/not found|signups not allowed/i.test(r.error.message)?'No account uses that email yet.':'Could not send: '+r.error.message); return; }
-        toast('Check your email for the code!'); ci.style.display=''; ok.style.display=''; ci.focus(); };
+        toast('Check your email for the code!'); nwSentNote(f,email,ei,ci); ci.style.display=''; ok.style.display=''; ci.focus(); };
       ok.onclick=async()=>{ const token=ci.value.replace(/\D/g,''); if(token.length<6){ toast('Enter the code from the email.'); return; }
         const before=nwMe();
         const r=await NW.sb.auth.verifyOtp({ email, token, type: mode==='link'?'email_change':'email' });
@@ -8114,7 +8121,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206034331';   // stamped with a new id on every release
+const BUILD='20261206034345';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
