@@ -6125,12 +6125,16 @@ function bRefresh(){ coopPush(); bCard('#pcard',P(),true); bCard('#fcard',E(),fa
   const cp=cc._m===c&&cc._p!=null?cc._p:p; cc.style.display='block'; cc.innerHTML=`<div class="nm"><span>${mName(c)}${stTag(c)}</span><span class="small">Lv${c.lvl}</span></div><div class="bar ${p<.2?'low':p<.5?'mid':''}${p>cp?' healing':''}"><i style="width:${cp*100}%"></i>${p>cp?`<b class="healgain" style="left:${cp*100}%;width:${(p-cp)*100}%"></b>`:''}</div>`;
   if(cp!==p){ const bar=cc.querySelector('.bar'), fi=bar.firstElementChild; void fi.offsetWidth; fi.style.width=p*100+'%'; if(p>cp) setTimeout(()=>{ bar.classList.remove('healing'); const g=bar.querySelector('.healgain'); if(g) g.remove(); },1800); }
   cc._m=c; cc._p=p; }
+// battle size: small critters stay small next to your Hollowborn, big beasts tower over them
+const BSIZE = { an_hare:.42, an_fowl:.45, an_crab:.5, an_deer:.85, an_boar:.75, an_elk:.95, an_bear:1.08 };
+function bSize(id){ const S=SPECIES[id]; if(!S) return 1; if(BSIZE[id]!=null) return BSIZE[id];
+  const b=S.b, t=b.hp+b.atk+b.def+b.spd; let k=Math.max(.5, Math.min(1.1, .5+(t-176)*.6/230)); if(S.boss) k=Math.min(1.2,k*1.1); return +k.toFixed(2); }
 function setBSprite(side, m){ const d=$(spSel(side)); d.classList.remove('ally'); if(!m){ d.style.cssText='display:none'; return; }
   if(m.coop){ d.classList.remove('mir','hero','person'); d.classList.add('ally'); d.style.cssText=sprCss(['lk_'+(m.coop.rune||'base'), (m.coop.look||['R',0])[1]]); return; }
   if(m.person){ d.classList.remove('mir','hero'); d.classList.add('person'); d.style.cssText=`background:url(art/${m.person}.webp) center bottom/contain no-repeat`; return; }
   d.classList.remove('person');
   if(m.hero){ d.style.cssText=sprCss(['lk_'+(G.rune||'base'), G.look[1]]); d.classList.remove('mir'); d.classList.add('hero'); return; }
-  d.classList.remove('hero'); const mine=side==='p'||side==='c', back=mine&&BACKS[m.sp]; d.style.cssText=sprCss(back?BACKS[m.sp]:monSpr(m.sp)); d.classList.toggle('mir', mine&&!back); }
+  d.classList.remove('hero'); const mine=side==='p'||side==='c', back=mine&&BACKS[m.sp]; d.style.cssText=sprCss(back?BACKS[m.sp]:monSpr(m.sp))+`;scale:${bSize(m.sp)};transform-origin:50% 100%`; d.classList.toggle('mir', mine&&!back); }
 async function animEnter(side){ const d=$(spSel(side)); d.classList.remove('faint'); d.classList.add('enter'); await sleep(30); d.classList.remove('enter'); await sleep(260); }
 
 function playFx(side, fxKey, flip){
@@ -6328,12 +6332,12 @@ function compEst(i,tg){ const m=C(), id=m.moves[i].id, M=MOVES[id]; if(!(M.p>0))
 function compBest(tgs, koBonus){
   const m=C(); let best=null;
   m.moves.forEach((s,i)=>{ if(s.pp<=0||!(MOVES[s.id].p>0)) return; tgs.forEach(tg=>{ const t=MON(tg), ehp=t.hp+(t.ward>0?t.ward:0), est=compEst(i,tg);
-    let sc=Math.min(est,ehp)/stats(t).hp*100; if(koBonus && est>=ehp*1.1) sc+=150; if(!best||sc>best[2]) best=[i,tg,sc]; }); });
+    let sc=Math.min(est,ehp)/stats(t).hp*100; if(koBonus && est>=ehp*1.1) sc+=150; if(tg==='f') sc*=1.8; if(!best||sc>best[2]) best=[i,tg,sc]; }); });
   return best;
 }
 function compPlan(){
   const m=C(), st=TAC().stance, tgs=compTargets();
-  const oldTgt=()=>(F()&&F().hp>0&&(F().role==='heal'||Math.random()<.3))?'f':'e';
+  const oldTgt=()=>(F()&&F().hp>0)?'f':'e';
   if(st==='bal' || !tgs.length) return [compPick(), oldTgt()];
   const find=pred=>m.moves.findIndex(s=>s.pp>0&&pred(MOVES[s.id]));
   const heal=find(M=>M.eff&&M.eff.heal), hpF=m.hp/stats(m).hp;
@@ -6347,7 +6351,7 @@ function compPlan(){
     const b=compBest([tg],true); return b?[b[0],b[1]]:[compPick(),tg];
   }
   // protect
-  const threat=(B.hitP && tgs.includes(B.hitP)) ? B.hitP : (tgs.includes('e')?'e':tgs[0]);
+  const threat=(B.hitP && tgs.includes(B.hitP)) ? B.hitP : (tgs.includes('f')?'f':tgs.includes('e')?'e':tgs[0]);
   if(heal>=0 && hpF<.6) return [heal,threat];
   const weaken=find(M=>!(M.p>0)&&M.eff&&M.eff.foe);
   if(weaken>=0 && (threat==='e'?B.eS:B.fS).atk>-2 && Math.random()<.6) return [weaken,threat];
@@ -6375,6 +6379,7 @@ function foeScore(side, mvIdx, tg){
   if(tg==='p') sc*= boss?1.35 : k==='trainer'?1.15 : 1;   // smart foes know the Hollowborn is the real threat
   if(B.hitBy&&B.hitBy[side]===tg) sc*=1.2;                 // payback
   if(tg==='c' && C().role==='heal') sc*=1.2;               // shut the healer down
+  if(side==='f' && tg==='c') sc*=1.8;                     // tames go for the other side's tames first
   return [sc,ko];
 }
 function foePlan(side, picked){
@@ -6574,6 +6579,7 @@ async function startBattle(opts){
   await sleep(50); $('#fsp').classList.remove('enter'); await sleep(300);
   if(opts.kind==='wild') await bMsg(opts.legendary?`The legendary ${SPECIES[E().sp].n} appeared!`:`A wild ${SPECIES[E().sp].n} appeared!`,1100);
   else if(opts.kind==='trainer' && B.sum){ await bMsg(`${opts.trainer.name} steps up to fight you!`,1200); }
+  else if(opts.kind==='trainer' && E().person) await bMsg(`${opts.trainer.name} steps up to fight you!`,1200);
   else if(opts.kind==='trainer') await bMsg(`${opts.trainer.name} wants to battle! ${opts.trainer.name} sent out ${mName(E())}!`,1500);
   else await bMsg(`${SPECIES[E().sp].n} attacks!`,1100);
   coopOffer();
@@ -6722,11 +6728,15 @@ function masterSplash(n){
 const FOE_EL = { tr_pip:'Neutral', tr_lyle:'Verdant', tr_bree:'Shadow', tr_dax:'Ember', tr_garrick:'Neutral', tr_elowen:'Celestial',
   sp_a:'Ember', sp_b:'Neutral', sp_m:'Ember', st_a:'Storm', st_b:'Storm', st_m:'Storm', ln_a:'Void', ln_b:'Shadow', ln_m:'Void' };
 const PHYS_KIT = [[1,'ironfist'],[14,'crossslash'],[24,'piercethrust'],[32,'heavyblow']];
-function mkFoePerson(n, tames){
+// The Tamer skill is rare. Tower masters, high-ranking adventurers and Hollowborn have the knack,
+// plus a few people who were simply born with it. Everyone else fights you themselves.
+const TAMERS = new Set(['tr_pip','tr_dax','tr_elowen','tr_garrick','tw_sold2','h_daisho']);
+const isTamer = n => !!(n.master || n.hollowborn || TAMERS.has(n.id));
+function mkFoePerson(n, tames, solo){
   const id='fp_'+n.id, el=FOE_EL[n.id] || SPECIES[tames[0].sp].t, top=Math.max(...tames.map(t=>t.lvl));
-  const lvl=top+(n.master?3:1), k=n.master?1.15:1;
+  const lvl=top+(n.master?3:solo?2:1), k=n.master?1.15:1, sk=solo?1+.45*tames.length:1;
   const portrait=n.portrait || ('npc_'+n.name.split(' ').pop().toLowerCase());
-  SPECIES[id]={ n:n.name, t:el, sp:n.sp||['R',0], b:{hp:Math.round(150*k),atk:Math.round(64*k),def:Math.round(60*k),spd:Math.round(58*k)}, cr:0, xp:90, L:[] };
+  SPECIES[id]={ n:n.name, t:el, sp:n.sp||['R',0], b:{hp:Math.round(150*k*sk),atk:Math.round(64*k*(solo?1.12:1)),def:Math.round(60*k),spd:Math.round(58*k)}, cr:0, xp:Math.round(90*(solo?1+.8*tames.length:1)), L:[] };
   const m=mkMon(id,lvl); m.person=portrait;
   const mv=[];
   const phys=PHYS_KIT.filter(([l])=>lvl>=l).map(x=>x[1]); mv.push(phys[phys.length-1]||'ironfist');
@@ -6741,8 +6751,8 @@ async function trainerBattle(n){
   if(n.master && n.portrait) await masterSplash(n);
   await say(T.intro, n.name, n.portrait);
   const tames=T.team.map(([s,l,role])=>{ const m=mkMon(tamableFor(s,l),l); if(role) m.role=role; return m; });
-  const person=mkFoePerson(n, tames);
-  const r=await startBattle({ kind:'trainer', team:[person], summons:tames, bg:curMap().bg, trainer:{name:n.name,gold:T.gold,lose:T.lose,master:n.master} });
+  const solo=!isTamer(n), person=mkFoePerson(n, tames, solo);
+  const r=await startBattle({ kind:'trainer', team:[person], summons:solo?null:tames, bg:curMap().bg, trainer:{name:n.name,gold:T.gold,lose:T.lose,master:n.master} });
   if(r==='win'){
     G.flags['beat_'+n.id]=1;
     const tk=SKILLS.find(s=>s.trainer===n.id); if(tk) await offerSkill(n,tk.id);
@@ -8557,7 +8567,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206205343';   // stamped with a new id on every release
+const BUILD='20261206205936';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
