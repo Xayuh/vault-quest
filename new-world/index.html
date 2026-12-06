@@ -5400,6 +5400,7 @@ function render(t){
       ents.push({y:fy-.01,d:()=>{ drawShadow(c,fcx,fby-s*.05,s*.8);
         if(wim){ const cw=wim.naturalWidth/3, ch=wim.naturalHeight/4, h=s*[.95,1.15,1.4][formIdx(fm)], w=h*cw/ch; c.imageSmoothingEnabled=false; c.drawImage(wim, WALK_COL[wf]*cw, (WALK_ROW[FOL.dir||'down']||0)*ch, cw, ch, Math.round(fcx-w/2), Math.round(fby-h+s*.04), Math.round(w), Math.round(h)); c.imageSmoothingEnabled=true; }
         else drawPxMon(c, up&&BACKS[fm.sp]?BACKS[fm.sp]:monSpr(fm.sp), fcx, fby, s*.85); }}); } }
+  drawParty(ents,c,ox,oy,s,t);
   const pcx=ox+px*s+s/2, pby=oy+py*s+s*.95;
   ents.push({y:py,d:()=>{
     const k = MOVE ? (t-MOVE.t0)/MOVE.dur : 1;
@@ -5546,6 +5547,7 @@ async function interact(){
   if(tileAt(m,x,y)==='c'){ x+=dx; y+=dy; }
   else if(!npcAt(m,x,y)){ const pp=propAt(m,x,y); if(pp && !pp[5] && npcAt(m,x+dx,y+dy)){ x+=dx; y+=dy; } }
   const n=npcAt(m,x,y);
+  if(!n){ const pm=partyAt(x,y); if(pm) return pm.talk(); }
   if(n){
     if(!n.big) n._dir=OPP[G.dir];
     if(n.heal){ for(const l of n.talk(G)) await say(l,n.name,n.portrait); G.team.forEach(healMon); flashScreen(); await say("Your team is fully healed!",n.name,n.portrait); return; }
@@ -6631,6 +6633,7 @@ async function startBattle(opts){
       await doMove(side,mi,tg);
     }
     if(P().hp>0 && E().hp>0) await endOfTurn();
+    if(!result && P().hp>0 && E().hp>0) await partyAssist();
     if(opts.halvard && !result){ const mx=stats(E()).hp;
       if(!B.wolfUsed && (P().hp<=stats(P()).hp*.45 || E().hp<mx*.55)){
         if(E().hp<mx*.55){ E().hp=Math.ceil(mx*.55); bRefresh(); await bMsg(`Halvard barely staggers. He laughs, and turns his mask toward Nyle.`,1500); }
@@ -7718,6 +7721,61 @@ STORY_Q.push({ id:'m_road', title:'The Silver Road', giver:'Nyle', where:'The Si
 (function(){ const _sc=storyCheck; storyCheck=function(){ if(G && G.flags && G.flags.beat_bh_demon){ G.quests=G.quests||{}; if(!G.quests.m_road) startQuest('m_road'); } _sc(); }; })();
 (function(){ const _wh=worldHere; worldHere=function(){ const m=G.map||''; if(/^silver|^bramble/.test(m)) return 'brookhollow'; return _wh(); }; })();
 
+
+// =====================================================================
+// PARTY: story companions join you, follow you on the map, and help in battle
+// =====================================================================
+const PARTY = [
+  { id:'sune', name:'Sune', walk:'sune', walkH:1.45, portrait:'npc_sune', vest:'#e08ab0', sp:['Y',4], join:g=>g.flags.dragon_gone, gone:g=>false,
+    assist:'Illusion: once a battle, Sune\'s fox-fire illusions throw off the foe (its Attack falls).',
+    talk:()=>{ const n=MAPS.sanctuary.npcs.find(x=>x.id==='sun_sanct'); return n.onTalk(n); } },
+  { id:'terran', name:'Terran', walk:'terran', portrait:'npc_terran', vest:'#6a5a3a', sp:['R',1], join:g=>g.flags.terran_join, gone:g=>g.flags.terran_taken,
+    assist:'Earth Wall: once a battle, Terran raises stone around you (a Ward worth a fifth of your health).',
+    talk:()=>terranTalk({ name:'Terran', portrait:'npc_terran' }) },
+  { id:'nyle', name:'Nyle', walk:'nyle', portrait:'npc_nyle', vest:'#6a7a3a', sp:['R',3], join:g=>g.flags.nyle_friend, gone:g=>false,
+    assist:'Father\'s Axe: once a battle, Nyle charges in with his father\'s wood-axe for heavy damage.',
+    talk:()=>nyleScene({ name:'Nyle', portrait:'npc_nyle' }) },
+];
+const partyNow = () => (G && G.flags && G.story!=='walk') ? PARTY.filter(p=>p.join(G) && !p.gone(G)) : [];
+// the same people no longer stand around as map NPCs once they travel with you
+[['sanctuary','sun_sanct',g=>g.flags.dragon_gone],['sanctuary','ter_sanct',g=>g.flags.terran_join],['brookhollow','bh_nyle',g=>g.flags.nyle_friend],['mistwood','sune',g=>g.flags.dragon_gone]].forEach(([mp,id,f])=>{
+  const n=MAPS[mp] && MAPS[mp].npcs.find(x=>x.id===id); if(!n) return; const h=n.hideIf; n.hideIf=g=>f(g)||(h?h(g):false); });
+
+// trail of where you've been: the tame follower takes the first spot, the party walks behind it
+let TRAIL=null;
+const TRAIL_N=5;
+(function(){ const _fs=followStep; followStep=function(){ _fs();
+  if(!TRAIL || TRAIL.map!==G.map){ TRAIL={ map:G.map, pts:[] }; }
+  TRAIL.prev=TRAIL.pts.slice(); TRAIL.pts.unshift({ x:G.x, y:G.y, dir:G.dir }); TRAIL.pts.length=Math.min(TRAIL.pts.length,TRAIL_N); }; })();
+function partySlots(){ const off=follower()?1:0; return partyNow().map((p,i)=>({ p, i:i+off })); }
+function partyPos(slot){ if(!TRAIL || TRAIL.map!==G.map) return null; const a=TRAIL.pts[slot]; if(!a) return null; const b=(TRAIL.prev||[])[slot]||a; return { a, b }; }
+function drawParty(ents,c,ox,oy,s,t){
+  const m=curMap(); if(m.kind==='house'||m.kind==='interior') return;
+  for(const {p,i} of partySlots()){ const q=partyPos(i); if(!q) continue; const {a,b}=q; if(a.x===G.x&&a.y===G.y&&!MOVE) continue;
+    const k=MOVE?clamp((t-MOVE.t0)/MOVE.dur,0,1):1, fx=b.x+(a.x-b.x)*k, fy=b.y+(a.y-b.y)*k;
+    const cx=ox+fx*s+s/2, by=oy+fy*s+s*.95, frame=MOVE&&k<.8&&(a.x!==b.x||a.y!==b.y)?(G.steps%2?1:2):0;
+    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,s); drawPx(c,{ walk:p.walk, walkH:p.walkH, sp:p.sp, vest:p.vest },a.dir||'down',frame,cx,by,s); } }); }
+}
+function partyAt(x,y){ for(const {p,i} of partySlots()){ const q=partyPos(i); if(q && q.a.x===x && q.a.y===y) return p; } return null; }
+
+// ---- in battle: each companion steps in once a battle ----
+async function partyAssist(){
+  if(!B || B.opts.noParty || !P() || P().hp<=0 || E().hp<=0) return;
+  B.pa=B.pa||{};
+  for(const p of partyNow()){ if(B.pa[p.id] || Math.random()>.5) continue; B.pa[p.id]=1;
+    if(p.id==='sune'){ B.eS.atk=Math.max(-4,B.eS.atk-1); await bMsg(`Sune's fox-fire illusions surround ${mName(E())}! Its Attack fell.`,1200); }
+    if(p.id==='terran'){ const h=P(); h.ward=(h.ward||0)+Math.floor(stats(h).hp*.2); bRefresh(); await bMsg(`Terran drives his palm into the ground. Stone rises around ${G.name}! (Ward)`,1200); }
+    if(p.id==='nyle'){ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.14)); hitAnim('e'); await changeHp('e',f,-d); await bMsg(`Nyle charges in with his father's axe! ${mName(f)} takes ${d} damage.`,1200); }
+    break; }
+}
+
+// ---- the Team screen shows who's travelling with you ----
+(function(){ const _ot=openTeam; openTeam=function(){ _ot(); const sc=[...document.querySelectorAll('.screen')].pop(); if(!sc) return; const pt=partyNow(); if(!pt.length) return;
+  const body=sc.querySelector('.body'), box=el('div',''); box.appendChild(el('div','tt-title','Travelling with you'));
+  pt.forEach(p=>box.appendChild(el('div','card row',`<img src="art/${p.portrait}.webp?v=16" style="width:56px;height:72px;object-fit:cover;object-position:top;border-radius:8px" alt=""><div style="flex:1"><b>${p.name}</b><div class="small">${p.assist}</div></div>`)));
+  box.appendChild(el('div','small','Companions follow you on the road and step into battles to help. They can\'t be knocked out.')); box.style.marginBottom='10px';
+  body.insertBefore(box, body.firstChild); }; })();
+
 setTimeout(()=>{ try{ if(G && G.story==='done') storyCheck(); }catch(e){} }, 4000);
 
 // ===================== MAIN =====================
@@ -8794,7 +8852,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206220659';   // stamped with a new id on every release
+const BUILD='20261206221324';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
