@@ -2810,9 +2810,13 @@ Object.assign(ITEMS, {
 const CRAFT_MAX = 10;
 const craftNeed = lv => 20 + lv*15;
 function craftInit(){ G.mats=G.mats||{}; if(typeof gathInit==='function' && G.flags) gathInit(); G.craft=G.craft||{ smith:{lv:1,xp:0}, alch:{lv:1,xp:0} }; return G.craft; }
-function addMat(k,q){ craftInit(); G.mats[k]=Math.max(0,(G.mats[k]||0)+q); }
-const hasMats = m => Object.entries(m).every(([k,q])=>(G.mats[k]||0)>=q);
-const matLine = (m, have) => Object.entries(m).map(([k,q])=>`<span class="mat" style="--c:${MATS[k].c}${have&&(G.mats[k]||0)<q?';opacity:.5':''}">${matIc(k)} ${q}${have?` <i>/${G.mats[k]||0}</i>`:''} ${MATS[k].n}</span>`).join(' ');
+function addMat(k,q){ craftInit(); if(G.mats.meat>0 && !G.flags.meatMig){ G.flags.meatMig=1; G.mats.venison=(G.mats.venison||0)+G.mats.meat; G.mats.meat=0; } G.mats[k]=Math.max(0,(G.mats[k]||0)+q); }
+const MEAT_KEYS = ['venison','pork','poultry','rabbit','bearmeat','crabmeat'];
+const matCount = k => k==='meat' ? MEAT_KEYS.reduce((a,x)=>a+((G.mats&&G.mats[x])||0),0) : ((G.mats&&G.mats[k])||0);
+// spend materials; 'meat' takes from whichever meats you have most of
+function useMat(k,q){ if(k!=='meat') return addMat(k,-q); let left=q; while(left>0){ const best=MEAT_KEYS.filter(x=>(G.mats[x]||0)>0).sort((a,b)=>G.mats[b]-G.mats[a])[0]; if(!best) break; addMat(best,-1); left--; } }
+const hasMats = m => Object.entries(m).every(([k,q])=>matCount(k)>=q);
+const matLine = (m, have) => Object.entries(m).map(([k,q])=>`<span class="mat" style="--c:${MATS[k].c}${have&&matCount(k)<q?';opacity:.5':''}">${matIc(k)} ${q}${have?` <i>/${matCount(k)}</i>`:''} ${MATS[k].n}</span>`).join(' ');
 async function craftXp(kind, amt){
   for(const t of dailyEvent(kind==='alch'?'brew':'forge')) toast(t);
   const c=craftInit()[kind]; if(c.lv>=CRAFT_MAX) return;
@@ -3124,7 +3128,7 @@ function dropDynQuest(id){ if(G.quests) delete G.quests[id]; if(G.dynq) delete G
 
 function qProg(q, i){
   const o=q.obj[i], st=qState(q.id);
-  if(o.t==='mat') return Math.min(o.n, (G.mats&&G.mats[o.k])||0);
+  if(o.t==='mat') return Math.min(o.n, matCount(o.k));
   if(o.t==='count') return Math.min(o.n, o.f());
   return Math.min(o.n, (st&&st.c&&st.c[i])||0);
 }
@@ -3138,7 +3142,7 @@ function startQuest(id){
 }
 async function finishQuest(id, n){
   const q=qDef(id); G.quests[id].s='done';
-  q.obj.forEach(o=>{ if(o.t==='mat') addMat(o.k,-o.n); });
+  q.obj.forEach(o=>{ if(o.t==='mat') useMat(o.k,o.n); });
   if(G.track===id){ const nx=qActive()[0]; G.track=nx?nx.id:null; }
   const r=q.reward, lines=[];
   if(r.gold){ G.gold+=r.gold; lines.push(`You received ${r.gold} gold.`); }
@@ -4152,7 +4156,13 @@ setInterval(()=>{ try{
 const HUNT_ART = true;    // flip on once art/hunt_icons.webp (4x4: meat, bone, feather, then the 9 fish) exists
 const MEAL_ART = true;    // flip on once art/meals.webp (4x3, MEALS order) exists
 Object.assign(MATS, {
-  meat:     { n:'Raw Meat',  c:'#d0605a', emo:'🍖', hi:0 },
+  meat:     { n:'Any Raw Meat', c:'#d0605a', emo:'🍖', hi:0 },   // recipe/quest wildcard: any of the meats below
+  venison:  { n:'Raw Venison', c:'#b8504a', emo:'🍖', hi:0, meat:1, f:'hue-rotate(-8deg) saturate(.9) brightness(.85)' },
+  pork:     { n:'Raw Pork',    c:'#f0a0a0', emo:'🍖', hi:0, meat:1, f:'saturate(.6) brightness(1.25)' },
+  poultry:  { n:'Raw Poultry', c:'#f0d0b0', emo:'🍗', hi:0, meat:1, f:'sepia(.6) saturate(.7) brightness(1.3)' },
+  rabbit:   { n:'Raw Rabbit',  c:'#e0a090', emo:'🍖', hi:0, meat:1, f:'saturate(.5) brightness(1.15)' },
+  bearmeat: { n:'Raw Bear Meat', c:'#8a2a2a', emo:'🍖', hi:0, meat:1, f:'saturate(1.3) brightness(.65)' },
+  crabmeat: { n:'Crab Meat',   c:'#ff9a6a', emo:'🦀', hi:0, meat:1, f:'hue-rotate(25deg) saturate(1.3) brightness(1.2)' },
   bone:     { n:'Bone',      c:'#e8e0cc', emo:'🦴', hi:1 },
   feather:  { n:'Feather',   c:'#e8d8a0', emo:'🪶', hi:2 },
   minnow:   { n:'Minnow',    c:'#9ac8e0', emo:'🐟', hi:3, fish:1 },
@@ -4167,18 +4177,18 @@ Object.assign(MATS, {
 });
 const HUNT_IMG = 'art/hunt_icons.webp?v=1';
 function huntIc(k,px){ px=px||18; const M=MATS[k];
-  if(HUNT_ART) return `<span class="uic" style="background-image:url(${HUNT_IMG});width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(M.hi%4)*px}px ${-Math.floor(M.hi/4)*px}px;vertical-align:middle;margin-right:2px"></span>`;
+  if(HUNT_ART) return `<span class="uic" style="background-image:url(${HUNT_IMG});width:${px}px;height:${px}px;background-size:${px*4}px ${px*3}px;background-position:${-(M.hi%4)*px}px ${-Math.floor(M.hi/4)*px}px;vertical-align:middle;margin-right:2px;${M.f?'filter:'+M.f:''}"></span>`;
   return `<span style="display:inline-block;width:${px}px;font-size:${Math.round(px*.85)}px;line-height:${px}px;text-align:center;vertical-align:middle;margin-right:2px">${M.emo}</span>`; }
 
 // ---------- animals ----------
 const ANIMALS = {
-  hare:  { n:'Wild Hare',  t:'Neutral', b:{hp:38,atk:36,def:30,spd:72}, xp:40,  L:[[1,'tackle'],[1,'quickstrike'],[18,'headbutt']], drop:[['meat',1],['hide',.5]], size:.9, stand:['P',9] },
-  fowl:  { n:'Wild Fowl',  t:'Neutral', b:{hp:40,atk:42,def:34,spd:62}, xp:42,  L:[[1,'scratch'],[1,'quickstrike'],[20,'headbutt']], drop:[['meat',1],['feather',2]], size:.9, stand:['M2',22] },
-  deer:  { n:'Wild Deer',  t:'Verdant', b:{hp:56,atk:50,def:46,spd:66}, xp:60,  L:[[1,'tackle'],[1,'headbutt'],[16,'leechsap']], drop:[['meat',2],['hide',1],['bone',1]], size:1.15, stand:['P',3] },
-  boar:  { n:'Wild Boar',  t:'Earth',   b:{hp:66,atk:66,def:60,spd:46}, xp:70,  L:[[1,'tackle'],[1,'headbutt'],[20,'rockslam']], drop:[['meat',2],['hide',1],['bone',1]], size:1.1, stand:['M',2] },
-  crab:  { n:'Shore Crab', t:'Tidal',   b:{hp:54,atk:60,def:82,spd:36}, xp:70,  L:[[1,'scratch'],[1,'harden'],[20,'aquajet']], drop:[['meat',1],['bone',1]], size:.95, stand:['M2',10] },
-  elk:   { n:'Mist Elk',   t:'Frost',   b:{hp:76,atk:70,def:62,spd:56}, xp:95,  L:[[1,'headbutt'],[1,'tackle'],[24,'icelance']], drop:[['meat',3],['hide',1],['bone',2]], size:1.3, stand:['P',3] },
-  bear:  { n:'Brown Bear', t:'Earth',   b:{hp:96,atk:86,def:70,spd:40}, xp:120, L:[[1,'scratch'],[1,'roar'],[1,'crushblow']], drop:[['meat',3],['hide',2],['bone',2]], size:1.5, stand:['M',8] },
+  hare:  { n:'Wild Hare',  t:'Neutral', b:{hp:38,atk:36,def:30,spd:72}, xp:40,  L:[[1,'tackle'],[1,'quickstrike'],[18,'headbutt']], drop:[['rabbit',1],['hide',.5]], size:.9, stand:['P',9] },
+  fowl:  { n:'Wild Fowl',  t:'Neutral', b:{hp:40,atk:42,def:34,spd:62}, xp:42,  L:[[1,'scratch'],[1,'quickstrike'],[20,'headbutt']], drop:[['poultry',1],['feather',2]], size:.9, stand:['M2',22] },
+  deer:  { n:'Wild Deer',  t:'Verdant', b:{hp:56,atk:50,def:46,spd:66}, xp:60,  L:[[1,'tackle'],[1,'headbutt'],[16,'leechsap']], drop:[['venison',2],['hide',1],['bone',1]], size:1.15, stand:['P',3] },
+  boar:  { n:'Wild Boar',  t:'Earth',   b:{hp:66,atk:66,def:60,spd:46}, xp:70,  L:[[1,'tackle'],[1,'headbutt'],[20,'rockslam']], drop:[['pork',2],['hide',1],['bone',1]], size:1.1, stand:['M',2] },
+  crab:  { n:'Shore Crab', t:'Tidal',   b:{hp:54,atk:60,def:82,spd:36}, xp:70,  L:[[1,'scratch'],[1,'harden'],[20,'aquajet']], drop:[['crabmeat',2],['bone',1]], size:.95, stand:['M2',10] },
+  elk:   { n:'Mist Elk',   t:'Frost',   b:{hp:76,atk:70,def:62,spd:56}, xp:95,  L:[[1,'headbutt'],[1,'tackle'],[24,'icelance']], drop:[['venison',3],['hide',1],['bone',2]], size:1.3, stand:['P',3] },
+  bear:  { n:'Brown Bear', t:'Earth',   b:{hp:96,atk:86,def:70,spd:40}, xp:120, L:[[1,'scratch'],[1,'roar'],[1,'crushblow']], drop:[['bearmeat',3],['hide',2],['bone',2]], size:1.5, stand:['M',8] },
 };
 for(const [id,a] of Object.entries(ANIMALS)){
   SPECIES['an_'+id]={ n:a.n, t:a.t, sp:a.stand, b:a.b, cr:0, xp:a.xp, L:a.L, beast:1 };
@@ -4228,7 +4238,7 @@ function drawAnimals(ents,c,m,ox,oy,s,now){
 async function huntAnimal(m, a){
   if(!G.team.length) return;
   HELD=null; G.dir=G.x<a.x?'right':G.x>a.x?'left':G.y<a.y?'down':'up';
-  if(!G.flags.huntTip){ G.flags.huntTip=1; await say([`A ${ANIMALS[a.a].n}! Animals aren't monsters: they can't form contracts.`,'Hunting them still earns XP, and they leave behind meat, bones, hides and feathers for cooking and crafting.']); }
+  if(!G.flags.huntTip){ G.flags.huntTip=1; await say([`A ${ANIMALS[a.a].n}! Animals aren't monsters: they can't form contracts.`,'Hunting them still earns XP, and they leave behind their meat (venison, pork, poultry and more), plus bones, hides and feathers.']); }
   const r=await startBattle({ kind:'wild', team:[mkMon(a.sp,a.lvl)], bg:m.bg, hunt:a.a });
   if(r==='win'){ a.dead=Date.now()+ANIMAL_RESPAWN; a.mv=null; }
 }
@@ -4299,15 +4309,15 @@ const MEALS = [
   { id:'skewer',   n:'Grilled Skewer',      lv:1, need:{ meat:2 },                       e:{ atk:8 },              b:8,  d:'+8% Attack' },
   { id:'minnowfry',n:'Crispy Minnow Fry',   lv:1, need:{ minnow:2 },                     e:{ spd:8 },              b:8,  d:'+8% Speed' },
   { id:'broth',    n:'Bone Broth',          lv:2, need:{ bone:2, herb:1 },               e:{ def:10 },             b:8,  d:'+10% Defense' },
-  { id:'stew',     n:"Hunter's Stew",       lv:3, need:{ meat:2, bone:1, sunleaf:1 },    e:{ atk:6, def:6 },       b:10, d:'+6% Attack and Defense' },
+  { id:'stew',     n:"Hunter's Stew",       lv:3, need:{ venison:2, bone:1, sunleaf:1 },    e:{ atk:6, def:6 },       b:10, d:'+6% Attack and Defense' },
   { id:'trout',    n:'Herb-Grilled Trout',  lv:3, need:{ trout:2, herb:1 },              e:{ regen:1 },            b:10, d:'Heal 1% HP every turn' },
-  { id:'emberroast',n:'Ember-Spiced Roast', lv:4, need:{ meat:3, emberroot:1 },          e:{ atk:8, res_Ember:10 },b:10, d:'+8% Attack, +10% Ember resistance' },
-  { id:'mudcat',   n:'Marsh Mudcat Gumbo',  lv:4, need:{ mudcat:2, bone:1, frostmint:1 },e:{ def:8, res_Verdant:10 }, b:10, d:'+8% Defense, +10% Verdant resistance' },
+  { id:'emberroast',n:'Ember-Spiced Roast', lv:4, need:{ pork:3, emberroot:1 },          e:{ atk:8, res_Ember:10 },b:10, d:'+8% Attack, +10% Ember resistance' },
+  { id:'mudcat',   n:'Marsh Mudcat Gumbo',  lv:4, need:{ mudcat:2, crabmeat:1, frostmint:1 },e:{ def:8, res_Verdant:10 }, b:10, d:'+8% Defense, +10% Verdant resistance' },
   { id:'salmon',   n:'Frostmint Silverfin', lv:5, need:{ silverfin:2, frostmint:1 },     e:{ spd:10, res_Frost:10 }, b:10, d:'+10% Speed, +10% Frost resistance' },
-  { id:'pie',      n:"Wayfarer's Pie",      lv:6, need:{ meat:2, trout:2, sunleaf:1 },   e:{ atk:8, def:8, spd:8 }, b:12, d:'+8% Attack, Defense and Speed' },
+  { id:'pie',      n:"Wayfarer's Pie",      lv:6, need:{ poultry:2, rabbit:1, sunleaf:1 },   e:{ atk:8, def:8, spd:8 }, b:12, d:'+8% Attack, Defense and Speed' },
   { id:'eel',      n:'Lucky Eel Rolls',     lv:7, need:{ eel:2, herb:1 },                e:{ gold:15, xp:10 },     b:12, d:'+15% gold and +10% XP' },
   { id:'glowsoup', n:'Glowfish Soup',       lv:8, need:{ glowfish:1, moonpetal:1, bone:1 }, e:{ crit:6, resAll:8 }, b:12, d:'+6% crit chance, +8% all resistances' },
-  { id:'feast',    n:'Grand Hunt Feast',    lv:10,need:{ meat:4, bone:2, snapper:1, bloodthorn:1 }, e:{ atk:14, def:14, spd:10 }, b:15, d:'+14% Attack and Defense, +10% Speed' },
+  { id:'feast',    n:'Grand Hunt Feast',    lv:10,need:{ bearmeat:2, venison:2, crabmeat:2, snapper:1 }, e:{ atk:14, def:14, spd:10 }, b:15, d:'+14% Attack and Defense, +10% Speed' },
 ];
 const MEAL = Object.fromEntries(MEALS.map(m=>[m.id,m]));
 MEALS.forEach((m,i)=>{ ITEMS['meal_'+m.id]={ n:m.n, price:Math.round(60+m.lv*40), d:`Meal: ${m.d} for ${m.b} battles. One meal at a time.`, meal:m.id, mi:i, noShop:1 }; });
@@ -4334,9 +4344,9 @@ function openCooking(){
     MEALS.forEach(M=>{ const can=c.lv>=M.lv, have=hasMats(M.need), id='meal_'+M.id;
       const card=el('div','card row'); card.style.cssText+=';margin:6px 0;gap:8px'+(can?'':';opacity:.55');
       card.insertAdjacentHTML('beforeend',mealIcon(id,44));
-      card.appendChild(el('div','',`<b>${M.n}</b>${G.bag[id]?` <span class="small">×${G.bag[id]}</span>`:''}<div class="small">${M.d} · ${M.b} battles</div><div class="small">${can?matLine(M.need,true):`Needs Cooking Lv ${M.lv}`}</div>`)).style.flex='1';
+      card.appendChild(el('div','',`<b>${M.n}</b>${G.bag[id]?` <span class="small">×${G.bag[id]}</span>`:''}<div class="small">${M.d} · ${M.b} battles</div><div class="small">${can?matLine(M.need,true):`Needs Cooking Lv ${M.lv} · ${matLine(M.need,false)}`}</div>`)).style.flex='1';
       if(can){ const b=el('div','btn sm gold'+(have?'':' dis'),'Cook'); b.onclick=async()=>{ if(!hasMats(M.need)) return toast('Missing ingredients.');
-        for(const [k,q] of Object.entries(M.need)) addMat(k,-q); addItem(id,1); sfx('pluck'); toast(`Cooked: ${M.n}`);
+        for(const [k,q] of Object.entries(M.need)) useMat(k,q); addItem(id,1); sfx('pluck'); toast(`Cooked: ${M.n}`);
         await cookXp(8+M.lv*4); for(const t of dailyEvent('cook')) toast(t); save(true); draw(); }; card.appendChild(b); }
       sc.body.appendChild(card); });
     sc.body.appendChild(el('div','small','Meat, bones and hides come from hunting animals. Fish come from fishing. Herbs from gathering.')).style.cssText='margin-top:8px;opacity:.8';
@@ -4363,9 +4373,9 @@ QUESTS.push(
     done:["Ah, good stiff quills. These'll make fine lures.","Here, take this rod. Watch the float. When it dips, strike. Not before, mind you.","Then keep the line tight and pull when the fish turns. You'll get the feel of it."] },
   { id:'q_marta', title:'Stocking the Larder', giver:'Cook Marta', where:'Hearth Lounge, Guild Hall', skill:'cook',
     blurb:'The Hearth Lounge kitchen is out of meat and bones, and adventurers are getting grumpy.',
-    obj:[ {t:'mat', k:'meat', n:5}, {t:'mat', k:'bone', n:2} ],
+    obj:[ {t:'mat', k:'meat', n:5, label:'Raw meat (any kind)'}, {t:'mat', k:'bone', n:2} ],
     reward:{ skill:'cook' },
-    pitch:["Out of my kitchen, unless you're bringing something! Oh. You look like you can hunt.","My larder's empty. Five Raw Meat and two Bones would get the stewpot going again.","Bring them and I'll show you how to cook proper food. A good meal does more for a fighter than any potion."],
+    pitch:["Out of my kitchen, unless you're bringing something! Oh. You look like you can hunt.","My larder's empty. Five cuts of raw meat (venison, pork, poultry, any kind) and two Bones would get the stewpot going again.","Bring them and I'll show you how to cook proper food. A good meal does more for a fighter than any potion."],
     nag:["Deer and boar give the most meat. Bones come from the bigger animals."],
     done:["Look at that! Fresh as morning.","Now watch. Hot pan, a pinch of herb, and never rush the meat.","There. Cook in the field from your Menu, and eat from your Bag before a big fight."] },
 );
@@ -7541,7 +7551,7 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
   { id:'2026-12-06-hunt', date:'Dec 6, 2026', title:'Hunting, Fishing and Cooking',
-    body:'The wilds just got a lot more alive!\n\n• HUNTING: Wild animals now roam Whisperwood Trail, Mistfen, Mistwood, the Saltwind Coast and beyond: hares, fowl, deer, boar, crabs, elk and bears. Walk into one to hunt it. Animals give XP and drop Raw Meat, Bones, Hides and Feathers. They can\'t form contracts. They return a couple of minutes after a hunt.\n• FISHING: Old Pike by the Hearthvale pond teaches Fishing (bring him 3 Feathers). Face any water and press A, wait for the bite, then reel when the marker is in the green. Different waters hold different fish, and some only bite at night.\n• COOKING: Cook Marta in the Guild Hall\'s Hearth Lounge teaches Cooking (bring 5 Raw Meat and 2 Bones). Cook from the Menu, then eat a meal from your Bag. Meals give buffs like +Attack, +Speed or elemental resistance for several battles. One meal at a time.\n• New Daily Quests for hunting, fishing and cooking.' },
+    body:'The wilds just got a lot more alive!\n\n• HUNTING: Wild animals now roam Whisperwood Trail, Mistfen, Mistwood, the Saltwind Coast and beyond: hares, fowl, deer, boar, crabs, elk and bears. Walk into one to hunt it. Animals give XP and drop their own meat (Venison, Pork, Poultry, Rabbit, Bear Meat, Crab Meat), plus Bones, Hides and Feathers. They can\'t form contracts. They return a couple of minutes after a hunt.\n• FISHING: Old Pike by the Hearthvale pond teaches Fishing (bring him 3 Feathers). Face any water and press A, wait for the bite, then reel when the marker is in the green. Different waters hold different fish, and some only bite at night.\n• COOKING: Cook Marta in the Guild Hall\'s Hearth Lounge teaches Cooking (bring 5 raw meat of any kind and 2 Bones). Cook from the Menu, then eat a meal from your Bag. Meals give buffs like +Attack, +Speed or elemental resistance for several battles. One meal at a time.\n• New Daily Quests for hunting, fishing and cooking.' },
   { id:'2026-12-06-wards', date:'Dec 6, 2026', title:'Resistance Orbs and tower tips',
     body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +10% resistance to its element on a Lesser Orb, +15% on a Greater Orb and +25% on a Grand Orb. Socket them into armor, a helmet, boots or a charm.\n• Full 6-piece gear sets now also resist their own element: an Ember set resists Ember, a Frost set resists Frost (8% on Common sets up to 26% on Legendary). Sets with no element resist everything a little.\n• Resistance also shrinks damage-over-time: Ember resistance cuts burn damage, Verdant resistance cuts poison, and Physical resistance cuts bleeding.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
   { id:'2026-12-05-guilds', date:'Dec 5, 2026', title:'Player Guilds',
@@ -8451,7 +8461,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206165857';   // stamped with a new id on every release
+const BUILD='20261206170222';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
