@@ -49,3 +49,15 @@ Everything below is already wired into the game. Until the art exists, the game 
 - ✅ DONE art/meals.webp
 - ✅ DONE Skill icons sk_fishing, sk_cooking
 - ✅ DONE Portraits npc_pike, npc_marta
+
+## Act II, Part 1: The Silver Road (stand-ins in use until the art exists)
+| File | What | Now using |
+|---|---|---|
+| npc_haruto.webp + walk_haruto.webp | Haruto, your classmate: Gilded Hunt beast-handler with light-chains, school uniform under a hunter's coat | No portrait, basic pixel figure |
+| walk_hunter.webp | Gilded Hunt hunter (gold-and-brown coat, gold-fletched arrows) for the Silver Road trainers | Basic pixel figure |
+| mon_stonehide.webp | The stonehide: rhino-sized grazer, gray slate-tile plates, bony brow-shield, one short blunt horn (battle sprite, also used on the map) | Gargant's sprite |
+| mon_halvard.webp | Halvard of the Named: 2.6 m, ram horns, charcoal hide, cracked bone mask with one ember-gold eye, ragged dark leather coat | Vorgath's sprite |
+| mon_whitewolf.webp | The White Wolf (your Wolf Form): horse-sized white wolf, dark black-violet flame along its mane, facing right | Lunarfang, whitened |
+| npc_valerian.webp | Prince Valerian (Moonspire cutaway) | No portrait |
+| npc_yusuke.webp | Yusuke Endo, classmate in round glasses who takes notes | No portrait |
+| bgx_silverroad.webp / bgx_bramble.webp | Silver Road and Bramble Deeps battle backdrops | Brookhollow / Thornwood backdrops |

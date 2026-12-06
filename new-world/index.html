@@ -6133,6 +6133,7 @@ function setBSprite(side, m){ const d=$(spSel(side)); d.classList.remove('ally')
   if(m.coop){ d.classList.remove('mir','hero','person'); d.classList.add('ally'); d.style.cssText=sprCss(['lk_'+(m.coop.rune||'base'), (m.coop.look||['R',0])[1]]); return; }
   if(m.person){ d.classList.remove('mir','hero'); d.classList.add('person'); d.style.cssText=`background:url(art/${m.person}.webp) center bottom/contain no-repeat`; return; }
   d.classList.remove('person');
+  if(m.hero && B && B.wolf>0){ d.classList.remove('hero'); d.classList.add('mir'); d.style.cssText=sprCss(monSpr('lunarfang'))+';filter:grayscale(1) brightness(1.85) drop-shadow(0 0 12px #7a3aff);scale:1.2;transform-origin:50% 100%'; return; }
   if(m.hero){ d.style.cssText=sprCss(['lk_'+(G.rune||'base'), G.look[1]]); d.classList.remove('mir'); d.classList.add('hero'); return; }
   d.classList.remove('hero'); const mine=side==='p'||side==='c', back=mine&&BACKS[m.sp]; d.style.cssText=sprCss(back?BACKS[m.sp]:monSpr(m.sp))+`;scale:${bSize(m.sp)};transform-origin:50% 100%`; d.classList.toggle('mir', mine&&!back); }
 async function animEnter(side){ const d=$(spSel(side)); d.classList.remove('faint'); d.classList.add('enter'); await sleep(30); d.classList.remove('enter'); await sleep(260); }
@@ -6151,7 +6152,7 @@ function playFx(side, fxKey, flip){
 async function hitAnim(side){ const d=$(spSel(side)); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); await sleep(400); d.classList.remove('hit'); }
 async function lunge(side){ const d=$(spSel(side)); d.classList.add('lunge'); await sleep(180); d.classList.remove('lunge'); await sleep(120); }
 
-function effStat(m, stg, k){ let v=stats(m)[k]*stageMul(stg[k]); if(G.team.includes(m)){ v*=1+gearBonus()[k]/100; if(k!=='hp') v*=1+(m.hero?tb(k):cs('comp'))/100; } if(m.hero && (k==='atk'||k==='def') && B && C() && C().hp>0 && bk(C(),'k',4)) v*=1.06; if(k==='spd' && (m.st==='stun'||m.st==='slow')) v*=.5; return v; }
+function effStat(m, stg, k){ let v=stats(m)[k]*stageMul(stg[k]); if(k==='atk'||k==='spd') v*=wolfAtk(m); if(k==='def' && m.hero && G.flags.trait_stonehide) v*=1.08; if(k==='def' && m.hero && B && B.wolf>0) v*=1.25; if(G.team.includes(m)){ v*=1+gearBonus()[k]/100; if(k!=='hp') v*=1+(m.hero?tb(k):cs('comp'))/100; } if(m.hero && (k==='atk'||k==='def') && B && C() && C().hp>0 && bk(C(),'k',4)) v*=1.06; if(k==='spd' && (m.st==='stun'||m.st==='slow')) v*=.5; return v; }
 
 function calcDamage(atkM, atkS, defM, defS, mv){
   const M=MOVES[mv], T=mvType(atkM,M); let pow=M.p; if(M.hex && defM.st) pow*=2;
@@ -6417,6 +6418,7 @@ function aiPick(){
 // raid bosses have a huge health pool; percentage effects use their normal health instead
 const tickHp = m => m.raidHp || stats(m).hp;
 async function endOfTurn(){
+  await wolfTick();
   for(const [side,m] of [['p',P()],['c',C()],['e',E()],['f',F()]]){
     if(!m) continue;
     if(m.hp<=0) continue;
@@ -6441,6 +6443,7 @@ function chooseAction(){
     const main=()=>setActions([
       mk(ui2(4,26,'vertical-align:-7px;margin-right:6px')+'Fight',fight,'gold'), mk(uiIcon(1,26,'vertical-align:-7px;margin-right:6px')+'Bag',bag), ...(C()||nextComp(-1)>=0?[mk(uiIcon(0,26,'vertical-align:-7px;margin-right:6px')+'Ally',team)]:[]), mk(ui2(5,26,'vertical-align:-7px;margin-right:6px')+'Run',()=>res({type:'run'})),
       ...(C()&&C().hp>0&&!B.ally?[tacBtn()]:[]),
+      ...(G.flags.wolf_form&&!B.wolfUsed&&P().hero&&P().hp<=stats(P()).hp*.5?[mk('🐺 Wolf Form',()=>res({type:'wolf'}),'gold')]:[]),
     ]);
     const fight=()=>{
       const btns=P().moves.map((s,i)=>{ const M=MOVES[s.id]; const T=mvType(P(),M); const b=el('div','mv'+(s.pp<=0?' dis':''),`${M.n}<div class="pp">${M.wsp?'Spell · ':''}${M.p?'Pow '+M.p:'Support'} · ${s.pp}/${M.pp}</div><span class="ty">${TYPES[T].icon}</span>`); b.style.background=TYPES[T].c; b.onclick=()=>{ if(M.p>0 && F() && F().hp>0) pickTarget(i); else res({type:'move',i}); }; return b; });
@@ -6607,6 +6610,7 @@ async function startBattle(opts){
       if(side && healed>0){ const now=tm.hp; tm.hp=act.before; bRefresh(); tm.hp=now; const fxP=playFx(side,'heal'); await sleep(250); bRefresh(); healPop(side,healed); const msgP=bMsg(`${G.name} used ${ITEMS[act.item].n}. ${act.msg}`,2200); await Promise.all([fxP,sleep(1700)]); await msgP; }
       else { await bMsg(`${G.name} used ${ITEMS[act.item].n}. ${act.msg}`,1300); bRefresh(); } }
     else if(act.type==='orb'){ if(!hasSkill('tamer')){ await bMsg("You don't know how to form a contract yet. Someone in Hearthvale might teach you.",1600); continue; } if(!SPECIES[E().sp].pet){ await bMsg(`The ${mName(E())} isn't Tamable. It won't accept a contract.`,1700); continue; } if(await tryCatch(act.id)){ result='caught'; break; } }
+    else if(act.type==='wolf'){ await wolfStart(false); }
     else if(act.type==='move'){ playerMove=act.i; B.ptgt=act.tgt||'e'; }
 
     const [eMove,eTgt]=foePlan('e',aiPick());
@@ -6627,6 +6631,11 @@ async function startBattle(opts){
       await doMove(side,mi,tg);
     }
     if(P().hp>0 && E().hp>0) await endOfTurn();
+    if(opts.halvard && !result){ const mx=stats(E()).hp;
+      if(!B.wolfUsed && (P().hp<=stats(P()).hp*.45 || E().hp<mx*.55)){
+        if(E().hp<mx*.55){ E().hp=Math.ceil(mx*.55); bRefresh(); await bMsg(`Halvard barely staggers. He laughs, and turns his mask toward Nyle.`,1500); }
+        if(P().hp<=0) P().hp=1; await wolfStart(true); }
+      else if(B.wolfUsed && E().hp>0 && P().hp>0 && E().hp<=mx*.25){ await bMsg(`The White Wolf's fangs crack Halvard's mask!`,1300); result='win'; } }
     if(opts.raid && !result && P().hp>0){ B.turn=(B.turn||0)+1; const left=opts.raid.turns-B.turn;
       if(E().hp<=0){ E().hp=0; bRefresh(); await bMsg(`${mName(E())} staggers! Your guild will finish it off.`,1500); result='raid'; }
       else if(left<=0){ await bMsg(`${mName(E())} roars and drives you back!`,1300); result='raid'; }
@@ -6760,6 +6769,7 @@ async function trainerBattle(n){
       if(n.afterWin) await n.afterWin();
       else if(n.crest==='crest_cinder') await say(["The gate guard on Whisperwood Trail will let you into Mistfen Marsh now.","The rune stairs behind me will take you straight outside."], n.name, n.portrait);
       else await say(["Two Crests… The old sage in Duskmoor speaks of a serpent in the lake. Perhaps it's time you met it."], n.name, n.portrait); }
+    else if(n.afterWin) await n.afterWin();
     save(true);
   }
 }
@@ -7475,7 +7485,8 @@ async function demonAfter(){
   await say(["*Vorgath dissolves into black smoke, still laughing.*","*Nyle lowers his axe, staring at the spot where it stood.*"]);
   await say(["It talked. Demons don't talk. Everybody knows demons don't talk.","…Who decided everybody should know that?"],'Nyle','npc_nyle');
   await say(["Luna would know. Two hundred years of answers, and almost no one to give them to.","And the egg is in Sylvaris. And so is Ren. And the princess."],G.name);
-  await say(["To be continued: the road to Sylvaris.","(The capital, the royal vault, and the Hero of Light are still being built. Thank you for playing this far!)"]);
+  await say(["Then we go east. The Silver Road runs straight from here to the capital.","…I buried them. There's nothing keeping me here now. Except them."],'Nyle','npc_nyle');
+  await say(["(New lead: take the east road out of Brookhollow onto the Silver Road.)"]);
   storyCheck(); save(true);
 }
 
@@ -7491,6 +7502,221 @@ async function demonAfter(){
 })();
 
 // returning players who already finished earlier chapters get the right quests
+
+// =====================================================================
+// ACT II, PART 1: THE SILVER ROAD (Book 2: the Gilded Hunt, the stonehide, Halvard of the Named, the wolf)
+// =====================================================================
+Object.assign(SPECIES, {
+  stonehide: { n:'Stonehide', t:'Earth', sp:['M2',3], b:{hp:130,atk:84,def:112,spd:30}, cr:0, xp:300, L:[[1,'headbutt'],[1,'rockslam'],[1,'harden'],[1,'quake']] },
+  halvard:   { n:'Halvard of the Named', t:'Shadow', sp:['mon_vorgath',0], b:{hp:200,atk:80,def:104,spd:72}, cr:0, xp:480, boss:1, L:[[1,'voidrend'],[1,'nightmare'],[1,'shadowclaw'],[1,'harden']] },
+});
+// real art replaces the stand-ins as soon as it exists
+[['stonehide','mon_stonehide'],['halvard','mon_halvard']].forEach(([id,f])=>{ const im=new Image(); im.onload=()=>{ SPECIES[id].sp=[f,0]; }; im.src=`art/${f}.webp`; });
+Object.assign(FOE_EL, { sr_hunt1:'Neutral', sr_hunt2:'Neutral', sr_hunt3:'Neutral', br_haruto:'Celestial' });
+TAMERS.add('br_haruto');
+Object.assign(ANIMAL_POOL, { silverroad:['deer','boar','elk'], silverroad2:['boar','bear','deer'] });
+
+Object.assign(MAPS, {
+  silverroad: {
+    name:'The Silver Road', kind:'route', bg:'bgx_brookhollow',
+    tiles:[
+      'TTTTTTTTTT==TTTTTTTTTT',
+      'T,,,,.....==.....,,,,T',
+      'T,,,,..r..==..r..,,,,T',
+      'T.........==.........T',
+      'Trr.......==.......rrT',
+      'T,,,......==......,,,T',
+      '======================',
+      'T,,,..............,,,T',
+      'T......,,,,,,,,......T',
+      'T..r...,,,,,,,,...r..T',
+      'T....................T',
+      'T,,,,............,,,,T',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    enc:{ rate:.13, list:[['howlfang',47,50,25],['gargant',47,50,20],['hornfiend',48,50,14],['dreadarmor',48,51,15],['mosstitan',49,51,14],['lunarfang',49,51,8],['geolith',50,51,4]] },
+    warps:[ {x:0,y:6,to:'brookhollow',tx:20,ty:8}, {x:21,y:6,to:'silverroad2',tx:1,ty:6}, {x:10,y:0,to:'bramble1',tx:null,ty:null}, {x:11,y:0,to:'bramble1',tx:null,ty:null} ],
+    npcs:[
+      { id:'sr_hunt1', x:6, y:4, sp:['R',3], vest:'#8a6a1a', name:'Gilded Hunter', walk:'hunter', dir:'down', trainer:{ team:[['howlfang',48],['gargant',48]], gold:2200,
+        intro:["Gold arrows, brass plaques, the crown's own warrant. This forest belongs to the Gilded Hunt now.","…Wait. White hair. Huntmaster Dorne pays triple for that."], lose:"The Huntmaster's going to write this in his ledger. In red." } },
+      { id:'sr_hunt2', x:16, y:9, sp:['R',1], vest:'#8a6a1a', name:'Gilded Archer', walk:'hunter', dir:'left', trainer:{ team:[['lunarfang',49],['dreadarmor',49]], gold:2400,
+        intro:["You tore down a Hunt plaque. Those are crown property.","Corvin says you can tell a lot about a man by what he pulls off a tree."], lose:"Keep walking. The Bramble Deeps will finish what I started." } },
+    ],
+    signs:[ { x:9, y:5, text:'BY WARRANT OF THE CROWN — THE GILDED HUNT. Every beast within these trees is quarry. Interference is treason.' },
+            { x:12, y:7, text:'A child\'s red tail-string, half buried in the ash of a burned den.' },
+            { x:10, y:1, text:'NORTH — The Bramble Deeps. Gold-fletched arrows point the way in.' },
+            { x:20, y:5, text:'EAST — The Silver Road continues to Greywater Fork and the capital.' } ],
+    chests:[ { id:'sr1', x:1, y:1, item:'maxpotion', qty:2 }, { id:'sr2', x:20, y:11, item:'rs_earth', qty:1 } ],
+  },
+  silverroad2: {
+    name:'Silver Road — Greywater Fork', kind:'route', bg:'bgx_brookhollow',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'T,,,,,,....rr....,,,,T',
+      'T,,,,,,..........,,,,T',
+      'T.........ff.........T',
+      'Tr.......f..f.......rT',
+      'T,,......f..f......,,T',
+      '======================',
+      'T,,,................,T',
+      'T....,,,,....,,,,....T',
+      'T.r..,,,,....,,,,..r.T',
+      'T....................T',
+      'T,,,,,,........,,,,,,T',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    enc:{ rate:.14, list:[['hornfiend',49,52,34],['warchief',49,52,20],['lichlord',50,52,14],['gargant',49,51,16],['wraithe',49,51,12],['geolith',51,52,4]] },
+    warps:[ {x:0,y:6,to:'silverroad',tx:20,ty:6}, {x:21,y:6,to:'sylvaris_gate',tx:1,ty:6, req:'sylvaris_open',
+      reqMsg:["The Silver Road climbs toward a white city on a cliff, with islands of stone floating in the sky above it.","Sylvaris. The festival banners are already up.","(Sylvaris and the vault are Part 2 of Act II, coming soon. Thank you for playing this far!)"] } ],
+    npcs:[
+      { id:'sr_hunt3', x:4, y:9, sp:['R',3], vest:'#8a6a1a', name:'Gilded Tracker', walk:'hunter', dir:'right', trainer:{ team:[['gargant',50],['howlfang',50]], gold:2600,
+        intro:["Dorne said the demons and the Hollowborn would wear each other down. He didn't say I'd have to watch.","Let's speed it up."], lose:"Fine. Let the demons have you." } },
+      { id:'halvard', x:10, y:4, sp:['mon_vorgath',0], big:1, name:'Masked Demon', onTalk:n=>halvardScene(n), hideIf:g=>g.flags.halvard_done || !g.flags.beat_br_haruto },
+      { id:'sr_ember', x:15, y:4, sp:['R',7], vest:'#8a2a2a', name:'Ember Von Ashford', portrait:'npc_ember', walk:'ember', dir:'left', hideIf:g=>!g.flags.halvard_done,
+        onTalk:n=>say(G.flags.ember_debt?["A debt is a debt. That's all this is.","Next time we meet, I'll have the collar again. Don't make me use it."]:["…"],n.name,n.portrait) },
+    ],
+    signs:[ { x:11, y:7, text:'GREYWATER WAYSTATION. Burned. The well still works.' }, { x:20, y:5, text:'EAST — Sylvaris, the white city.' } ],
+    deco:[ ['well',11,8] ],
+    chests:[ { id:'sr3', x:1, y:1, item:'greatorb', qty:4 }, { id:'sr4', x:20, y:11, item:'revive', qty:2 } ],
+  },
+});
+// Brookhollow's east road joins the Silver Road once the chapel demon is gone
+MAPS.brookhollow.tiles[8]=MAPS.brookhollow.tiles[8].slice(0,21)+'=';
+MAPS.brookhollow.warps.push({ x:21, y:8, to:'silverroad', tx:1, ty:6, req:'beat_bh_demon', reqMsg:["The east road out of Brookhollow joins the Silver Road.","Nyle won't leave the graves while something still haunts the chapel."] });
+MAPS.brookhollow.signs.push({ x:20, y:7, text:'EAST — The Silver Road to Sylvaris.' });
+
+(function(){
+  MAPS.bramble1 = genDungeon('bramble1', 8642, { name:'Bramble Deeps', bg:'bgx_thornwood', up:['silverroad',10,1], down:'bramble2',
+    enc:{ rate:.1, list:[['mosstitan',48,51,25],['fangweb',48,50,18],['howlfang',48,51,20],['gargant',49,51,15],['bogmonarch',50,51,4],['goldem',50,51,3]] },
+    chests:[['maxpotion',2],['greatorb',4,1],['rs_verdant',1]] });
+  MAPS.bramble2 = genDungeon('bramble2', 97531, { name:'Bramble Deeps — the Hunt\'s Bowl', bg:'bgx_thornwood', up:['bramble1',null,null],
+    enc:{ rate:.11, list:[['mosstitan',49,52,25],['lunarfang',49,52,18],['gargant',50,52,20],['dreadarmor',50,52,15],['bogmonarch',51,52,5],['goldem',51,52,4]] },
+    chests:[['revive',2],['maxpotion',2,1],['rs_earth',1]] });
+  const link=(from,to)=>{ const w=MAPS[from].warps.find(w=>w.to===to); const tw=MAPS[to].warps.find(w=>w.to===from); w.tx=tw.x; w.ty=tw.y; w.adj=1; };
+  link('bramble1','bramble2'); link('bramble2','bramble1');
+  MAPS.bramble1.entry=MAPS.bramble1.start;
+  MAPS.silverroad.warps.filter(w=>w.to==='bramble1').forEach(w=>{ w.tx=MAPS.bramble1.start[0]; w.ty=MAPS.bramble1.start[1]; });
+  // the chained beast waits in the last room; Haruto stands beside it once it's free
+  const g=MAPS.bramble2, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
+  let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
+  g.npcs.push({ id:'stonehide', x:bx, y:by, sp:SPECIES.stonehide.sp, big:1, name:'A Chained Beast', onTalk:n=>stonehideScene(n), hideIf:g=>g.flags.stonehide_done });
+  const hx=[[bx-1,by],[bx,by-1],[bx,by+1],[bx-2,by]].find(([x,y])=>open(x,y))||[bx-1,by];
+  g.npcs.push({ id:'br_haruto', x:hx[0], y:hx[1], sp:['R',2], vest:'#e8e0c8', name:'Haruto', portrait:'npc_haruto', walk:'haruto', hideIf:g=>!g.flags.stonehide_done,
+    trainer:{ team:[['howlfang',50],['lunarfang',51],['gargant',50]], gold:3400,
+      intro:["You took my beast. Do you know what Dorne does to handlers who lose their beast?","…We sat in the same classroom. That doesn't mean anything here. Nothing from there means anything here."],
+      lose:"Everything feels it… Shut up. Just go." },
+    afterWin:async()=>{ await say(["*Haruto's chains fall slack. His hands are shaking.*","The crown gave me a gift. Light-chains. Anything I bind, does what I say.","You think I like it? It's the only thing here that does what I say."],'Haruto','npc_haruto');
+      await say(["Dorne's ledger says the beast was worth four hundred crowns. You know what it says about me?","…Nothing. I'm not in the ledger. Handlers aren't."],'Haruto','npc_haruto');
+      await N(["On the far ridge, a man with a scarred hand watches you leave. He doesn't follow.","Corvin Hale. He was standing on the dragon's body when you first felt him. Red, from a man.","He says one word to the Huntmaster, and the Hunt pulls back: \"West.\""]);
+      await say(["They're not done with us. Men like that don't let go of a scent.","East. Greywater Fork. Then the capital."],'Nyle','npc_nyle');
+      storyCheck(); save(true); } });
+})();
+
+// ---------- the stonehide ----------
+async function stonehideScene(n){
+  const H='Haruto', HP='npc_haruto';
+  await N(["The ground shakes.","Through the brambles comes a beast the size of a cart: gray plates of hide layered like slate roof tiles, a bony brow, one short horn.","Chains of light are wrapped around its neck and legs. Someone is driving it with a whip."]);
+  await say(["*Through your core you feel it, and it almost knocks you over.*","*Pain. Blue panic. And under that, one small, steady wish.*","*Be free.*"]);
+  await say(["Move, you lump! The Huntmaster wants it at the bowl by—","*The handler sees you and stops dead. School uniform under a hunter's coat. A face you know.*","…No way. No way. You're the one on the posters? You?"],'???',HP);
+  await say(["Haruto. Second row, by the door. He used to lend people pencils and never ask for them back."],G.name);
+  await say(["Dorne said the Hollowborn would come for the beast. He said you'd be stupid enough. I told him nobody's that stupid.","*Somewhere above, a man laughs. A fire-line catches along the rim of the bowl. It's a trap, and it closes behind you.*"],H,HP);
+  const c=await choose('Haruto raises the whip. The stonehide lowers its horn toward you, shaking.',['Calm it with your hands','Fight it']);
+  if(c===0){
+    await say(["You don't draw anything. You hold out your hands and walk toward the horn.","The beast stops. It's trembling all over. Slowly, it lowers its head into your palms.","Haruto: No. No no no. MOVE!"]);
+    await N(["The whip cracks. The stonehide bolts, blind, straight into the Hunt's own fire-line.","You run through the fire after it. Dark flame in your hands, black and violet, burning the light-chains off one link at a time.","On the rim, a man with a scarred hand goes very still. He knows that fire."]);
+    await say(["It's free. It dies anyway, the arrows already in it, but it dies unchained.","Its core drifts up to yours like it was always going to.","You absorb the stonehide. Your skin remembers slate: it can harden when you need it."]);
+    await say(["Gold arrows break on your back. You barely feel them."]);
+    G.flags.stone_calm=1; G.flags.trait_stonehide=1;
+    await say(["(New trait: Stonehide. Your Hollowborn's Defense is raised by 8%.)"]);
+  } else {
+    const r=await startBattle({ kind:'boss', team:[mkMon('stonehide',51)], bg:curMap().bg, boss:{ lose:'*The stonehide falls, still wrapped in chains of light.*', gold:3000, drop:['greatorb',3] } });
+    if(r!=='win') return;
+    await say(["It falls in its chains. Its core drifts up to yours anyway, and you take it.","It feels like a cage being set down inside you. Its wish is still there, quiet. Be free.","Haruto stares at you. Then he laughs, high and shaky. \"Dorne's going to be furious. You broke his property.\""]);
+  }
+  G.flags.stonehide_done=1; STATIC.key=''; save(true); storyCheck();
+  await say(["*Terran's wall of earth rises behind you. Sune's illusion of the dragon fills the sky over the bowl, and the hunters scatter.*","*But Haruto doesn't run. He's standing between you and the way out.*"]);
+}
+
+// ---------- Beast Form: the White Wolf ----------
+// The White Wolf gave you the choice of its five children's cores. When your core breaks loose, you become what it was.
+const WOLF_TURNS = 4;
+async function wolfStart(forced){
+  const h=P(); if(!h || !h.hero) return;
+  B.wolf=WOLF_TURNS; B.wolfUsed=1;
+  const fl=el('div','flash'); $('#view').appendChild(fl); fl.style.background='#1a0830'; fl.style.opacity=.9; await sleep(160); fl.style.opacity=0; setTimeout(()=>fl.remove(),400);
+  setBSprite('p',h);
+  const add=Math.min(stats(h).hp-h.hp, Math.ceil(stats(h).hp*(forced?1:.3))); if(add>0){ h.hp+=add; }
+  bRefresh();
+  if(forced) await bMsg(`Your core screams. Something old and silver-white answers it…`,1500);
+  await bMsg(`${G.name} becomes the White Wolf! Dark flame runs along its mane.`,1500);
+  if(!G.flags.wolf_form){ G.flags.wolf_form=1; await bMsg(`(New: Wolf Form. Once a battle, when you're below half health, take the White Wolf's shape for ${WOLF_TURNS} turns: stronger, faster and tougher, and you recover some health.)`,2200); }
+}
+async function wolfTick(){
+  if(!B || !(B.wolf>0)) return; B.wolf--;
+  if(!B.wolf){ setBSprite('p',P()); bRefresh(); await bMsg(`The wolf fades. ${G.name} is human again, shaking and starving.`,1300); }
+}
+const wolfAtk = m => (m && m.hero && B && B.wolf>0) ? 1.35 : 1;
+
+// ---------- Halvard of the Named ----------
+async function halvardScene(n){
+  const HV='Halvard of the Named';
+  await N(["Greywater Fork. A burned waystation and a well.","Then the hills move. Demons pour down across the fields: horned, mute, dozens of them.","Every one reads as a single pure color. Red. Red. Black. Red."]);
+  await say(["*On the ridge, crown soldiers in red-and-gold. Ember Von Ashford's squad, pinned in a burned orchard.*","*On the far rise, the Gilded Hunt, not moving. Huntmaster Dorne opens his ledger. \"Let them wear each other down.\"*"]);
+  await say(["*And one demon isn't fighting.*","*It stands by the well, reading the burned notice nailed there. Tall, lean, ram horns curled back around a smooth bone mask with one crack running through the left eye.*","*Its intention isn't one color. It's black, with a seam of gray, and something like amusement.*"]);
+  await say(["So. The old dog finally let go of his bone.","*The battle stops. Every demon in the field turns to look at you.*"],'???');
+  await say(["I am Halvard, of the Named. Your crown burned the books that had our names in them. It called that the Erasure.","Tell me, little Hollowborn. Who decided you were a demon?"],HV);
+  await say(["*A gray memory: a desk by a rainy window. A classroom that never saw you either.*","*He means it. You can feel that he means it.*"]);
+  await say(["The First remembers what the crown forgot. Come north. Nobody there will put a collar on you."],HV);
+  const c=await choose('Halvard holds out a clawed hand.',['"No."','Say nothing']);
+  await say([c===0?"No.":"*You don't take the hand.*"],G.name);
+  await say(["Pity.","*He flicks two fingers. The demons turn on the Hunt, on Ember's squad, and on Nyle.*","*Nyle goes down on one knee, bleeding.*"],HV);
+  const r=await startBattle({ kind:'boss', team:[mkMon('halvard',54)], bg:curMap().bg, halvard:1,
+    boss:{ lose:'*Halvard steps back, one hand on the new crack in his mask. He is laughing.*', gold:4500, drop:['maxpotion',3] } });
+  if(r!=='win') return;
+  G.flags.wolf_form=1;
+  await say(["*The White Wolf stands over Nyle, the size of a horse, dark flame running down its mane.*","*Halvard leaves the field laughing. \"Come north when you're tired of them, pup.\"*"]);
+  await N(["The wolf drives the demons off Ember's squad. It turns toward the Hunt's rise, and your core screams: HUNT THEM.","You don't. You turn away.","Dorne closes his ledger and retreats. Corvin Hale watches the dark flame for a long time, then slips away alone."]);
+  await say(["*You come back to Sune's voice. Human. Shaking. Starving.*","*Nyle throws his coat over your shoulders without a word.*"]);
+  await say(["*Ember Von Ashford stands over you with a thin silver collar in her hand. The quiet collar. The crown's order: bring him in.*","…You drove them off my squad. Sergeant Holm would be dead."],'Ember Von Ashford','npc_ember');
+  await say(["*She looks at the collar for a long time. Then she puts it away.*","A debt is a debt. This is the only one I'll ever owe you."],'Ember Von Ashford','npc_ember');
+  G.flags.ember_debt=1;
+  await say(["It talked. Demons don't talk.","…Who told us that?"],'Nyle','npc_nyle');
+  await say(["I'm coming with you. All the way to the capital. Don't argue."],'Nyle','npc_nyle');
+  G.flags.halvard_done=1; STATIC.key=''; save(true);
+  // the prince's order
+  $('#hud').style.display='none'; await fade(true); sceneBg('moonspire'); await sleep(300); await fade(false);
+  await N(["Three days later. Sylvaris. The Moonspire.","A Gilded Hunt courier kneels before a man with silver hair and a one-crescent seal on his ring."]);
+  await say(["A wolf. The vessel became a wolf the size of a horse, and the Huntmaster wants a bonus.","…Not to my sister's knights. Bring the vessel to me."],'Prince Valerian');
+  await N(["Behind him, a boy in round glasses smiles and writes everything down.","Yusuke Endo. Class 2-B."]);
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  await say(["(New lead: the Silver Road runs east to Sylvaris. The festival of the two moons begins in five days.)"]);
+  storyCheck(); save(true);
+}
+SCENE_BG.moonspire = 'linear-gradient(180deg,#0d1a33 0%,#24406e 40%,#c8d4e8 75%,#f2f4f8 100%)';
+
+// ---------- arrivals + quest ----------
+(function(){
+  const _soa = storyOnArrive;
+  storyOnArrive = async function(){
+    await _soa(); if(!G) return;
+    if(G.map==='silverroad' && !G.flags.sr_enter){ G.flags.sr_enter=1; await sleep(250);
+      await say(["The Silver Road. Wide and paved, running east toward the capital.","Gold-fletched arrows stand in the trees. Burned dens. Brass plaques on every third trunk.","In the ash of one den, a child's red tail-string."]);
+      await say(["*You tear the nearest plaque off its tree before you think about it.*"]);
+      await say(["The Gilded Hunt. The crown pays them by the head. Beast, demi-human, it doesn't much care which.","…The arrows all point north, into the Bramble Deeps. Whatever they're chasing, it's in there."],'Nyle','npc_nyle'); storyCheck(); save(true); }
+    if(G.map==='bramble2' && !G.flags.br2_enter){ G.flags.br2_enter=1; await sleep(250);
+      await say(["Deep in the brambles, the trees open into a bowl.","Hunt tents. A fire-line laid along the rim, waiting to be lit.","And somewhere ahead, something huge, in chains, in pain."]); }
+  };
+})();
+STORY_Q.push({ id:'m_road', title:'The Silver Road', giver:'Nyle', where:'The Silver Road', tag:'story',
+  blurb:'The egg is in Sylvaris, under the Moonspire. The Silver Road runs east from Brookhollow to the capital, straight through the Gilded Hunt\'s forests.',
+  obj:[ {t:'count', f:()=>G.flags.sr_enter?1:0, n:1, label:'Take the east road out of Brookhollow'},
+        {t:'count', f:()=>G.flags.stonehide_done?1:0, n:1, label:'Follow the gold arrows into the Bramble Deeps'},
+        {t:'count', f:()=>G.flags.beat_br_haruto?1:0, n:1, label:'Get past Haruto'},
+        {t:'count', f:()=>G.flags.halvard_done?1:0, n:1, label:'Reach Greywater Fork'} ], reward:{ gold:6000 } });
+{ const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+(function(){ const _sc=storyCheck; storyCheck=function(){ if(G && G.flags && G.flags.beat_bh_demon){ G.quests=G.quests||{}; if(!G.quests.m_road) startQuest('m_road'); } _sc(); }; })();
+(function(){ const _wh=worldHere; worldHere=function(){ const m=G.map||''; if(/^silver|^bramble/.test(m)) return 'brookhollow'; return _wh(); }; })();
+
 setTimeout(()=>{ try{ if(G && G.story==='done') storyCheck(); }catch(e){} }, 4000);
 
 // ===================== MAIN =====================
@@ -8567,7 +8793,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206213648';   // stamped with a new id on every release
+const BUILD='20261206220650';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
