@@ -6045,9 +6045,10 @@ async function endOfTurn(){
   for(const [side,m] of [['p',P()],['c',C()],['e',E()],['f',F()]]){
     if(!m) continue;
     if(m.hp<=0) continue;
-    if(m.st==='burn'||m.st==='poison'){ const s=stats(m); const d=Math.max(1,Math.floor(s.hp/(m.st==='burn'?12:10)*(isFoeSide(side)&&m.st==='poison'?1+tb('venom')/100:1)));
+    // ailment ticks are cut by resistance to their element: burn = Ember, poison = Verdant, bleed = Physical
+    if(m.st==='burn'||m.st==='poison'){ const s=stats(m); const rk=1-resOf(m,m.st==='burn'?'Ember':'Verdant')/100; const d=Math.max(1,Math.floor(s.hp/(m.st==='burn'?12:10)*(isFoeSide(side)&&m.st==='poison'?1+tb('venom')/100:1)*rk));
       hitAnim(side); await changeHp(side,m,-d); await bMsg(`${sideName(side,m)} is hurt by its ${m.st}!`,800); }
-    if(m.bleed && m.hp>0){ const d=Math.max(1,Math.floor(stats(m).hp*.07)); hitAnim(side); await changeHp(side,m,-d); m.bleed--; await bMsg(`${sideName(side,m)} bleeds${m.bleed?'':', and the bleeding stops'}.`,750); }
+    if(m.bleed && m.hp>0){ const d=Math.max(1,Math.floor(stats(m).hp*.07*(1-resOf(m,'Neutral')/100))); hitAnim(side); await changeHp(side,m,-d); m.bleed--; await bMsg(`${sideName(side,m)} bleeds${m.bleed?'':', and the bleeding stops'}.`,750); }
     if(m.soak){ m.soak--; if(!m.soak){ const S=STG(side); S.def=Math.min(4,S.def+1); } }
     if(m.hp>0 && m.bleedB>0) m.bleedB=Math.max(0,m.bleedB-6);
     if(m.hero && m.hp>0 && m.st && Math.random()*100<tb('selfCure')){ m.st=null; bRefresh(); await bMsg(`${mName(m)} shook off the ailment!`,800); }
@@ -7250,7 +7251,7 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
   { id:'2026-12-06-wards', date:'Dec 6, 2026', title:'Resistance Orbs and tower tips',
-    body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +10% resistance to its element on a Lesser Orb, +15% on a Greater Orb and +25% on a Grand Orb. Socket them into armor, a helmet, boots or a charm.\n• Full 6-piece gear sets now also resist their own element: an Ember set resists Ember, a Frost set resists Frost (8% on Common sets up to 26% on Legendary). Sets with no element resist everything a little.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
+    body:'Struggling against a tower\'s element? Now you can prepare for it.\n\n• The Gem Atelier\'s Inscribe tab has a new Resistance section: Emberward, Frostward, Stormward, Shadeward, Thornward, Starward, Tideward, Stoneward, Bloodward and Voidward.\n• Each one gives +10% resistance to its element on a Lesser Orb, +15% on a Greater Orb and +25% on a Grand Orb. Socket them into armor, a helmet, boots or a charm.\n• Full 6-piece gear sets now also resist their own element: an Ember set resists Ember, a Frost set resists Frost (8% on Common sets up to 26% on Legendary). Sets with no element resist everything a little.\n• Resistance also shrinks damage-over-time: Ember resistance cuts burn damage, Verdant resistance cuts poison, and Physical resistance cuts bleeding.\n• Tower Attendants now tell you which elements the tower\'s fighters use, whether that\'s bad news for your race, which Ward to bring and which tames hit back hardest.' },
   { id:'2026-12-05-guilds', date:'Dec 5, 2026', title:'Player Guilds',
     body:'Team up with your friends in a guild of your own!\n\n• Talk to Registrar Tobin at the Guild Registry (Hearthvale Guild Hall) to found a guild for 10,000 g. Pick a name, a 2-4 letter tag, a color and an emblem.\n• Guilds are invite only. The leader and officers invite friends from the Invite tab, up to 30 members.\n• The Roster shows everyone\'s level and who is online. Leaders can promote officers, hand over the guild or remove members.\n• Leave notes for each other on the guild Board.\n• Use the GUILDS door in the Guild Hall lounge (top right, next to the stairs) to enter your Guild Room. Guild mates who are in the room show up live, and you can Say hi, trade or team up.\n\nYou need an account to join a guild. Your faction in the Guild Hall stays the same.' },
   { id:'2026-12-05-daily', date:'Dec 5, 2026', title:'Daily Quests',
@@ -8158,7 +8159,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206150636';   // stamped with a new id on every release
+const BUILD='20261206151034';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
