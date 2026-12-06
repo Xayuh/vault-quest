@@ -4150,7 +4150,7 @@ setInterval(()=>{ try{
 // Old Pike at the Hearthvale pond teaches Fishing (quest: Feathers for Lures). Cook Marta in the Hearth Lounge teaches Cooking (quest: Stocking the Larder).
 // Meals buff you for a number of battles; one meal at a time.
 const HUNT_ART = true;    // flip on once art/hunt_icons.webp (4x4: meat, bone, feather, then the 9 fish) exists
-const MEAL_ART = false;   // flip on once art/meals.webp (4x3, MEALS order) exists
+const MEAL_ART = true;    // flip on once art/meals.webp (4x3, MEALS order) exists
 Object.assign(MATS, {
   meat:     { n:'Raw Meat',  c:'#d0605a', emo:'🍖', hi:0 },
   bone:     { n:'Bone',      c:'#e8e0cc', emo:'🦴', hi:1 },
@@ -4312,7 +4312,7 @@ const MEALS = [
 const MEAL = Object.fromEntries(MEALS.map(m=>[m.id,m]));
 MEALS.forEach((m,i)=>{ ITEMS['meal_'+m.id]={ n:m.n, price:Math.round(60+m.lv*40), d:`Meal: ${m.d} for ${m.b} battles. One meal at a time.`, meal:m.id, mi:i, noShop:1 }; });
 function mealIcon(id,px){ const i=ITEMS[id].mi;
-  if(MEAL_ART) return `<span style="display:inline-block;flex:none;width:${px}px;height:${px}px;background:url(art/meals.webp) ${-(i%4)*px}px ${-Math.floor(i/4)*px}px/${4*px}px ${3*px}px no-repeat"></span>`;
+  if(MEAL_ART) return `<span style="display:inline-block;flex:none;width:${px}px;height:${px}px;background:url(art/meals.webp?v=1) ${-(i%4)*px}px ${-Math.floor(i/4)*px}px/${4*px}px ${3*px}px no-repeat"></span>`;
   return `<span style="display:inline-flex;flex:none;align-items:center;justify-content:center;width:${px}px;height:${px}px;font-size:${Math.round(px*.7)}px">🍲</span>`; }
 function cookInit(){ const c=craftInit(); c.cook=c.cook||{lv:1,xp:0}; return c.cook; }
 const mealBonus = k => (G && G.meal && G.meal.left>0 && MEAL[G.meal.id] && MEAL[G.meal.id].e[k]) || 0;
@@ -8451,7 +8451,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206165628';   // stamped with a new id on every release
+const BUILD='20261206165701';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
