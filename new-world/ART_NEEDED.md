@@ -61,3 +61,17 @@ Everything below is already wired into the game. Until the art exists, the game 
 | ✅ npc_valerian.webp | Prince Valerian (Moonspire cutaway) | No portrait |
 | ✅ npc_yusuke.webp | Yusuke Endo, classmate in round glasses who takes notes | No portrait |
 | ✅ bgx_silverroad.webp / bgx_bramble.webp | Silver Road and Bramble Deeps battle backdrops | Brookhollow / Thornwood backdrops |
+
+## Act II, Part 2: Sylvaris (stand-ins in use until the art exists)
+| File | What | Now using |
+|---|---|---|
+| npc_nell.webp + walk_nell.webp | Nell Quickfoot: small rabbit-eared woman, lamplighter's coat, lantern on a pole | No portrait, basic pixel figure |
+| npc_aldous.webp + walk_aldous.webp | Master Aldous Wren: old elf scholar in gray Athenaeum robes, guilty eyes (NOT the Duskmoor sage) | No portrait, borrowed walk |
+| npc_kaito.webp | Kaito: tall classmate in a palace guard-trainee coat | No portrait |
+| npc_mei.webp | Mei: twin with a shadow-blade, rises out of shadows | No portrait |
+| walk_aria.webp | Princess Aria walk sheet (portrait exists) | Basic pixel figure |
+| npc_hatchling.webp + mon_hatchling.webp | The dragon hatchling: soot-black, cat-sized, molten-gold eyes (portrait + small sprite) | Embrik's sprite |
+| bgx_sylvaris.webp | Sylvaris terraces battle backdrop (white city, lanterns, two moons) | Silver Road backdrop |
+| bgx_weir.webp | The Weir undercity backdrop (cisterns, lanterns, falls) | Crypt backdrop |
+| bgx_moonhall.webp | Hall of the Hero of Light (Ren fight) | Vault room backdrop |
+| sc_sylvaris / sc_festival / sc_vaultgold / sc_dawnhills | Cutscene backdrops: the white city reveal, festival night, the hatching, dawn in the western hills | Color gradients |

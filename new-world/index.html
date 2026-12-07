@@ -138,9 +138,11 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 .typechart td,.typechart th{border:1px solid #5a3a1a;padding:3px;text-align:center}
 
 .pact-scroll{position:absolute;z-index:4;filter:drop-shadow(0 0 10px #ffd98a)}
-.pact-scroll.pulse{animation:pulse .7s}
+.pact-scroll.pulse{animation:pactglow .8s ease-in-out}
 @keyframes pulse{0%,100%{transform:scale(1)}40%{transform:scale(1.18) rotate(6deg);filter:drop-shadow(0 0 22px #fff)}70%{transform:scale(.95) rotate(-5deg)}}
-.pact-scroll.sealed{transition:transform .4s,filter .4s;transform:scale(1.3);filter:drop-shadow(0 0 30px #fff) drop-shadow(0 0 50px #ffd98a)}
+.pact-scroll.sealed{animation:pactseal .9s ease-out forwards}
+@keyframes pactglow{0%,100%{filter:drop-shadow(0 0 10px #ffd98a) brightness(1)}45%{filter:drop-shadow(0 0 26px #fff) drop-shadow(0 0 40px #ffd98a) brightness(1.7)}}
+@keyframes pactseal{0%{filter:drop-shadow(0 0 10px #ffd98a) brightness(1)}40%{filter:drop-shadow(0 0 40px #fff) drop-shadow(0 0 90px #ffd98a) brightness(3.2)}100%{filter:drop-shadow(0 0 30px #fff) drop-shadow(0 0 60px #ffd98a) brightness(1.6)}}
 .pact-scroll.torn{transition:transform .3s,opacity .3s;transform:scale(1.5) rotate(25deg);opacity:0}
 .pact-ring{position:absolute;z-index:3;border-radius:50%;border:3px dashed var(--c);box-shadow:0 0 18px var(--c),inset 0 0 18px var(--c);animation:spin 3s linear infinite;transition:transform .5s,opacity .5s;pointer-events:none}
 .pact-ring::after{content:"";position:absolute;inset:12%;border-radius:50%;border:2px solid var(--c);opacity:.7}
@@ -5523,6 +5525,7 @@ async function warpInner(map, x, y, stairs){
 
 async function enterBuilding(b){
   HELD=null;
+  if(b.onEnter) return b.onEnter(b);
   if(G.story==='walk' && G.map!=='hearth') return say(["Not like this. You need to find people first — there's a road leading south."]);
   if(b.to && ['mart','hall','decor','alch','forge','jewel'].includes(b.kind) && !shopsOpen()){
     const mins=Math.ceil((((6*60-tod())+1440)%1440)/SKY_RATE/60);
@@ -6519,11 +6522,12 @@ async function tryCatch(orbId){
   const stB = e.st==='sleep'?2 : e.st?1.5:1;
   const p = clamp(((3*s.hp-2*e.hp)/(3*s.hp)) * sp.cr * it.orb * stB * 1.4 * (1+gearBonus().catch/100) * (1+tb('contract')/100), 0, 1);
   const ok = Math.random()<p;
-  const pulses = ok?3 : (Math.random()<p*2?2: Math.random()<.5?1:0);
-  for(let i=0;i<pulses;i++){ sc.classList.remove('pulse'); void sc.offsetWidth; sc.classList.add('pulse'); await sleep(750); }
+  // the scroll glows and dims, at most twice; a seal ends in one blinding flare
+  const pulses = ok?2 : (Math.random()<p*2?2: Math.random()<.5?1:0);
+  for(let i=0;i<pulses;i++){ sc.classList.remove('pulse'); void sc.offsetWidth; sc.classList.add('pulse'); await sleep(900); }
   ring.remove();
   if(ok){
-    sc.classList.add('sealed'); await sleep(500);
+    sc.classList.remove('pulse'); sc.classList.add('sealed'); await sleep(950);
     playJingle('tame'); await bMsg(`The contract is sealed! ${sp.n} is now your partner!`,1500); sc.remove();
     const where=addMon(e); e.st=null;
     for(const t of dailyEvent('tame')) await bMsg(t,1300);
@@ -6533,7 +6537,7 @@ async function tryCatch(orbId){
   sc.classList.add('torn'); await sleep(350); sc.remove();
   fs.style.transform=''; fs.style.opacity='1'; fs.style.filter='';
   await sleep(300); fs.style.transition='';
-  sfx('break'); await bMsg([`${sp.n} refused the contract!`,'It tore free of the contract!','The seal flickered… it broke free!','So close! The contract nearly sealed!'][Math.min(pulses,3)],1100);
+  sfx('break'); await bMsg([`${sp.n} refused the contract!`,'It tore free of the contract!','So close! The contract nearly sealed!'][Math.min(pulses,2)],1100);
   return false;
 }
 
@@ -6634,6 +6638,7 @@ async function startBattle(opts){
     }
     if(P().hp>0 && E().hp>0) await endOfTurn();
     if(!result && P().hp>0 && E().hp>0) await partyAssist();
+    if(opts.ren && !result && E().hp>0 && !B.soraHeal && E().hp<stats(E()).hp*.4){ B.soraHeal=1; const add=Math.floor(stats(E()).hp*.25); await changeHp('e',E(),add); await bMsg(`Sora's healing light washes over Ren! He doesn't thank her.`,1400); }
     if(opts.halvard && !result){ const mx=stats(E()).hp;
       if(!B.wolfUsed && (P().hp<=stats(P()).hp*.45 || E().hp<mx*.55)){
         if(E().hp<mx*.55){ E().hp=Math.ceil(mx*.55); bRefresh(); await bMsg(`Halvard barely staggers. He laughs, and turns his mask toward Nyle.`,1500); }
@@ -6702,7 +6707,8 @@ async function startBattle(opts){
     else if((()=>{ const f=pick(B.foe), d=monDrops(f.sp); if(d.piece && Math.random()*100<SIG_PCT){ const g=makeGear(f.lvl,0,null,d.piece); g.sig=f.sp; g.sigFix=1; playJingle('tame'); drop={ g, src:`✨ Rare drop! ${SPECIES[f.sp].n} left behind a piece of the ${d.piece[0].n} set!` }; return true; } })()){}
     else if(Math.random()<ch+tb('gearDrop')/100) drop={ g:makeGear(lv, opts.kind==='boss'?3 : opts.trainer&&opts.trainer.master?2 : 0, null, (opts.kind==='boss'||(opts.trainer&&opts.trainer.master))?'boss':'chest'), src: opts.kind==='wild'?`The wild ${SPECIES[E().sp].n} dropped something!`: opts.kind==='boss'?'The boss dropped a treasure!':`${opts.trainer.name} gave you a gift!` };
   }
-  if(result==='lose'){
+  if(result==='lose' && opts.noLose){ await bMsg(`${G.name} goes down…`,1100); }
+  else if(result==='lose'){
     await bMsg(`Everything goes dark…`,1200);
     if(G.story!=='walk'){ const lost=Math.floor(G.gold*0.05); G.gold-=lost;
     await bMsg(`You dropped ${lost} gold and woke up at the Healing Shrine…`,1800); }
@@ -6712,7 +6718,8 @@ async function startBattle(opts){
   root.style.transition='opacity .3s'; root.style.opacity=0; await sleep(300); root.remove();
   B=null; UI_BUSY--; if(result!=='lose') mapMusic();
   for(const m of G.team){ m._sl=0; delete m.ward; delete m.bleed; delete m.bleedB; delete m.soak; }
-  if(result==='lose'){
+  if(result==='lose' && opts.noLose){ G.team.forEach(healMon); setTimeout(mapMusic,400); }
+  else if(result==='lose'){
     G.team.forEach(healMon);
     if(G.story==='walk'){ G.map='route1'; G.x=5; G.y=18; G.dir='left'; STATIC.key=''; updateHud(); save(true); await pondDream(); mapMusic(); return result; }
     const h=G.lastHeal; G.map=h.map; G.x=h.x; G.y=h.y; G.dir='down'; STATIC.key=''; setTimeout(mapMusic,2200);
@@ -7756,7 +7763,7 @@ function drawParty(ents,c,ox,oy,s,t){
   for(const {p,i} of partySlots()){ const q=partyPos(i); if(!q) continue; const {a,b}=q; if(a.x===G.x&&a.y===G.y&&!MOVE) continue;
     const k=MOVE?clamp((t-MOVE.t0)/MOVE.dur,0,1):1, fx=b.x+(a.x-b.x)*k, fy=b.y+(a.y-b.y)*k;
     const cx=ox+fx*s+s/2, by=oy+fy*s+s*.95, frame=MOVE&&k<.8&&(a.x!==b.x||a.y!==b.y)?(G.steps%2?1:2):0;
-    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,s); drawPx(c,{ walk:p.walk, walkH:p.walkH, sp:p.sp, vest:p.vest },a.dir||'down',frame,cx,by,s); } }); }
+    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,p.mon?s*.6:s); if(p.mon) drawPxMon(c, monSpr('hatchling'), cx, by, s*.6); else drawPx(c,{ walk:p.walk, walkH:p.walkH, sp:p.sp, vest:p.vest },a.dir||'down',frame,cx,by,s); } }); }
 }
 function partyAt(x,y){ for(const {p,i} of partySlots()){ const q=partyPos(i); if(q && q.a.x===x && q.a.y===y) return p; } return null; }
 
@@ -7767,6 +7774,7 @@ async function partyAssist(){
   for(const p of partyNow()){ if(B.pa[p.id] || Math.random()>.5) continue; B.pa[p.id]=1;
     if(p.id==='sune'){ B.eS.atk=Math.max(-4,B.eS.atk-1); await bMsg(`Sune's fox-fire illusions surround ${mName(E())}! Its Attack fell.`,1200); }
     if(p.id==='terran'){ const h=P(); h.ward=(h.ward||0)+Math.floor(stats(h).hp*.2); bRefresh(); await bMsg(`Terran drives his palm into the ground. Stone rises around ${G.name}! (Ward)`,1200); }
+    if(p.id==='hatchling'){ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.1)); hitAnim('e'); await changeHp('e',f,-d); if(!f.st && f.hp>0) f.st='brn'; await bMsg(`The hatchling spits a black ember! ${mName(f)} takes ${d} damage and is burned.`,1200); }
     if(p.id==='nyle'){ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.14)); hitAnim('e'); await changeHp('e',f,-d); await bMsg(`Nyle charges in with his father's axe! ${mName(f)} takes ${d} damage.`,1200); }
     break; }
 }
@@ -7778,6 +7786,415 @@ async function partyAssist(){
   if(G.flags.wolf_form) box.appendChild(el('div','card row',`<img src="art/npc_whitewolf.webp" style="width:72px;height:72px;object-fit:contain" alt=""><div style="flex:1"><b>Wolf Form</b><div class="small">Once a battle, below half health: become the White Wolf for ${WOLF_TURNS} turns. Stronger, faster, tougher, and you recover some health.</div></div>`));
   if(pt.length) box.appendChild(el('div','small','Companions follow you on the road and step into battles to help. They can\'t be knocked out.')); box.style.marginBottom='10px';
   body.insertBefore(box, body.firstChild); }; })();
+
+
+// =====================================================================
+// ACT II, PART 2: SYLVARIS (Book 3: the White City, the Weir, Kenta, Wren, festival night, the vault, Ren)
+// =====================================================================
+Object.assign(FOE_EL, { sy_ember:'Ember', sy_ren:'Celestial', sy_hounds:'Shadow' });
+TAMERS.add('sy_hounds');
+SCENE_BG.sylvaris = 'linear-gradient(180deg,#1a2a4e 0%,#5a6fa0 35%,#e8e2d0 70%,#f6f2e6 100%)';
+SCENE_BG.festival = 'radial-gradient(circle at 50% 30%,#ffd27a55,transparent 40%),linear-gradient(180deg,#0b1030 0%,#2a2060 45%,#6a3a5a 80%,#1a0f20 100%)';
+SCENE_BG.vaultgold = 'radial-gradient(circle at 50% 55%,#ffd86a 0%,#c99a2a 22%,#3a2a10 60%,#0a0806 100%)';
+SCENE_BG.dawnhills = 'linear-gradient(180deg,#f0b27a 0%,#e88a6a 30%,#7a5a8a 70%,#2a2a40 100%)';
+
+// the hatchling, once it's yours
+SPECIES.hatchling = { n:'Dragon Hatchling', t:'Shadow', sp:['D',0], b:{hp:60,atk:60,def:50,spd:60}, cr:0, xp:0, L:[[1,'ember']] };
+{ const im=new Image(); im.onload=()=>{ SHEETS.mon_hatchling={ src:'art/mon_hatchling.webp', c:1, r:1 }; SPECIES.hatchling.sp=['mon_hatchling',0]; }; im.src='art/mon_hatchling.webp'; }
+PARTY.push({ id:'hatchling', name:'The Hatchling', mon:1, portrait:'npc_hatchling', join:g=>g.flags.hatched, gone:g=>false,
+  assist:'Little Ember: once a battle, the hatchling spits a black ember at the foe and the flame burns it.',
+  talk:()=>say(G.flags.act2_done?["*The hatchling chirps and climbs onto your shoulder. It smells like smoke and warm bread.*","*Its intention is gold. Always gold.*"]:["*The hatchling chirps.*"]) });
+
+Object.assign(MAPS, {
+  sylvaris_gate: {
+    name:'Sylvaris — West Gate', kind:'route', bg:'bgx_silverroad',
+    tiles:[
+      'TTTTTTTTTTffffTTTTTTTT',
+      'T.........f..f.......T',
+      'T..rr.....f..f....rr.T',
+      'T.........f..f.......T',
+      'T..,,,,...........,,.T',
+      'T..,,,,...........,,.T',
+      '=====================T',
+      'T.........==.........T',
+      'T.r.......==.......r.T',
+      'T.........==.........T',
+      'T~~~~~....==....~~~~~T',
+      'T~~~~~~...==...~~~~~~T',
+      'TTTTTTTTTT==TTTTTTTTTT',
+    ],
+    warps:[ {x:0,y:6,to:'silverroad2',tx:20,ty:6}, {x:10,y:12,to:'weir',tx:10,ty:1,req:'nell_met',reqMsg:["The path drops toward the Spill, where the falls come down off the cliff.","Sune: \"Not yet. We wait for the lantern-keeper. Hang the signal first.\""]}, {x:11,y:12,to:'weir',tx:11,ty:1,req:'nell_met',reqMsg:["The path drops toward the Spill, where the falls come down off the cliff."]} ],
+    npcs:[
+      { id:'sg_stone', x:11, y:1, sp:['M2',3], name:'Warding Stone', hideIf:g=>false, onTalk:()=>say(["A pale warding stone is set in the gate arch.","As a demi-human family steps under it, it flares red. Guards pull them out of line.","Every gate into Sylvaris has one. You wouldn't make it three steps."]) },
+      { id:'sg_guard', x:12, y:3, sp:['R',1], vest:'#2a4a8a', name:'Gate Guard', portrait:'npc_soldier', walk:'soldier', dir:'down',
+        talk:["Festival of the two moons. Papers, purpose, and keep your hood down if you've got ears worth hiding.","…Move along. The line's long."] },
+      { id:'sg_nell', x:10, y:10, sp:['R',6], vest:'#3a5a6a', name:'Nell Quickfoot', portrait:'npc_nell', walk:'nell', hideIf:g=>!g.flags.sy_mark || g.flags.nell_met, onTalk:n=>nellScene(n) },
+      { id:'sg_kid', x:5, y:8, sp:['Y',10], walk:'tavi', walkH:1.3, name:'Festival Kid', talk:["I've got a paper wolf! They float up when the moons are full. Five more days!","Mama says real wolves don't come to Sylvaris. Not anymore."] },
+    ],
+    signs:[ { x:9, y:1, text:'SYLVARIS — The White City. By order of the crown: all non-citizens to be inspected at the Warding Stone.' },
+            { x:15, y:7, text:'A crude lantern is scratched into the post, low down where only someone looking would see it. A mark of the Weir.' },
+            { x:9, y:9, text:'DOWN — The Spill, beneath the falls.' } ],
+    deco:[ ['statue',4,1],['statue',18,1] ],
+  },
+  weir: {
+    name:'The Weir', kind:'town', bg:'bgx_crypt',
+    tiles:[
+      'TTTTTTTTTT==TTTTTTTTTT',
+      'T.........==.........T',
+      'T.........==.........T',
+      'T.........==.........T',
+      'T.........==.........T',
+      'T====================T',
+      'T.........==.........T',
+      'T~~~......==......~~~T',
+      'T~~~......==......~~~T',
+      'T.........==.........T',
+      'T==========.=========T',
+      'T.........==.........T',
+      'T.........==.........T',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    buildings:[
+      { kind:'heal', x:2, y:1, w:5, h:4, door:[4,4], label:'Bell Cistern Shrine', to:'weir_heal' },
+      { kind:'mart', x:15, y:1, w:5, h:4, door:[17,4], label:'Weir Market', to:'weir_mart' },
+      { kind:'cave', x:2, y:11, w:4, h:2, door:[3,12], label:'Old Cistern', dark:1, onEnter:b=>oldCisternDoor(b) },
+      { kind:'cave', x:16, y:11, w:4, h:2, door:[17,12], label:'Lift to the Terraces', onEnter:b=>terraceLift(b) },
+    ],
+    warps:[ {x:10,y:0,to:'sylvaris_gate',tx:10,ty:11}, {x:11,y:0,to:'sylvaris_gate',tx:11,ty:11} ],
+    npcs:[
+      { id:'w_nell', x:8, y:6, sp:['R',6], vest:'#3a5a6a', name:'Nell Quickfoot', portrait:'npc_nell', walk:'nell', onTalk:n=>nellHub(n) },
+      { id:'w_kenta', x:13, y:6, sp:['R',0], vest:'#2a2a3a', name:'Kenta', portrait:'npc_kenta', walk:'kenta', hideIf:g=>!g.flags.kenta_met || g.flags.act2_done, onTalk:n=>kentaHub(n) },
+      { id:'w_old', x:6, y:9, sp:['R',9], vest:'#5a4a3a', name:'Weir Grandmother', walk:'ola',
+        talk:["Down here we don't ask what you are. We ask if you can carry water.","…You can carry water? Good. Then you're Weir."] },
+      { id:'w_kit', x:15, y:9, sp:['Y',12], walk:'tavi', walkH:1.3, name:'Weir Child', talk:["The paper wolves are pretty. But Nell says don't stand under the gate stones. Ever."] },
+    ],
+    signs:[ { x:12, y:6, text:'THE WEIR — Behind the falls, under the city. Lanterns mark the safe doors.' } ],
+    deco:[ ['well',10,9],['woodpile',19,6] ],
+  },
+  sylvaris: {
+    name:'Sylvaris — Lower Terraces', kind:'town', bg:'bgx_silverroad',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'T....................T',
+      'T....................T',
+      'T....................T',
+      'T....................T',
+      'T====================T',
+      'T.........==.........T',
+      'T..f......==......f..T',
+      'T.........==.........T',
+      'T==========.=========T',
+      'T.........==.........T',
+      'T..,,.....==.....,,..T',
+      'T.........==.........T',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    buildings:[
+      { kind:'tower', x:3, y:1, w:3, h:4, door:[4,4], label:'The Athenaeum', color:'#c9a24a', onEnter:b=>athenaeumDoor(b) },
+      { kind:'tower', x:15, y:0, w:4, h:5, door:[16,4], label:'The Moonspire', color:'#9ab4e8', onEnter:b=>moonspireDoor(b) },
+    ],
+    warps:[],
+    npcs:[
+      { id:'sy_lift', x:10, y:12, sp:['R',6], vest:'#3a5a6a', name:'Lift Rope', walk:'nell', onTalk:()=>terraceDown() },
+      { id:'sy_stall', x:7, y:7, sp:['R',8], vest:'#b0503a', name:'Paper Wolf Seller', walk:'pell', talk:g=>g.flags.festival_done?["They say the paper wolves had crystals for eyes. Crystals! In MY wolves! I'm suing the crown."]:["Paper wolves! Two coppers! Light the candle inside and up she floats, to the two moons!","…Funny. The crown's buying them by the crate this year. Never did that before."] },
+      { id:'sy_noble', x:13, y:7, sp:['R',0], vest:'#5a4a8a', name:'Silverbough Noble', walk:'seraphine', talk:["The Hero of Light rides through the terraces on the last night. Simply everyone will be there.","They say he's a dear. So patient with the servants."] },
+      { id:'sy_wren', x:4, y:6, sp:['R',9], vest:'#7a6a3a', name:'Master Aldous Wren', portrait:'npc_aldous', walk:'vael', hideIf:g=>!g.flags.kenta_met || g.flags.wren_done || g.flags.sy_path!=='heist', onTalk:n=>wrenLecture(n) },
+      { id:'sy_kaito', x:17, y:10, sp:['R',2], vest:'#2a2a3a', name:'Kaito', portrait:'npc_kaito', walk:'sho', hideIf:g=>!g.flags.kenta_met || g.flags.kaito_done, onTalk:n=>kaitoScene(n) },
+    ],
+    signs:[ { x:11, y:6, text:'THE LOWER TERRACES — Festival of the Two Moons. Lanterns rise on the last night.' }, { x:14, y:5, text:'THE MOONSPIRE — By the crown\'s order, no entry without a palace token.' } ],
+    deco:[ ['statue',2,11],['statue',19,11],['well',10,11] ],
+  },
+});
+mkRoom('weir_heal','Bell Cistern Shrine',['weir',4,5],{ room:'heal', props:MAPS.dusk_heal.props,
+  keeper:{ id:'wk_heal', sp:['R',9], vest:'#5a7a9a', name:'Bell-Keeper Ama', walk:'maelis', onTalk:n=>shrineHeal(n,['weir',4,5]) } });
+mkRoom('weir_mart','Weir Market',['weir',17,5],{ room:'mart', props:MAPS.dusk_mart.props,
+  keeper:{ id:'wk_mart', sp:['R',6], vest:'#3a5a3a', name:'Trader Osk', walk:'corwin', onTalk:n=>shopTalk(n,'mart') } });
+mkRoom('wren_study','Master Wren\'s Study',['sylvaris',4,5],{ room:'alch', props:(MAPS.hearth_alch||{}).props||null,
+  keeper:{ id:'ws_wren', sp:['R',9], vest:'#7a6a3a', name:'Master Aldous Wren', portrait:'npc_aldous', walk:'vael', hideIf:g=>g.flags.wren_done, onTalk:n=>wrenStudy(n) } });
+mkRoom('sy_vault','The Royal Vault',['sylvaris',16,5],{ room:'jewel',
+  keeper:{ id:'sv_aria', sp:['R',0], vest:'#e8e0f0', name:'Princess Aria', portrait:'npc_aria', walk:'aria', hideIf:g=>g.flags.hatched, onTalk:n=>vaultScene(n) } });
+MAPS.sy_vault.warps=[]; // no way out but up
+mkRoom('sy_hall','Hall of the Hero of Light',['sylvaris',16,5],{ room:'guild',
+  keeper:{ id:'sh_ren', sp:['R',1], vest:'#f0e0a0', name:'Ren, Hero of Light', portrait:'npc_ren', walk:'ren', hideIf:g=>g.flags.beat_ren, onTalk:n=>renFight(n) } });
+MAPS.sy_hall.warps=[];
+// the Old Cistern: the forgotten workmen's shaft under the city (heist path)
+MAPS.oldcistern = genDungeon('oldcistern', 31415, { name:'The Old Cistern', bg:'bgx_crypt', up:['weir',3,10],
+  enc:{ rate:.1, list:[['gloop',52,54,20],['wraithe',52,55,20],['bogmonarch',53,55,15],['fangweb',52,54,20],['lichlord',53,55,10],['goldem',54,55,4]] },
+  chests:[['maxpotion',3],['greatorb',5,1],['rs_tidal',1]] });
+MAPS.oldcistern.entry=MAPS.oldcistern.start;
+{ const g=MAPS.oldcistern, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
+  let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
+  g.npcs.push({ id:'oc_shaft', x:bx, y:by, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran', walk:'terran', hideIf:g=>g.flags.hatched||!g.flags.festival_done, onTalk:()=>cisternShaft() }); }
+// Silver Road's east end now reaches the gate
+{ const w=MAPS.silverroad2.warps.find(w=>w.to==='sylvaris_gate'); delete w.req; delete w.reqMsg; }
+Object.assign(ANIMAL_POOL, { sylvaris_gate:['deer','fowl'] });
+
+// ---------- arrivals ----------
+(function(){
+  const _soa = storyOnArrive;
+  storyOnArrive = async function(){
+    await _soa(); if(!G) return;
+    if(G.map==='sylvaris_gate' && !G.flags.sy_arrive){ G.flags.sy_arrive=1; await sleep(250);
+      $('#hud').style.display='none'; await fade(true); sceneBg('sylvaris'); await sleep(300); await fade(false);
+      await N(["Day twenty-nine on the Silver Road.","Then the trees open, and there it is.","Sylvaris. A white city stacked up a cliff in terraces, the Moonspire at the top like a needle of moonlight.","And above it, seven islands of stone hang in the sky. The Driftholds."]);
+      await say(["*From the islands, something reaches your core: a faint pulse. Gold, and gray. You can't explain it.*"]);
+      await say(["The Driftholds. Holy ground, the priests say. The elves raised them in the old war, and they've floated ever since.","…That's the public story, anyway."],'Terran','npc_terran');
+      await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+      await say(["The festival of the two moons. Five days until the moons are full.","There's a warding stone in every gate. If you walk under one, it'll light up like a bonfire.","…There are other ways into a city. Look for a lantern mark."],'Sune','npc_sune');
+      storyCheck(); save(true); }
+    if(G.map==='weir' && !G.flags.weir_enter){ G.flags.weir_enter=1; await sleep(250);
+      await N(["Behind the falls, the Lantern Road winds down into the dark under the city.","Then it opens into the Weir: a whole town in the old cisterns, lit by a hundred lanterns.","Demi-humans. Half-bloods. People the warding stones flare at. They look up at you, and then they look away. Politely."]);
+      await say(["The Bell Cistern's the safehouse. Nobody upstairs comes down here, and the ones who do don't come back up talking.","Rest. Eat. Tomorrow we work out how you get anywhere near the Moonspire."],'Nell Quickfoot','npc_nell');
+      await say(["*Later, while the others sleep, Sune overhears two old women at the well.*","*A pink-tailed kitsune. Taken to Greyhold years ago. Never came out.*","*She tells no one.*"]);
+      storyCheck(); save(true); }
+    if(G.map==='sylvaris' && !G.flags.kenta_met){ await sleep(250); await kentaScene(); }
+  };
+})();
+// the lantern mark on the gate post sends for Nell
+(function(){ const _int=interact; interact=async function(){ const m=curMap(), d=DIRS[G.dir]; const x=G.x+d[0], y=G.y+d[1];
+  if(G.map==='sylvaris_gate' && x===15 && y===7 && !G.flags.sy_mark){ G.flags.sy_mark=1; STATIC.key='';
+    await say(["A lantern, scratched low on the post.","You know what to do?"],'Sune','npc_sune');
+    await say(["*Sune ties a strip of red cloth to the post, under the mark. Then you wait for dusk by the Spill.*"]);
+    await say(["Someone's coming up from the falls."],'Nyle','npc_nyle'); save(true); return; }
+  return _int(); }; })();
+
+async function nellScene(n){
+  await say(["*A small woman in a lamplighter's coat, with a lantern on a pole and long rabbit ears flattened under her hood.*","Red cloth on the lantern post means somebody needs to get in. So. Who's—","*She sees your white hair. Her ears go straight up.*"],n.name,n.portrait);
+  await say(["No. Absolutely not. Not the Hollowborn. Do you know what the bounty on you is? Do you know what they'd do to the Weir if they found you down there?","I'm not taking you. I'm not. That's final."],n.name,n.portrait);
+  await say(["*Her ears flick. She's lying, and she knows you can tell.*","…You burned a Hunt plaque on the Silver Road. My cousin saw. She said you looked like you were going to cry.","Fine. FINE. Down the Spill, stay behind me, and don't touch anything that glows."],n.name,n.portrait);
+  G.flags.nell_met=1; STATIC.key=''; save(true); storyCheck();
+}
+async function nellHub(n){
+  if(G.flags.act2_done) return say(["You're the talk of every tavern upstairs. \"FURNITURE.\" They're putting it on mugs.","…Terran's in Greyhold. Nobody gets out of Greyhold. But nobody got into the royal vault either, before you."],n.name,n.portrait);
+  if(G.flags.festival_ready && !G.flags.festival_done){
+    const c=await choose('Begin the festival-night plan? (This leads into the climax of Act II. Heal and get ready first.)',['Begin','Not yet']);
+    if(c===0) return festivalNight();
+    return say(["Then rest. The moons won't wait forever, but they'll wait for tonight."],n.name,n.portrait); }
+  if(!G.flags.kenta_met) return say(["You want to see the city? There's a lift up to the Lower Terraces. Sune can make your hair look black. Probably.","Don't go near the Moonspire. Don't go near the gate stones. Don't go near anyone with a crystal on a stick."],n.name,n.portrait);
+  if(G.flags.sy_path==='heist' && !G.flags.wren_done) return say(["Kenta says only two people understand the vault's wards: the Vault Keeper and Master Wren of the Athenaeum.","Wren's giving a festival lecture on the Athenaeum steps. Go and listen. Then we'll see about his tower at night."],n.name,n.portrait);
+  if(G.flags.sy_path==='letter' && !G.flags.aria_reply) return say(["Your letter's with Kenta. If the princess answers, he'll bring it down. If she doesn't… well. Then we do it the hard way."],n.name,n.portrait);
+  return say(["Talk to Kenta. He's always got news from upstairs."],n.name,n.portrait);
+}
+
+// ---------- the lift and the upper city ----------
+async function terraceLift(b){
+  if(G.flags.act2_done) return say(["The lift's been cut. Every guard in Sylvaris knows your face now.","(The Lower Terraces are closed to you after Act II.)"]);
+  if(!G.flags.sy_illusion){ G.flags.sy_illusion=1;
+    await say(["Hold still.","*Sune touches your hair. In the cistern water, you watch it turn black. Your eyes go dark brown.*","*It's your old face. The one from the classroom. You look away.*"],'Sune','npc_sune');
+    await say(["It'll hold as long as I'm close. Don't get hit, and don't get wet."],'Sune','npc_sune'); }
+  return warpTo('sylvaris',10,11);
+}
+async function terraceDown(){ return warpTo('weir',17,10); }
+async function moonspireDoor(){
+  return say(["Two royal guards in silver half-plate cross their spears.","\"Palace token or royal summons. Neither? Then off the steps.\"","Somewhere under all that white stone, your core can feel it: the egg. Gold, pulsing, waiting."]);
+}
+async function athenaeumDoor(b){
+  if(G.flags.sy_path==='heist' && G.flags.wren_lecture && !G.flags.wren_done) return wrenNight();
+  if(G.flags.sy_path==='heist' && !G.flags.wren_lecture) return say(["The Athenaeum's doors are open for the festival. Scholars in gray robes hurry past.","Master Wren's lecture is on the steps, out front. Listen to it first."]);
+  return say(["The Athenaeum. Libraries stacked seven floors high. A gray-robed scholar shoos you off the steps."]);
+}
+
+// ---------- Kenta ----------
+async function kentaScene(){
+  G.flags.kenta_met=1; STATIC.key='';
+  await N(["The Lower Terraces, deep in festival. Paper-wolf stalls, lantern strings, music from every balcony.","A boy in a palace page's coat is pushing through the crowd, looking at every hooded face like he's searching for someone."]);
+  await say(["*He spots you. He follows you into an alley.*","*Sune's illusion folds around him. Nyle pins him to the wall.*"]);
+  await say(["Ow! OW. Okay. Okay okay okay.","…I KNEW it. White hair under the black. Red eyes. Hollowborn. You're the protagonist!"],'Kenta','npc_kenta');
+  await say(["*You read him. Excitement, bright yellow. Nervous blue. No black in him at all.*","Kenta. Class 2-B. He sat behind Takumi and drew dragons in the margins of everything."]);
+  await say(["I'm a palace page now. Fetch this, carry that. I hear everything.","The egg's in the royal vault under the Moonspire. Only two people understand its wards: Master Ithiel, the Vault Keeper, and the dragon scholar, Aldous Wren.","And the princess. She goes down there. Every night, they say. Nobody knows why."],'Kenta','npc_kenta');
+  await say(["Why help? Because… because back home I never did anything. I watched. I'm done watching.","Here. My summon. Pudding. He can carry notes."],'Kenta','npc_kenta');
+  await say(["*A round, jelly-ish creature wobbles out of Kenta's sleeve and bows.*"]);
+  const c=await choose('How do you reach the egg?',['Steal it. Wren knows the wards.','Ask Kenta to carry a letter to Princess Aria.']);
+  if(c===0){ G.flags.sy_path='heist';
+    await say(["The heist, then. Wren's lecturing on the Athenaeum steps today. Go and listen. Find out what he's afraid of."],'Kenta','npc_kenta'); }
+  else { G.flags.sy_path='letter';
+    await say(["A letter? To the PRINCESS? The one who read the law that named you?","…Okay. Okay. That's either really brave or really stupid. I'll get it to her. Find me down in the Weir."],'Kenta','npc_kenta');
+    await say(["*You write it on a page from Kenta's notebook. Short. The egg was stolen. Its mother was betrayed and left to die. You only want to see it. Once.*"]); }
+  await say(["Meet me in the Weir. Nell knows me. Everybody knows me. I'm extremely forgettable."],'Kenta','npc_kenta');
+  save(true); storyCheck();
+}
+async function kentaHub(n){
+  if(G.flags.festival_ready && !G.flags.festival_done) return say(["Last night of the festival. Ren's parade, the Moonbell, the guard change. Everything happens at once.","Tell Nell when you're ready."],n.name,n.portrait);
+  if(G.flags.sy_path==='letter' && !G.flags.aria_reply){ G.flags.aria_reply=1; G.flags.festival_ready=1; STATIC.key='';
+    await say(["She answered. She ANSWERED.","*He unfolds a small square of paper sealed with a single silver crescent… no. Two moons over a white spire. The princess's own seal.*"],n.name,n.portrait);
+    await say(["*In neat, careful handwriting:*","\"The last night of the festival. When the Moonbell rings, the servants' stair below the east kitchens will be unguarded for twenty breaths. I will be in the vault. Come alone. Come unarmed. — A.\""]);
+    await say(["Twenty breaths. That's how long the wards sleep when the Moonbell rings. Wren told the court that once.","Tell Nell when you're ready. I'll be your eyes upstairs."],n.name,n.portrait);
+    save(true); return storyCheck(); }
+  if(G.flags.sy_path==='heist' && !G.flags.wren_done) return say(["Master Wren. Athenaeum steps. He's the key to the wards. Listen to what he says, and what he doesn't."],n.name,n.portrait);
+  if(!G.flags.takumi_book){ G.flags.takumi_book=1;
+    await say(["Oh, um. Takumi lent me this. His sketchbook. He said, \"Bring it back.\"","There's… there's a drawing of you in it. From before. You're smiling. It's the only one."],n.name,n.portrait);
+    await say(["*Sune looks at the drawing for a long time. She doesn't say anything.*"]); return; }
+  return say(["Pudding says hi.","*Pudding wobbles.*"],n.name,n.portrait);
+}
+async function kaitoScene(n){
+  G.flags.kaito_done=1; STATIC.key='';
+  await say(["*A tall boy in a palace guard-trainee's coat leans on the railing. Kaito. Class 2-B. Front row, loud.*","Hey, Kenta's been sneaking off every night, so I— oh.","…Oh. Hey, uh. Furniture. Long time. Haha. Remember when we put your desk on the roof?"],n.name,'npc_kaito');
+  await say(["*You flinch. You can't help it. He laughs, nervous.*","*You don't laugh. You just look at him until he stops.*"]);
+  await say(["…Right. Not funny. I won't tell anybody. I swear.","*He goes back up the stairs. Halfway up, he stops, and looks back, and for the first time, he wonders.*"],n.name,'npc_kaito');
+  await say(["I looked away. Back then. Every time. That's worse than what Kaito did, I think."],'Terran','npc_terran');
+}
+
+// ---------- Wren (heist path) ----------
+async function wrenLecture(n){
+  G.flags.wren_lecture=1; STATIC.key='';
+  await say(["*An old elf in gray scholar's robes lectures from the Athenaeum steps to a festival crowd.*","…and so the dragon's egg rests in the royal vault, a sacred tomb for a sacred line. Its blood is gone from the world. We are its keepers now."],n.name,n.portrait);
+  await say(["*Under the applause, you read him. Blue fear. And a seam of gray: guilt, old and deep.*","*Its blood is gone from the world. Not all of it.*"]);
+  await say(["He's lying about something. That kind of gray doesn't come from a book.","His study's at the top of the Athenaeum tower. Tonight, while he dines at court."],'Sune','npc_sune');
+  save(true);
+}
+async function wrenNight(){
+  await say(["*Night. Nell lights the lamp gallery in a borrowed lamplighter's coat. Nyle and Terran keep watch below, Nyle in a paper-wolf mask.*","*Sune's illusion makes your hair black again. In the gallery glass, your old self walks beside you.*"]);
+  return warpTo('wren_study',5,6);
+}
+async function wrenStudy(n){
+  await say(["*The tower study. Maps, bones, crates of notes.*","*In the corner, an old satchel. Inside, a charcoal sketch: the dragon, alive, curled around a scholar half her size. Written underneath: She lets me sit by her.*","*And a diagram of a dragon's chest, with one point circled.*"]);
+  await say(["*The door opens. Wren. Sune's illusion drops.*","*Blue fear. And gray, so much gray it runs off the bottom of everything.*"]);
+  await say(["That sketch is… a reconstruction. From the old texts. I never—"],n.name,n.portrait);
+  await say(["*You hold out your palm. A black ember rises from it.*"]);
+  await say(["*Wren slides down the door. All the blood leaves his face.*","…That's her fire."],n.name,n.portrait);
+  await say(["*Your core screams: BURN HIM.*"]);
+  const c=await choose('Wren is shaking against the door.',['Close your fist on the flame','Let it burn']);
+  if(c===1) await say(["*The flame grows. Wren cries out. And then you see the sketch, and the words under it. She lets me sit by her.*","*You close your fist.*"]);
+  await say(["I came to make a deal."],G.name);
+  await say(["Anything. Anything.","The vault's wards sleep for twenty breaths when the Moonbell rings on the last night. The guard changes at the same moment.","And there's a shaft. A workmen's shaft from the Old Cistern, sealed a hundred years ago. It comes up under the vault floor. Nobody remembers it but me."],n.name,n.portrait);
+  await say(["*In his ledgers, treasury rolls. \"To the hunters: the hoard. To the Root-works: one core.\"*","*The Driftholds. The floating islands. They're held up by dragon cores.*","That's what Corvin wanted. Not her gold. Her core."]);
+  await say(["You get to keep living with that."],G.name);
+  G.flags.wren_done=1; G.flags.festival_ready=1; STATIC.key=''; save(true);
+  await warpTo('sylvaris',4,5);
+  await say(["The islands. All seven of them. They're held up by hearts like hers.","…After the vault, I'm going to Greyhold. My mother might be there. Whatever you say."],'Sune','npc_sune');
+  storyCheck();
+}
+
+// ---------- festival night ----------
+async function festivalNight(){
+  const path=G.flags.sy_path;
+  $('#hud').style.display='none'; await fade(true); sceneBg('festival'); await sleep(300); await fade(false);
+  await N(["The last night of the festival. Two full moons over the white city.","On the Dawn Terrace: Kenta's lantern-moths. Mio and Mei, the twins. Yusuke. Prince Valerian. Haruto, with two chained shadow-hounds."]);
+  await say(["*The Hero of Light's parade blazes across the terraces. Ren, golden, smiling, waving.*","*Rina projects his face onto the waterfalls. Somewhere in the crowd, someone whispers: furniture.*"]);
+  if(path==='heist') await say(["Five steps. One: Nyle draws the guards. Two: Sune blinds the gate stone. Three: Terran and Nell take the Old Cistern. Four: the Moonbell rings. Five: we walk out with an egg.","…Nothing ever goes five steps."],'Terran','npc_terran');
+  else await say(["Servants' stair, below the east kitchens. When the Moonbell rings. Twenty breaths.","…She said come alone. Nyle's going to start a fight anyway. For cover."],'Kenta','npc_kenta');
+  await say(["*In the square below, a drunk farmer in a paper-wolf mask picks a fight with three guards and the Lantern Gate empties. Daiki goes in the fountain.*","*Sune's mist-glass vial blinds the gate stone. You walk through.*"]);
+  await say(["*Then Pudding drops onto your shoulder with a note in Kenta's handwriting, too late:*","THE PAPER WOLVES. THEIR EYES ARE DETECTION CRYSTALS."]);
+  await say(["*Every paper wolf over the terrace turns red-eyed. Every stone flares.*","*Guards. Ember Von Ashford. Haruto's hounds. And somewhere, a shadow that moves on its own.*"]);
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  // Ember
+  await say(["*The Bridge of Lanterns. Your mask is knocked off. Ember is at the far end, sword drawn.*","Not this time. A debt is a debt, and I paid it."],'Ember Von Ashford','npc_ember');
+  const em={ id:'sy_ember', name:'Ember Von Ashford', portrait:'npc_ember', sp:['R',7] };
+  const ep=mkFoePerson(em,[{sp:'pyrrak',lvl:53}],true);
+  const r1=await startBattle({ kind:'trainer', team:[ep], trainer:{ name:'Ember Von Ashford', gold:3000, lose:'Go. Before I change my mind.' }, bg:'bgx_silverroad', noLose:1 });
+  if(r1!=='win'){ G.flags.sy_caught=1; G.team.forEach(m=>{ if(m.hp<=0) m.hp=1; });
+    await say(["*You go down on the bridge. Ember's knee is on your back. The quiet collar clicks shut around your neck, cold and silent.*","…I'm sorry. I mean that."],'Ember Von Ashford','npc_ember');
+    await say(["*They don't take you to Greyhold. A royal summons arrives before the guards reach the gate, sealed with two moons over a white spire.*","*\"Bring him to the vault. Alone. By order of the princess.\"*"]);
+    return vaultEntry('caught'); }
+  await say(["*Ember staggers. You don't finish it. You run, and vanish into the Lantern Dancers.*","*She loses you. She doesn't look very sorry.*"]);
+  // two tails
+  await say(["*Cornered on the lower bridge. Guards on both ends.*","*Then Sune's second tail unfurls, pink and silver, and the night fills with you: a thousand white-haired, red-eyed boys, grinning, on every terrace.*","*A copy grins at Ren on his float. Ren slashes it in half. The crowd laughs.*"]);
+  await say(["Go. GO. I'll hold them. Find your egg."],'Sune','npc_sune');
+  // the hounds
+  await say(["*In an alley, Haruto's two shadow-hounds corner you. They don't care what you look like. They care what you smell like.*","*Through your core: hunger. Panic. Chains of light biting into their necks.*"]);
+  const c=await choose('The shadow-hounds lunge.',['Cut their chains with a thread of dark flame','Fight them']);
+  if(c===0){ await say(["*A thread of black-violet flame. The light-chains snap. The hounds stop, shake, and run, free, into the dark.*","*Somewhere above: \"Come BACK— I fed you—!\"*"]); G.flags.hounds_free=1; }
+  else { const hn={ id:'sy_hounds', name:'Haruto\'s Shadow-Hounds', portrait:'npc_haruto', sp:['R',2] };
+    const hp=mkFoePerson(hn,[{sp:'howlfang',lvl:52}],false);
+    await startBattle({ kind:'trainer', team:[hp], summons:[mkMon('howlfang',52)], trainer:{ name:'Haruto\'s Shadow-Hounds', gold:1500, lose:'*The hounds whimper and scatter.*' }, bg:'bgx_silverroad', noLose:1 });
+    G.team.forEach(m=>{ if(m.hp<=0) m.hp=1; }); }
+  // Mei
+  await say(["*A culvert under the bridge. Your shadow stands up on its own, and becomes a girl with a blade made of night. Mei.*","*She raises it. Then she sees something you can't: her sister's vision. The white wolf, saving Mio.*","*The blade stops a finger from your throat.*"]);
+  await say(["…Go.","*Far away, in another room, Mio feels the blade stop. Later, Mei tells Yusuke she lost you in the crowd.*"],'Mei','npc_mei');
+  G.flags.festival_done=1; save(true);
+  if(path==='heist'){ await say(["*The Moonbell begins to ring. Twenty breaths.*","*Down. Through the waterfall channel, into the Weir, into the Old Cistern. Terran and Nell are waiting at the far wall.*"]);
+    G.flags.festival_ready=0; STATIC.key=''; return warpTo('oldcistern',MAPS.oldcistern.start[0],MAPS.oldcistern.start[1]); }
+  await say(["*The Moonbell begins to ring. The servants' stair is empty, exactly as she promised.*","*Down, and down, and down. The vault door stands open. Lamplight inside.*"]);
+  return vaultEntry('letter');
+}
+async function cisternShaft(){
+  await say(["The shaft mouth's up there. Thirty feet of wall and a hundred years of rubble.","…Stand back."],'Terran','npc_terran');
+  await say(["*Terran plants both palms on the flooded floor. The whole cistern floor lifts out of the water, stone grinding on stone, and bursts the forgotten shaft wide open.*","*Above: the bottom of the vault stair. The guard post is empty, as Wren's schedule promised.*","*The vault door stands open, with lamplight inside. That, the schedule didn't promise.*"]);
+  return vaultEntry('heist');
+}
+async function vaultEntry(path){ G.flags.vault_path=path; STATIC.key=''; save(true); await warpTo('sy_vault',5,6); }
+
+// ---------- the vault ----------
+async function vaultScene(n){
+  const path=G.flags.vault_path||'heist', A='Princess Aria', AP='npc_aria';
+  await N(["A round white chamber. A silver cradle. The golden egg.","And Princess Aria, sitting beside it, reading aloud to it."]);
+  if(path==='caught') await say(["*The guards leave you at the door. The collar is cold and silent on your neck. Aria waits until their footsteps are gone.*","Take it off him. Then go. I'll call if I need you.","*The last guard hesitates, then unlocks the collar and leaves.*"],A,AP);
+  else if(path==='letter') await say(["You came alone. Unarmed.","…I didn't think you would. I didn't think you'd come at all."],A,AP);
+  else await say(["*The egg pulses as you step in. She turns. She sees you.*","*Neither of you calls out.*","*Her hand is near the ward-bell cord. You step out of her way. She doesn't pull it.*"]);
+  await say(["*You read her. Blue fear. Gold, for the egg. And no black at all.*"]);
+  await say(["I read the law aloud, in the square. The law named you. Hollowborn. Monster.","I didn't write it. I only read it."],A,AP);
+  await say(["*You tell her. The egg was stolen. Its mother was betrayed by the people who found her, and left dying in the Thornwood.*"]);
+  await say(["I have the finders' sworn testimony. Three seals. Three oaths that they found the dragon already dead.","…And one healer, who never signed."],A,AP);
+  await say(["*You lay a small leaf charm on the pedestal. The healer's. The one who didn't sign.*","I have three sworn oaths.","So do I."],G.name);
+  await say(["*You walk through the ward-silver ring and put your hand on the shell.*","*The blank white you saw in the Thornwood, when the dragon died, fills with gold.*","*The hatching drains you to your knees. With your back to her. And you understand: this is when they struck its mother. When she was giving everything to the egg.*","*Aria doesn't move.*"]);
+  $('#hud').style.display='none'; await fade(true); sceneBg('vaultgold'); await sleep(300); await fade(false);
+  await N(["The shell unfolds like a flower.","Inside: a hatchling, black as soot, no bigger than a cat.","It opens its eyes. Molten gold.","Its first intention reaches your core, and it is gold. Only gold."]);
+  await say(["*You hold out your palm and a black ember rises from it. The hatchling eats it.*","*For once, the flame doesn't burn you.*"]);
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  G.flags.hatched=1; STATIC.key='';
+  await say(["*Above you, a tide of gold and gray. All seven Driftholds shudder over the festival. One dips. The floor moves.*","*An old elf appears in the doorway. Master Ithiel, the Vault Keeper. He looks up at the ceiling, as if he can see the islands through it. He goes white.*","*He leaves without a word to his princess.*"]);
+  await say(["*Aria, alone with the Hollowborn and the hatchling. Her hand on the cord.*","*One breath.*","*Two.*","*Three.*"]);
+  await say(["*She pulls it. Because the law says so.*","Go. Up the stair. Ask the one who didn't sign."],A,AP);
+  await say(["*The ward-bell rings up through the whole Moonspire.*"]);
+  // Sune and Terran come up the shaft (heist) or find you (others)
+  await say(["Every stair's blocked except one. Kenta's note says the only open way goes up into the Hall of the Hero of Light.","…Of course it does."],'Sune','npc_sune');
+  save(true); return warpTo('sy_hall',5,6);
+}
+
+// ---------- the Hall: Ren ----------
+async function renFight(n){
+  const R='Ren, Hero of Light', RP='npc_ren';
+  await N(["The Hall of the Hero of Light, mid-ceremony. Nobles, priests, the court.","Rina's projection carries every moment into the moon-glasses all over the city.","The dais door opens, and the Hollowborn walks out in front of everyone, with a dragon on his arm."]);
+  await say(["Well. Well well well. Look who climbed out of the basement.","*Ren's public smile. Underneath it, you read him: red, hot, bright. And something smaller. Something scared.*"],R,RP);
+  await say(["*Nyle bursts out of the crowd, axe in hand, and plants himself at your side.*"]);
+  await say(["You know what you are? You were furniture. A desk in the back. Nobody even LOOKED at you.","Now hand over the crown's dragon, and maybe I'll make it quick. For old times' sake."],R,RP);
+  const rp=mkFoePerson({ id:'sy_ren', name:'Ren, Hero of Light', portrait:'npc_ren', sp:['R',1] },[{sp:'solfowl',lvl:55}],true);
+  rp.coopStats={ ...stats(rp), hp:Math.round(stats(rp).hp*1.1), atk:Math.round(stats(rp).atk*.85) }; rp.hp=rp.coopStats.hp;
+  const r=await startBattle({ kind:'boss', team:[rp], bg:'bgc_vault', ren:1, noLose:1, boss:{ lose:'*Ren\'s light-blade shatters.*', gold:8000, drop:['greatorb',6] } });
+  if(r!=='win') return;
+  G.flags.beat_ren=1; STATIC.key='';
+  await say(["*The light-blade shatters under the two great windows. You pin Ren to the marble.*","*Your core screams: FINISH HIM.*"]);
+  const c=await choose('Ren is under you, gasping.',['Step back','Finish him']);
+  if(c===1) await say(["*You raise your hand. Dark flame gathers. In the moon-glass, the whole city is watching.*","*You can't. You won't. You step back.*"]);
+  else await say(["*You step back.*"]);
+  await say(["*Ren scrambles up. His face is red, and his mouth is moving before he can stop it.*","FURNITURE! You're FURNITURE! You don't get to— you don't get to WIN!","*He slashes at the nearest guard. Sora, white-faced, heals the man.*","*Rina doesn't cut the projection. Every moon-glass in Sylvaris shows the Hero of Light, screaming.*"],R,RP);
+  await act2Escape();
+}
+async function act2Escape(){
+  $('#hud').style.display='none'; await fade(true); sceneBg('sylvaris'); await sleep(300); await fade(false);
+  await N(["The four of you break out of the Hall and run for the Moonspire gate.","Guards behind. Guards ahead."]);
+  await say(["Go. GO. I've got the gate.","*Terran plants his palms. A wall of stone rises across the gate road behind you, higher than the gate itself.*","*He stays on the wrong side of it.*"],'Terran','npc_terran');
+  await say(["*Ember reaches the gate as the wall rises. Across the gap, she meets your eyes, and doesn't strike.*","*When a royal guard captain raises her sword at Terran, Ember stops her arm.*","*Captain Aiko arrests him instead. Terran doesn't fight.*"]);
+  G.flags.terran_taken=1;
+  await N(["Nell leads you down through the Weir. Haruto, without his hounds, searches the rooftops overhead.","Under Greyhold, Sune stops. Her mother's row is one floor below. She can't reach it.","Then out behind the falls, into the night."]);
+  sceneBg('dawnhills');
+  await N(["Dawn, in the western hills.","The hatchling eats embers from your palm, one after another.","Its desire has changed. It used to be one word: hatch. Now it's two: keep it safe.","…You notice that you changed it."]);
+  await N(["Morning in Sylvaris. In every tavern, the moon-glasses replay the same moment, over and over: the Hero of Light, screaming. FURNITURE!","Princess Aria opens a quiet inquiry into the finders' testimony.","Prince Valerian takes command of the hunt. The bounty is doubled, dead or alive, signed by Valerian alone."]);
+  await say(["Terran's in Greyhold. So's my mother, maybe.","We're going back for both of them."],'Sune','npc_sune');
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  G.flags.act2_done=1; STATIC.key=''; save(true);
+  await say(["(End of Act II. The hatchling travels with you now, and helps in battle. Act III, Greyhold, is coming. Thank you for playing!)"]);
+  storyCheck();
+  return warpTo('sylvaris_gate',10,10);
+}
+
+// ---------- quest ----------
+STORY_Q.push({ id:'m_city', title:'The White City', giver:'Sune', where:'Sylvaris', tag:'story',
+  blurb:'The egg is in the royal vault under the Moonspire. Get into Sylvaris without the warding stones seeing you, and get to the egg.',
+  obj:[ {t:'count', f:()=>G.flags.nell_met?1:0, n:1, label:'Find a way past the gate stones'},
+        {t:'count', f:()=>G.flags.kenta_met?1:0, n:1, label:'Explore the Lower Terraces'},
+        {t:'count', f:()=>G.flags.festival_ready||G.flags.festival_done?1:0, n:1, label:'Find a way into the vault'},
+        {t:'count', f:()=>G.flags.hatched?1:0, n:1, label:'Reach the egg on festival night'},
+        {t:'count', f:()=>G.flags.act2_done?1:0, n:1, label:'Get out of Sylvaris'} ], reward:{ gold:12000 } });
+{ const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+(function(){ const _sc=storyCheck; storyCheck=function(){ if(G && G.flags && G.flags.halvard_done){ G.quests=G.quests||{}; if(!G.quests.m_city) startQuest('m_city'); } _sc(); }; })();
+(function(){ const _wh=worldHere; worldHere=function(){ const m=G.map||''; if(/^sylvaris|^weir|^wren_|^sy_|^oldcistern/.test(m)) return 'lumenhold'; return _wh(); }; })();
+WORLD.forEach(w=>{ if(w.id==='lumenhold'){ w.built=1; w.d='The White City, under the Moonspire and the seven floating Driftholds.'; } });
+
+async function oldCisternDoor(){
+  if(G.flags.festival_done && !G.flags.hatched) return warpTo('oldcistern',MAPS.oldcistern.start[0],MAPS.oldcistern.start[1]);
+  return say(["An iron grate seals the Old Cistern. Beyond it, black water and the smell of a hundred years.","Nell: \"Nobody goes down there. Nobody's needed to, since the Root-works.\""]);
+}
 
 setTimeout(()=>{ try{ if(G && G.story==='done') storyCheck(); }catch(e){} }, 4000);
 
@@ -8855,7 +9272,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207012411';   // stamped with a new id on every release
+const BUILD='20261207015322';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
