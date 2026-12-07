@@ -4943,7 +4943,7 @@ function drawDungeonTile(c,t,X,Y,s,m){
       if(!near){ c.fillStyle='#0d0a0c'; c.fillRect(x,y,s+.5,s+.5); return; }
       di(!wall(below)&&below!=='T' ? (hash(X,Y,3)<.25?4:0) : 1); return; }
     if(t==='u'||t==='S'){ di(12); return; } if(t==='d'){ di(13); return; }
-    di(h<.06?7 : h<.14?5 : h<.3?3 : h<.4?6 : 2); return; }
+    di(h<.04?7 : h<.08?5 : h<.2?3 : h<.3?6 : h<.37?8 : h<.44?9 : h<.5?10 : 2); return; }
   const x=X*s, y=Y*s, crypt=m.bg==='bgx_crypt', tower=m.kind==='tower';
   const wall = ch => ch==='#'||ch==='B';
   if(wall(t)){
@@ -5416,7 +5416,7 @@ function render(t){
   { const a=ALTARS[G.map]; if(a && m===curMap()) ents.push({y:a[1],d:()=>drawAltar(c,ox+a[0]*s,oy+a[1]*s,s,t)}); }
   ensureNodes(m); (m.nodes||[]).forEach(n=>ents.push({y:n.y,d:()=>drawNode(c,n,ox+n.x*s,oy+n.y*s,s,t)}));
   if(ANIMAL_POOL[G.map]) drawAnimals(ents,c,m,ox,oy,s,performance.now());
-  (m.chests||[]).forEach(ch=>ents.push({y:ch.y,d:()=>{ const op=G.flags['chest_'+ch.id]; if(dReady()) drawD(c, op?17:16, ox+ch.x*s, oy+ch.y*s, s); else drawChest(c,ox+ch.x*s,oy+ch.y*s,s,op); }}));
+  (m.chests||[]).forEach(ch=>ents.push({y:ch.y,d:()=>{ const op=G.flags['chest_'+ch.id], RD=regImg(m,'dun'); if(RD){ const T=RD.naturalWidth/4, i=op?15:14; c.drawImage(RD,(i%4)*T,Math.floor(i/4)*T,T,T,ox+ch.x*s,oy+ch.y*s,s+.5,s+.5); } else if(dReady()) drawD(c, op?17:16, ox+ch.x*s, oy+ch.y*s, s); else drawChest(c,ox+ch.x*s,oy+ch.y*s,s,op); }}));
   (m.npcs||[]).forEach(n=>{ if(!npcVisible(n)) return; const [nx,ny]=npcPos(n); ents.push({y:ny,d:()=>{
     const cx=ox+nx*s+s/2, by=oy+ny*s+s*.95;
     if(n.big){ drawShadow(c,cx,by-s*.05,s*2); if(n.walk && walkImg(n.walk)) drawPx(c,{walk:n.walk,walkH:n.walkH||2.3},n._dir||n.dir||'down',0,cx,by+s*.1,s); else drawPxMon(c,n.sp,cx,by+s*.2,s*2.4); }
@@ -9330,7 +9330,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207140957';   // stamped with a new id on every release
+const BUILD='20261207141046';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
