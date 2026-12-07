@@ -4320,7 +4320,7 @@ function drawAnimals(ents,c,m,ox,oy,s,now){
     let x=a.x, y=a.y; if(a.mv){ const k=Math.min(1,(now-a.mv.t0)/a.mv.dur); x+= (a.mv.tx-a.x)*k; y+=(a.mv.ty-a.y)*k; }
     const sz=s*ANIMALS[a.a].size, cx=ox+x*s+s/2, by=oy+y*s+s*.98, bob=a.mv?Math.abs(Math.sin((now-a.mv.t0)/90))*s*.05:0;
     ents.push({ y, d:()=>{ c.fillStyle='rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(cx,by-s*.04,sz*.32,sz*.09,0,0,7); c.fill();
-      const wi=walkImg('a_'+a.a); if(wi){ const dir=a.mv?(Math.abs(a.mv.tx-a.x)>=Math.abs(a.mv.ty-a.y)?(a.mv.tx>a.x?'right':'left'):(a.mv.ty>a.y?'down':'up')):(a.face<0?'left':'right'); drawPx(c,{walk:'a_'+a.a,walkH:ANIMALS[a.a].size*1.05},dir,a.mv?(Math.floor(now/180)%2?1:2):0,cx,by-bob,s); return; }
+      const wi=walkImg('a_'+a.a); if(wi){ const dir=a.mv?(Math.abs(a.mv.tx-a.x)>=Math.abs(a.mv.ty-a.y)?(a.mv.tx>a.x?'right':'left'):(a.mv.ty>a.y?'down':'up')):(a.face<0?'left':'right'); drawPx(c,{walk:'a_'+a.a,walkH:({hare:.75,fowl:.8,crab:.75,deer:1.35,boar:1.15,elk:1.65,bear:1.75})[a.a]||ANIMALS[a.a].size},dir,a.mv?(Math.floor(now/180)%2?1:2):0,cx,by-bob,s); return; }
       c.save(); if(a.face<0){ c.translate(cx,0); c.scale(-1,1); c.translate(-cx,0); } drawPxMon(c,SPECIES[a.sp].sp,cx,by-bob,sz); c.restore(); } });
   }
 }
@@ -9274,7 +9274,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207021335';   // stamped with a new id on every release
+const BUILD='20261207021855';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
