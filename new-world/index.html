@@ -7661,7 +7661,7 @@ async function wolfStart(forced){
     sp.innerHTML='<img src="art/npc_whitewolf.webp" style="max-height:82%;max-width:92%;filter:drop-shadow(0 0 24px #ffffffaa)" alt="">'; $('#view').appendChild(sp);
     requestAnimationFrame(()=>sp.style.opacity=1); await sleep(forced?1900:1100); sp.style.opacity=0; setTimeout(()=>sp.remove(),450); }
   setBSprite('p',h); bRefresh();
-  await bMsg(`${G.name} becomes the White Wolf! Black flame curls up from its paws.`,1500);
+  await bMsg(`${G.name} becomes the White Wolf! Black-and-violet flame curls up from its paws.`,1500);
   if(!G.flags.wolf_form){ G.flags.wolf_form=1; await bMsg(`(New: Wolf Form. Once a battle, when you're below half health, take the White Wolf's shape for ${WOLF_TURNS} turns: stronger, faster and tougher, and you recover some health.)`,2200); }
 }
 async function wolfTick(){
@@ -7687,7 +7687,7 @@ async function halvardScene(n){
     boss:{ lose:'*Halvard steps back, one hand on the new crack in his mask. He is laughing.*', gold:4500, drop:['maxpotion',3] } });
   if(r!=='win') return;
   G.flags.wolf_form=1;
-  await say(["*The White Wolf stands over Nyle, the size of a horse, pure white, black flame curling from its paws.*","*Halvard leaves the field laughing. \"Come north when you're tired of them, pup.\"*"],'The White Wolf','npc_whitewolf');
+  await say(["*The White Wolf stands over Nyle, the size of a horse, pure white, black-and-violet flame curling from its paws.*","*Halvard leaves the field laughing. \"Come north when you're tired of them, pup.\"*"],'The White Wolf','npc_whitewolf');
   await N(["The wolf drives the demons off Ember's squad. It turns toward the Hunt's rise, and your core screams: HUNT THEM.","You don't. You turn away.","Dorne closes his ledger and retreats. Corvin Hale watches the dark flame for a long time, then slips away alone."]);
   await say(["*You come back to Sune's voice. Human. Shaking. Starving.*","*Nyle throws his coat over your shoulders without a word.*"]);
   await say(["*Ember Von Ashford stands over you with a thin silver collar in her hand. The quiet collar. The crown's order: bring him in.*","…You drove them off my squad. Sergeant Holm would be dead."],'Ember Von Ashford','npc_ember');
@@ -9275,7 +9275,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207031305';   // stamped with a new id on every release
+const BUILD='20261207031448';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
