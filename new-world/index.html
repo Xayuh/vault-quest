@@ -57,7 +57,8 @@ html,body{margin:0;height:100%;background:#120807;color:#f6e7c8;font-family:"Tre
 .row{display:flex;align-items:center;gap:10px}
 .spr{background-repeat:no-repeat;flex:none}
 .mcard{display:flex;gap:8px;align-items:center;cursor:pointer}
-.mcard .spr{width:64px;height:64px}
+.mcard .spr{width:96px;height:96px;flex:none;margin:-8px -4px -8px -6px;filter:drop-shadow(0 4px 4px #000a)}
+.mcard .spr.herospr{transform:scale(1.3);transform-origin:50% 90%}
 .mname{font-weight:900;font-size:15px}
 .tag{display:inline-block;font-size:11px;font-weight:900;padding:1px 7px;border-radius:7px;color:#1a0b09;margin-right:4px}
 .bar{height:8px;border-radius:5px;background:#000a;overflow:hidden;border:1px solid #0008}
@@ -151,6 +152,22 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 
 .uic{display:inline-block;background-image:url(art/icons.webp);background-repeat:no-repeat;filter:drop-shadow(0 1px 2px #0008);flex:none}
 .menubtn{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left}
+.bagsec{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 6px;padding:4px 10px;border-radius:8px;background:linear-gradient(90deg,#5a2a14cc,#2a0f0a00);border-left:3px solid #e0b25a;cursor:pointer;font-family:Georgia,serif;color:#ffe3a6;font-size:14px}
+.bagsec::after{content:'▾';margin-left:8px;color:#d8b47a;transition:transform .2s}.bagsec.fold::after{transform:rotate(-90deg)}
+.bagsec b{margin-left:auto;font-size:11px;color:#2a1206;background:#d9a64e;border-radius:9px;padding:0 7px;font-family:system-ui}
+.eqtag{font-size:9px;font-weight:900;letter-spacing:1px;background:#c9953e;color:#2a1206;border-radius:6px;padding:1px 5px;align-self:flex-start}
+.menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.menutile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px 8px!important;min-height:132px;border-radius:16px!important;
+  background:radial-gradient(circle at 50% 30%,#5a2418,#2a0f0a 75%)!important;border:2px solid #d9a64e!important;box-shadow:0 6px 16px #000a, inset 0 1px 0 #ffe3a655}
+.menutile .mt{font-family:Georgia,serif;font-size:17px;font-weight:700;color:#ffe3a6;text-shadow:0 2px 0 #000}
+.menutile .ms{font-size:10.5px;color:#d8b47a;margin-top:2px;line-height:1.25}
+.menutile .uic,.menutile img{filter:drop-shadow(0 3px 6px #000c)}
+.menusettings{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.menusettings .btn{display:flex;align-items:center;gap:6px}
+.menusettings .btn .uic{width:26px!important;height:26px!important}
+.grouptabs{display:flex;gap:4px;padding:6px 10px 0;overflow-x:auto;flex:none}
+.gtab{flex:1;white-space:nowrap;text-align:center;padding:7px 8px;border-radius:10px 10px 0 0;border:2px solid #8a6430;border-bottom:none;background:linear-gradient(#2a120c,#1a0a07);color:#d8b47a;font-size:12.5px;font-weight:700;cursor:pointer}
+.gtab.on{background:linear-gradient(#7a4a1a,#3a1a0c);color:#ffe3a6;border-color:#e0b25a}
 
 #psp.mir{scale:-1 1}
 
@@ -4632,7 +4649,7 @@ function hpBar(m){ const mx=stats(m).hp, p=clamp(m.hp/mx,0,1); return `<div clas
 function xpBar(m){ const a=xpFor(m.lvl), b=xpFor(m.lvl+1); return `<div class="bar xp"><i style="width:${clamp((m.xp-a)/(b-a),0,1)*100}%"></i></div>`; }
 
 function monCard(m, onClick){
-  const c=el('div','card mcard'); c.appendChild(sprDiv(monSpr(m.sp)));
+  const c=el('div','card mcard'); c.appendChild(sprDiv(monSpr(m.sp),m.hero?'herospr':''));
   const info=el('div',''); info.style.flex='1';
   info.innerHTML=`<div class="mname">${mName(m)} <span class="small">Lv ${m.lvl}</span>${stTag(m)}</div>
     <div style="margin:3px 0">${typeTag(SPECIES[m.sp].t)}</div>${hpBar(m)}<div class="small">${Math.max(0,m.hp)}/${stats(m).hp} HP</div>`;
@@ -4641,20 +4658,40 @@ function monCard(m, onClick){
 }
 
 // ---------- main menu ----------
+// main menu: six big tiles; grouped screens get a tab strip so related pages are one tap apart
+const MENU_ICON_ART = loadImg('art/icons_menu.webp');
+function menuIc(i,fallback){ return MENU_ICON_ART.complete&&MENU_ICON_ART.naturalWidth ? `<span class="uic" style="width:52px;height:52px;background:url(art/icons_menu.webp) ${i*50}% 0/300% 100% no-repeat"></span>` : fallback; }
+function menuGroups(){
+  const qd=dailyClaimable();
+  return [
+    { k:'party', t:'Party', ic:menuIc(1,uiIcon(0,52)), sub:'Team · Hollowborn · Skills', tabs:[['Team',openTeam],['Hollowborn',openHollowborn],['Skill Tree',()=>openTrees()],['Skills',openSkills]] },
+    { k:'bag', t:'Bag', ic:uiIcon(1,52), sub:'Items · Gear · Materials'+(hasSkill('cook')?' · Cooking':''), tabs:[['Bag',()=>openBag()]].concat(hasSkill('cook')?[['Cooking',openCooking]]:[]) },
+    { k:'journal', t:'Journal'+(qd?' <b class="dq-dot">'+qd+'</b>':''), ic:menuIc(0,'<span class="uic" style="width:52px;height:52px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>'), sub:'Quests · Monsters · Crests · Types', tabs:[['Quests',openQuests],['Monster Log',openDex],['Crests',openCrests],['Type Chart',openTypeChart]] },
+    { k:'map', t:'World Map', ic:'<span class="uic" style="width:52px;height:52px;border-radius:10px;background:url(art/worldmap.webp) 30% 60%/200px auto;border:2px solid #c9953e"></span>', sub:'Routes and towns', tabs:[['World Map',openWorldMap]] },
+    { k:'shop', t:'Shop', ic:uiIcon(4,52), sub:'Runes and legendary weapons', tabs:[['Shop',openRuneShop]] },
+    { k:'mail', t:'Mailbox', ic:'<img src="art/ic_mailbox.webp" class="nwic" style="width:52px;height:52px" alt="">', sub:'Friends, gifts and guilds', tabs:[['Mailbox',()=>openMailbox()]] },
+  ];
+}
+function openGroup(k, ti){
+  const g=menuGroups().find(x=>x.k===k); if(!g) return; ti=ti||0;
+  const before=new Set(view().querySelectorAll('.screen')); g.tabs[ti][1]();
+  if(g.tabs.length<2) return;
+  setTimeout(()=>{ const sc=[...view().querySelectorAll('.screen')].find(x=>!before.has(x)); if(!sc) return;
+    const bar=el('div','grouptabs'); g.tabs.forEach(([n],j)=>{ const b=el('div','gtab'+(j===ti?' on':''),n); b.onclick=()=>{ if(j===ti) return; const x=[...sc.querySelectorAll(':scope > .top .btn')].find(b=>/close/i.test(b.textContent)); x&&x.click(); [...view().querySelectorAll('.screen')].filter(z=>!before.has(z)).forEach(z=>z.remove()); openGroup(k,j); }; bar.appendChild(b); });
+    sc.querySelector(':scope > .top').after(bar); },0);
+}
 function openMenu(){
   const sc=screen('Menu');
-  const items=[
-    [5,'Hollowborn', openHollowborn], [4,'Shop', openRuneShop], [0,'Team', openTeam], [1,'Bag', ()=>openBag()], [2,'Monster Log', openDex], [3,'Crests', openCrests],
-    ['<span class="uic" style="width:44px;height:44px;border-radius:8px;background:url(art/worldmap.webp) 30% 60%/180px auto;border:2px solid #c9953e"></span>','World Map', openWorldMap], ['<span class="uic" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:30px">🎵</span>','Sound', openSound], [ui2(7,44),'Skill Tree', ()=>openTrees()], ['<span class="uic" style="width:44px;height:44px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>','Quests'+(dailyClaimable()?' <b class="dq-dot">'+dailyClaimable()+'</b>':''), openQuests], [2,'Skills', openSkills], [7,'Type Chart', openTypeChart], ['<img src="art/ic_mailbox.webp" class="nwic" style="width:44px;height:44px" alt="">','Mailbox', ()=>openMailbox()], [6,'Save', ()=>save()],
-  ];
-  if(hasSkill('cook')) items.splice(4,0,[skIcon('sk_cooking',44),'Cooking', openCooking]);
-  const info=el('div','card',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' Hollowborn · Lv '+hero().lvl:'Hollowborn'}${G.rune&&RUNES.find(r=>r.id===G.rune)?' · '+RUNES.find(r=>r.id===G.rune).n:''}</div></div>
+  const info=el('div','card menuhead',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' Hollowborn · Lv '+hero().lvl:'Hollowborn'}${G.rune&&RUNES.find(r=>r.id===G.rune)?' · '+RUNES.find(r=>r.id===G.rune).n:''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
     <div class="small" style="margin-top:6px">Contracts ${Object.keys(G.caught).length} · Crests ${crestCount()}/${CRESTS.length}${G.house?' · '+ui2(12,18)+' Homeowner':''}</div>`);
   sc.body.appendChild(info);
-  const g=el('div','grid2'); g.style.marginTop='10px';
-  items.forEach(([ic,t,f])=>{ const b=el('div','btn menubtn',(typeof ic==='string'?ic:uiIcon(ic,44))+`<span>${t}</span>`); b.style.padding='10px 12px'; b.onclick=()=>f(); g.appendChild(b); });
+  const g=el('div','menugrid');
+  menuGroups().forEach(m=>{ const b=el('div','btn menutile',`${m.ic}<div><div class="mt">${m.t}</div><div class="ms">${m.sub}</div></div>`); b.onclick=()=>openGroup(m.k,0); g.appendChild(b); });
   sc.body.appendChild(g);
+  const row=el('div','menusettings');
+  [[menuIc(2,'⚙'),'Sound',openSound],[uiIcon(6,26),'Save',()=>save()]].forEach(([ic,t,f])=>{ const b=el('div','btn sm',`${ic}<span>${t}</span>`); b.onclick=()=>f(); row.appendChild(b); });
+  sc.body.appendChild(row);
 }
 
 function openTeam(){
@@ -4706,6 +4743,19 @@ function useItemOn(id, m){
 }
 
 // inBattle: returns promise resolving to {item, target} or null
+// bag groupings: collapsible sections so similar things sit together
+const BAG_FOLD={};
+function bagSections(host, list, catOf, order, render){
+  const by={}; list.forEach(x=>{ const c=catOf(x); (by[c]=by[c]||[]).push(x); });
+  order.concat(Object.keys(by).filter(c=>!order.includes(c))).forEach(c=>{ const xs=by[c]; if(!xs||!xs.length) return;
+    const h=el('div','bagsec'+(BAG_FOLD[c]?' fold':''),`<span>${c}</span><b>${xs.length}</b>`); host.appendChild(h);
+    const box=el('div','bagsecbody'); box.style.cssText='display:flex;flex-direction:column;gap:6px'+(BAG_FOLD[c]?';display:none':''); xs.forEach(x=>box.appendChild(render(x))); host.appendChild(box);
+    h.onclick=()=>{ BAG_FOLD[c]=!BAG_FOLD[c]; h.classList.toggle('fold'); box.style.display=BAG_FOLD[c]?'none':'flex'; }; });
+}
+const ITEM_CAT = id => { const it=ITEMS[id]||{}; return it.orb?'Contract Orbs' : it.rs?'Runestones' : it.meal?'Meals' : (it.heal||it.cure||it.revive||it.pp)?'Healing & Cures' : it.ward?'Field Items' : 'Battle & Other'; };
+const MAT_CAT = k => { const n=(MATS[k]&&MATS[k].n)||k; return MATS[k]&&MATS[k].meat||/raw |meat/i.test(n)?'Meat & Food' : /ore|metal|ingot|iron|copper|silver|gold|mithril|adamant|steel/i.test(n)?'Ores & Metals'
+  : /hide|pelt|bone|fang|claw|scale|feather|shell|horn|leather|antler|tusk/i.test(n)?'Hides & Beast Parts' : /herb|flower|root|leaf|moss|bloom|petal|mushroom|seed|lily|bark|sap/i.test(n)?'Herbs & Plants'
+  : /essence|crystal|shard|gem|dust|core|ember|spark/i.test(n)?'Essences & Crystals' : 'Other'; };
 function openBag(inBattle, startTab){
   return new Promise(res=>{
     let done=false; const fin=v=>{ if(done) return; done=true; res(v); };
@@ -4721,7 +4771,7 @@ function openBag(inBattle, startTab){
       if(tab==='mats') return drawMats();
       const ids=Object.keys(G.bag).filter(k=>G.bag[k]>0);
       if(!ids.length) sc.body.appendChild(el('div','small','Your bag is empty. Visit a Vault Mart!'));
-      ids.forEach(id=>{ const it=ITEMS[id]; const c=el('div','card row'); c.style.margin='8px 0';
+      const itemCard=id=>{ const it=ITEMS[id]; const c=el('div','card row'); c.style.margin='0';
         c.insertAdjacentHTML('beforeend',itemIcon(id,48)); c.appendChild(el('div','',`<b>${it.n}</b> ×${G.bag[id]}<div class="small">${it.d}</div>`)).style.flex='1';
         if(!it.orb || inBattle){ const b=el('div','btn sm','Use'); b.onclick=()=>{
           if(it.rs){ if(inBattle) return toast('Runestones can only be used outside battle.'); pickMon('Awaken which Tamable?', async m=>{ sc.close(); await useRunestone(id,m); }, m=>!m.hero); return; }
@@ -4730,7 +4780,8 @@ function openBag(inBattle, startTab){
           if(it.orb){ if(inBattle!=='wild'){ toast(inBattle==='boss'?'It refuses any contract!':'That monster is already bound to a tamer!'); return; } fin({item:id}); sc.close(); return; }
           pickMon('Use '+it.n+' on…', m=>{ const before=m.hp, msg=useItemOn(id,m); if(inBattle && !/effect|full|down\. Use|Can't/.test(msg)){ fin({item:id,target:m,msg,before}); sc.close(); } else { if(m.hp>before) healPopup(m,before); else toast(msg); draw(); } });
         }; c.appendChild(b); }
-        sc.body.appendChild(c); });
+        return c; };
+      bagSections(sc.body, ids, ITEM_CAT, ['Healing & Cures','Contract Orbs','Battle & Other','Meals','Field Items','Runestones'], itemCard);
     };
     const drawGear=()=>{
       const chips=el('div','gfilt');
@@ -4738,16 +4789,18 @@ function openBag(inBattle, startTab){
       sc.body.appendChild(chips);
       const list=G.gear.bag.filter(g=>slotF==='all'||g.slot===slotF).sort((a,b)=>b.r-a.r||a.slot.localeCompare(b.slot)||b.val-a.val);
       if(!list.length){ sc.body.appendChild(el('div','card small','No gear here yet. Open chests in dungeons and towers, and defeat monsters for drops!')); return; }
-      const wrap=el('div',''); wrap.style.cssText='display:flex;flex-direction:column;gap:6px';
-      list.forEach(g=>wrap.appendChild(gearRow(g, ()=>gearSheet(g,false,sc.s,draw))));
-      sc.body.appendChild(wrap);
+      const wrap=el('div',''); sc.body.appendChild(wrap);
+      if(slotF==='all') bagSections(wrap, list, g=>GSLOTS.find(x=>x.id===g.slot).n, GSLOTS.map(x=>x.n), g=>gearRow(g, ()=>gearSheet(g,false,sc.s,draw)));
+      else { wrap.style.cssText='display:flex;flex-direction:column;gap:6px'; const cur=G.gear.equip[slotF];
+        if(cur){ const eq=gearRow(cur,()=>{}); eq.style.borderStyle='dashed'; eq.insertAdjacentHTML('afterbegin','<span class="eqtag">WORN</span>'); wrap.appendChild(eq); }
+        list.forEach(g=>wrap.appendChild(gearRow(g, ()=>gearSheet(g,false,sc.s,draw)))); }
       sc.body.appendChild(el('div','small','Tap a piece to equip or scrap it. ▲ means it beats what you are wearing.')).style.cssText='margin-top:8px;opacity:.8';
     };
     const drawMats=()=>{
       const ks=Object.keys(MATS).filter(k=>G.mats[k]>0);
       if(!ks.length){ sc.body.appendChild(el('div','card small','No materials yet. Gather herbs and ore, and defeat monsters for drops.')); return; }
       const g=el('div',''); g.style.cssText='display:flex;flex-direction:column;gap:6px';
-      ks.forEach(k=>g.appendChild(el('div','card row',`${matIc(k,36)}<div style="flex:1"><b>${MATS[k].n}</b></div><b style="color:#ffd98a">×${G.mats[k]}</b>`)));
+      bagSections(g, ks, MAT_CAT, ['Ores & Metals','Herbs & Plants','Hides & Beast Parts','Essences & Crystals','Meat & Food'], k=>el('div','card row',`${matIc(k,36)}<div style="flex:1"><b>${MATS[k].n}</b></div><b style="color:#ffd98a">×${G.mats[k]}</b>`));
       sc.body.appendChild(g);
     };
     draw();
@@ -9397,7 +9450,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207152431';   // stamped with a new id on every release
+const BUILD='20261207152643';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
