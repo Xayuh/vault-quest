@@ -78,7 +78,7 @@ html,body{margin:0;height:100%;background:#120807;color:#f6e7c8;font-family:"Tre
 .st.burn{background:#d8461f}.st.poison{background:#8e3fc4}.st.sleep{background:#6a7a8a}.st.stun{background:#c8a512;color:#222}.st.slow{background:#3aa0c8}.st.fnt{background:#555}
 
 /* title */
-#title{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 35%,#5a1f15,#140806 70%);text-align:center;padding:20px}
+#title{position:absolute;inset:0;z-index:50;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 35%,#5a1f15,#140806 70%);text-align:center;padding:20px}
 #title h1{font-family:Georgia,serif;font-size:44px;margin:0;color:#ffd98a;text-shadow:0 3px 0 #6b2b12,0 0 24px #ff8a3a88;letter-spacing:1px;line-height:1}
 #title .sub{color:#f1c98a;font-weight:700;letter-spacing:3px;font-size:13px;text-transform:uppercase}
 #title .logo{width:min(94%,460px);filter:drop-shadow(0 8px 24px #000c) drop-shadow(0 0 30px #ff6a2b44);animation:float 3s ease-in-out infinite alternate;margin-bottom:8px}
@@ -410,11 +410,52 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .avopt{flex:none;width:62px;height:62px;box-sizing:border-box;border-radius:12px;border:2px solid transparent;padding:3px;cursor:pointer;background:#1a0d0a}
 .avopt span{display:block;width:100%;height:100%;background-repeat:no-repeat}
 .avopt.on{border-color:#ffd98a;box-shadow:0 0 10px #ffd98a88;background:#3a2010}
-.slothead{color:#d8b47a;text-align:center;margin-top:2px}
-.slotrow{display:flex;gap:6px;align-items:stretch}.slotrow>.btn:first-child{flex:1}
-.slotdel{flex:none;width:48px;display:flex;align-items:center;justify-content:center;font-size:18px;padding:0}
-.slotempty{opacity:.85;border-style:dashed}
+.slothead{color:#e8c98a;text-align:center;margin:6px 0 0;font-family:Georgia,serif;letter-spacing:3px;text-transform:uppercase;font-size:12px;display:flex;align-items:center;gap:10px}
+.slothead::before,.slothead::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#c9953e)}.slothead::after{transform:scaleX(-1)}
+.slotrow{position:relative}
+.slotcard{position:relative;display:flex;align-items:center;gap:12px;min-height:84px;padding:8px 12px 8px 8px;border-radius:14px;cursor:pointer;overflow:hidden;text-align:left;
+  border:2px solid #b0803a;background:#1c0d08 var(--bg) center/cover;box-shadow:0 6px 18px #000b, inset 0 0 0 1px #ffd98a33;transition:transform .12s, box-shadow .12s}
+.slotcard::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#120604f2 0%,#120604d0 45%,#12060466 100%);z-index:0}
+.slotcard>*{position:relative;z-index:1}
+.slotcard:active{transform:scale(.98)}
+.slotcard.cur{border-color:#ffd98a;box-shadow:0 0 0 2px #ffd98a55,0 0 22px #ffb24a55,0 6px 18px #000b}
+.slotcard .av{flex:none;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 50% 60%,#5a2a18,#1a0a06 70%);border:2px solid #c9953e;box-shadow:inset 0 0 12px #000;overflow:hidden;position:relative}
+.slotcard .av .spr{position:absolute;left:50%;bottom:-6px;width:84px;height:84px;transform:translateX(-50%)}
+.slotcard .nm{font-family:Georgia,serif;font-size:19px;font-weight:700;color:#ffe3a6;text-shadow:0 2px 0 #000}
+.slotcard .meta{font-size:12px;color:#e8cfa0;margin-top:2px}
+.slotcard .chips{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+.slotcard .chip{font-size:11px;padding:1px 7px;border-radius:10px;background:#000a;border:1px solid #c9953e88;color:#ffd98a}
+.slotcard .tag{position:absolute;top:6px;right:40px;font-size:10px;letter-spacing:2px;color:#2a1206;background:linear-gradient(#ffe7a8,#c9953e);padding:1px 7px;border-radius:8px;font-weight:800;z-index:2}
+.slotdel{position:absolute!important;top:6px;right:6px;z-index:3;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#000b;border:1px solid #c9953e88;cursor:pointer}
+.slotdel img{width:20px!important;height:20px!important}
+.slotempty{display:flex;align-items:center;justify-content:center;gap:10px;min-height:62px;border-radius:14px;cursor:pointer;border:2px dashed #c9953e99;background:linear-gradient(#2a120ccc,#160806cc);color:#ffd98a;font-family:Georgia,serif;font-size:17px;box-shadow:inset 0 0 18px #000a}
+.slotempty .small{font-family:inherit;color:#c9a46a;font-size:11px;letter-spacing:2px;text-transform:uppercase}
+.slotempty .plus{width:34px;height:34px;border-radius:50%;border:2px solid #c9953e;display:flex;align-items:center;justify-content:center;font-size:20px;background:#000a;box-shadow:0 0 12px #ffb24a44}
+#title .bgart{position:absolute;inset:0;background:url(art/sc_dawnhills.webp) center/cover;opacity:.45;filter:saturate(.9);z-index:-1;animation:tzoom 30s ease-in-out infinite alternate}
+#title .bgveil{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#3a120c66,#0e0503ee 75%);z-index:-1}
+#title .ember{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#ffb24a;box-shadow:0 0 6px #ff8a3a;z-index:-1;animation:rise linear infinite}
+@keyframes tzoom{from{transform:scale(1)}to{transform:scale(1.12)}}
+@keyframes rise{from{transform:translateY(0);opacity:0}10%{opacity:1}to{transform:translateY(-105vh) translateX(30px);opacity:0}}
 #hud .chip{white-space:nowrap}#hud .chip .uix{margin:0 3px}
+/* HUD: bolder framed plates */
+#hud .chip{height:34px;display:flex;align-items:center;padding:0 11px;border-radius:9px;border:2px solid #e0b25a;background:linear-gradient(180deg,#5a2418 0%,#2c100b 55%,#1c0907 100%);
+  box-shadow:0 3px 10px #000c, inset 0 1px 0 #ffe3a655, inset 0 0 0 1px #6b3a12;font-size:14px;color:#fff0c8;text-shadow:0 1px 0 #000,0 0 6px #000}
+#hud #loc{font-family:Georgia,serif;font-size:14.5px;letter-spacing:.3px;padding-left:9px}
+#hud #loc::before{content:'';width:10px;height:10px;margin-right:7px;transform:rotate(45deg);background:linear-gradient(135deg,#ffe7a8,#c9953e);box-shadow:0 0 6px #ffb24a;flex:none}
+#hud #goldchip::before{content:'';width:15px;height:15px;margin-right:6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c0,#f0c040 45%,#a8740e);box-shadow:0 0 0 1px #6b4a0a,0 0 6px #ffcf5a88;flex:none}
+#hud #goldchip{color:#ffe27a}
+#hud #mailchip,#hud #fsbtn{width:38px;padding:0;justify-content:center}
+#hud #mailchip img{width:24px;height:24px}
+#qhud{top:50px;width:200px;padding:8px 10px 9px;border-radius:11px;border:2px solid #c9953e;background:linear-gradient(180deg,#3a1610f0,#1a0906ee);box-shadow:0 4px 14px #000c, inset 0 1px 0 #ffe3a644;font-size:12px}
+#qhud .qh-t{font-size:13.5px;color:#ffd98a;text-shadow:0 1px 0 #000;border-bottom:1px solid #c9953e88}
+#qhud .qh-o{flex-wrap:wrap}
+#qhud .qh-bar{flex-basis:100%;height:4px;border-radius:3px;background:#0008;overflow:hidden;margin:2px 0 3px}
+#qhud .qh-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9953e,#ffe27a);border-radius:3px;transition:width .4s}
+#qhud .qh-o.done .qh-bar i{background:linear-gradient(90deg,#4caf50,#9fe39f)}
+#qhud.ready{border-color:#9fe39f;box-shadow:0 0 0 2px #9fe39f44,0 0 18px #6fdc6f66,0 4px 14px #000c;animation:qready 1.6s ease-in-out infinite alternate}
+#qhud.pulse{animation:qpulse .9s ease-out}
+@keyframes qready{from{box-shadow:0 0 0 2px #9fe39f33,0 0 10px #6fdc6f44,0 4px 14px #000c}to{box-shadow:0 0 0 2px #9fe39f77,0 0 22px #6fdc6f88,0 4px 14px #000c}}
+@keyframes qpulse{0%{transform:scale(1.06);box-shadow:0 0 0 3px #ffe27a,0 0 26px #ffcf5a}100%{transform:scale(1);box-shadow:0 4px 14px #000c}}
 .uix{display:inline-block;vertical-align:-4px;background-image:url(art/ui_icons.webp);background-size:500% 400%;background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0009);flex:none}
 #mppill{position:absolute;z-index:8;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 40px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 5px 4px 12px;border-radius:22px;background:linear-gradient(#2b130fee,#140806ee);border:2px solid #c9953e;box-shadow:0 4px 14px #000a;color:#ffe8c0;font-size:13px;white-space:nowrap;pointer-events:auto}
 #mppill b{color:#ffd98a}
@@ -440,7 +481,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .trpick{width:min(380px,92vw);max-height:80vh;display:flex;flex-direction:column}
 .trlist{overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .trrow{display:flex;align-items:center;gap:10px;cursor:pointer}
-#upd{position:fixed;z-index:200;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);background:linear-gradient(#ffd98a,#c9953e);color:#2a1206;font-weight:700;font-size:14px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px #000a;cursor:pointer;white-space:nowrap}
+#upd{position:fixed;z-index:200;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);background:linear-gradient(#ffd98a,#c9953e);color:#2a1206;font-weight:700;font-size:14px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 14px #000a;cursor:pointer;white-space:nowrap}
 .gcount{position:absolute;right:4px;bottom:3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c9953e;color:#2a1206;font-size:11px;font-weight:900;line-height:18px;text-align:center}
 .gfilt{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
 .gchip{flex:none;padding:6px 12px;border-radius:16px;border:2px solid #5a3a22;background:#2a1712;color:#c9b9a0;font-weight:800;font-size:13px;cursor:pointer}
@@ -3286,9 +3327,12 @@ function questHud(){
   if(!q || G.story==='walk'){ box.style.display='none'; return; }
   G.track=q.id; const ready=qReady(q);
   box.style.display='';
-  box.innerHTML=`<div class="qh-t"><span class="qh-ic"></span>${ready?'<span class="qh-ready">✦</span> ':''}${q.title}</div>`+
+  const html=`<div class="qh-t"><span class="qh-ic"></span>${ready?'<span class="qh-ready">✦</span> ':''}${q.title}</div>`+
     (ready ? `<div class="qh-o done">Return to ${q.giver}</div>` :
-      q.obj.map((o,i)=>{ const p=qProg(q,i); return `<div class="qh-o${p>=o.n?' done':''}"><span>${qLabel(o)}</span><b>${p}/${o.n}</b></div>`; }).join(''));
+      q.obj.map((o,i)=>{ const p=qProg(q,i); return `<div class="qh-o${p>=o.n?' done':''}"><span>${qLabel(o)}</span><b>${p}/${o.n}</b><div class="qh-bar"><i style="width:${Math.min(100,p/o.n*100)}%"></i></div></div>`; }).join(''));
+  if(box._h!==html){ const changed=box._h!=null && box._q===q.id; box.innerHTML=html; box._h=html; box._q=q.id;
+    if(changed){ box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse'); } }
+  box.classList.toggle('ready',!!ready);
   box.onclick=()=>openQuests();
 }
 
@@ -8333,27 +8377,35 @@ function bindControls(){
 
 function titleScreen(){
   const t=el('div',''); t.id='title';
-  t.innerHTML=`<img class="logo" src="art/logo.webp" alt="Vault Quest: A New World">
-    <div class="small" style="max-width:300px">Form contracts with monsters, explore dungeons, conquer towers, and buy a home of your own.</div>`;
-  const col=el('div',''); col.id='titlecol'; col.style.cssText='display:flex;flex-direction:column;gap:8px;width:min(300px,88vw);margin-top:6px';
+  t.innerHTML=`<div class="bgart"></div><div class="bgveil"></div>${Array.from({length:14},(_,i)=>`<div class="ember" style="left:${(i*7.3+3)%100}%;animation-duration:${7+i%5*2}s;animation-delay:-${i*1.3}s;opacity:.7"></div>`).join('')}
+    <img class="logo" src="art/logo.webp" alt="Vault Quest: A New World">
+    <div class="small" style="max-width:320px;color:#e8cfa0;font-style:italic">Form contracts with monsters, explore dungeons, conquer towers, and find your place in a new world.</div>`;
+  const col=el('div',''); col.id='titlecol'; col.style.cssText='display:flex;flex-direction:column;gap:9px;width:min(340px,90vw);margin-top:4px';
   t.appendChild(col); $('#view').appendChild(t); playMusic('dusk');
   drawSlots();
 }
 // the three save slots: play, delete, or start a new game in an empty one
 function drawSlots(){
   const col=$('#titlecol'); if(!col) return; col.querySelectorAll('.slotrow,.slothead').forEach(x=>x.remove());
-  const head=el('div','slothead small',`Saved games (up to ${SLOTS})`); col.appendChild(head);
+  const head=el('div','slothead','Your Adventures'); col.appendChild(head);
   for(let i=1;i<=SLOTS;i++){
     const sv=readSlot(i), row=el('div','slotrow');
     if(sv){
-      const h=sv.team&&sv.team.find(m=>m.hero), lv=h?h.lvl:1;
-      const play=el('div','btn'+(i===SLOT?' gold':''),`${ui('play',18)} ${esc(sv.name||'Adventurer')}<div class="small" style="color:${i===SLOT?'#3a1a0a':'#d8b47a'}">Lv ${lv} · ${MAPS[sv.map]?MAPS[sv.map].name:''}${sv.savedAt?' · '+nwAgo(sv.savedAt):''}</div>`);
-      play.onclick=()=>{ setSlot(i); G=sv; G.bag=G.bag||{}; gearInit(); $('#title').remove(); if(G.story==='prologue') return prologue(); ensureHero(); startWorld(); };
-      const del=el('div','btn slotdel',ui('trash',26)); del.title='Delete this save';
-      del.onclick=async()=>{ if(!(await confirmBox(`Delete ${sv.name||'this save'} (Lv ${lv})? This can't be undone.`))) return; deleteSlot(i); sfx('blip'); toast('Save deleted.'); drawSlots(); };
-      row.appendChild(play); row.appendChild(del);
+      const h=sv.team&&sv.team.find(m=>m.hero), lv=h?h.lvl:1, mp=MAPS[sv.map], bg=mp&&mp.bg?`url(art/${mp.bg}.webp)`:'none';
+      const crests=CRESTS.filter(c=>sv.flags&&sv.flags[c.f]).length, mons=(sv.team||[]).filter(m=>!m.hero).length+((sv.box||[]).length||0);
+      const look=sv.look||['R',0], race=(typeof RACE_N!=='undefined'&&RACE_N[look[1]%5])||'';
+      const card=el('div','slotcard'+(i===SLOT?' cur':'')); card.style.setProperty('--bg',bg);
+      card.innerHTML=`<div class="av"><div class="spr" style="${sprCss(['lk_'+(sv.rune||'base'),look[1]])}"></div></div>
+        <div style="flex:1;min-width:0"><div class="nm"></div><div class="meta">Lv ${lv}${race?' · '+race:''} · ${mp?esc(mp.name):''}</div>
+        <div class="chips"><span class="chip">◆ ${crests} crest${crests===1?'':'s'}</span><span class="chip">🐾 ${mons} tame${mons===1?'':'s'}</span>${sv.savedAt?`<span class="chip">⏱ ${nwAgo(sv.savedAt)}</span>`:''}</div></div>`;
+      card.querySelector('.nm').textContent=sv.name||'Adventurer';
+      if(i===SLOT) card.appendChild(el('div','tag','LAST PLAYED'));
+      card.onclick=()=>{ setSlot(i); G=sv; G.bag=G.bag||{}; gearInit(); $('#title').remove(); if(G.story==='prologue') return prologue(); ensureHero(); startWorld(); };
+      const del=el('div','slotdel',ui('trash',20)); del.title='Delete this save';
+      del.onclick=async e=>{ e.stopPropagation(); if(!(await confirmBox(`Delete ${sv.name||'this save'} (Lv ${lv})? This can't be undone.`))) return; deleteSlot(i); sfx('blip'); toast('Save deleted.'); drawSlots(); };
+      row.appendChild(card); card.appendChild(del);
     } else {
-      const n=el('div','btn slotempty',`✦ New Game<div class="small">Empty slot ${i}</div>`);
+      const n=el('div','slotempty',`<div class="plus">✦</div><div>Begin a New Tale<div class="small">Empty slot ${i}</div></div>`);
       n.onclick=()=>{ setSlot(i); $('#title').remove(); createCharacter(); };
       row.appendChild(n);
     }
@@ -9345,9 +9397,9 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207143615';   // stamped with a new id on every release
+const BUILD='20261207152431';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
-  if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
+  if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
 window.addEventListener('load',()=>{
   bindControls(); resize(); requestAnimationFrame(loop); titleScreen();
