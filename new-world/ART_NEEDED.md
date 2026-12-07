@@ -70,7 +70,7 @@ Everything below is already wired into the game. Until the art exists, the game 
 | npc_kaito.webp | Kaito: tall classmate in a palace guard-trainee coat | No portrait |
 | npc_mei.webp | Mei: twin with a shadow-blade, rises out of shadows | No portrait |
 | walk_aria.webp | Princess Aria walk sheet (portrait exists) | Basic pixel figure |
-| npc_hatchling.webp + mon_hatchling.webp | The dragon hatchling: soot-black, cat-sized, molten-gold eyes (portrait + small sprite) | Embrik's sprite |
+| npc_hatchling.webp + mon_hatchling.webp | The dragon hatchling: black and gold (black scales edged in gold, gold belly and horns), cat-sized, molten-gold eyes (portrait + small sprite) | Embrik's sprite |
 | bgx_sylvaris.webp | Sylvaris terraces battle backdrop (white city, lanterns, two moons) | Silver Road backdrop |
 | bgx_weir.webp | The Weir undercity backdrop (cisterns, lanterns, falls) | Crypt backdrop |
 | bgx_moonhall.webp | Hall of the Hero of Light (Ren fight) | Vault room backdrop |

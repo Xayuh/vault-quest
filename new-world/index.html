@@ -8130,7 +8130,7 @@ async function vaultScene(n){
   await say(["*You lay a small leaf charm on the pedestal. The healer's. The one who didn't sign.*","I have three sworn oaths.","So do I."],G.name);
   await say(["*You walk through the ward-silver ring and put your hand on the shell.*","*The blank white you saw in the Thornwood, when the dragon died, fills with gold.*","*The hatching drains you to your knees. With your back to her. And you understand: this is when they struck its mother. When she was giving everything to the egg.*","*Aria doesn't move.*"]);
   $('#hud').style.display='none'; await fade(true); sceneBg('vaultgold'); await sleep(300); await fade(false);
-  await N(["The shell unfolds like a flower.","Inside: a hatchling, black as soot, no bigger than a cat.","It opens its eyes. Molten gold.","Its first intention reaches your core, and it is gold. Only gold."]);
+  await N(["The shell unfolds like a flower.","Inside: a hatchling no bigger than a cat, black as soot, with scales edged in gold.","It opens its eyes. Molten gold.","Its first intention reaches your core, and it is gold. Only gold."]);
   await say(["*You hold out your palm and a black ember rises from it. The hatchling eats it.*","*For once, the flame doesn't burn you.*"]);
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.hatched=1; STATIC.key='';
@@ -9274,7 +9274,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207022056';   // stamped with a new id on every release
+const BUILD='20261207023059';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
