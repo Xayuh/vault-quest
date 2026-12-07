@@ -5044,6 +5044,9 @@ const REGION = {
   bramble:  {}, cistern: {},
 };
 const DECO_FALLBACK = { sv_lantern:'lamp', sv_logs:'woodpile', sv_cart:'haycart', sy_lamp:'lamp', sy_bench:'bench', sy_fountain:'fountain', sy_statue:'statue', sy_crates:'crates', sy_notice:'notice', sy_planter:'flowers', wr_lantern:'stonelantern', wr_laundry:'laundry', wr_barrels:'barrels', wr_crates:'crates' };
+Object.assign(DECO_SZ,{ sv_plaque:1.3,sv_milestone:1.1,sv_den:1.4,sv_wagon:1.7,sv_shrine:1.4,sv_stump:1.0,sv_logs:1.4,sv_camp:1.9,sv_fence:1.5,sv_lantern:1.45,sv_cairn:1.1,sv_trap:.9,sv_banner:1.5,sv_flowers:1.1,sv_rocks:1.15,sv_cart:1.6,
+  sy_lamp:1.55,sy_wolf:1.4,sy_banner:1.7,sy_stone:1.3,sy_bench:1.4,sy_fountain:1.9,sy_urn:1.2,sy_stall:1.8,sy_lanternline:1.9,sy_statue:1.6,sy_wisteria:1.6,sy_hedge:1.3,sy_crates:1.3,sy_notice:1.5,sy_planter:1.3,sy_guardpost:1.6,
+  wr_lantern:1.45,wr_bell:1.7,wr_pot:1.3,wr_laundry:1.7,wr_barrels:1.3,wr_crates:1.3,wr_grate:1.1,wr_ropepost:1.4,wr_stall:1.8,wr_nets:1.6,wr_bunk:1.7,wr_pipe:1.6,wr_moss:1.2,wr_bucket:1.1,wr_sign:1.3,wr_fishrack:1.5 });
 const DECO_REG = {}; Object.entries(REGION).forEach(([r,o])=>(o.deco||[]).forEach((k,i)=>DECO_REG[k]=[r,i]));
 function regImg(m,part){ const r=m&&m.region; if(!r) return null; const f = part==='base'?`tiles_${r}`: part==='deco'?`decor_${r}` : `tiles_${r}_${part}`; const im=loadImg(`art/${f}.webp`); return im.complete&&im.naturalWidth?im:null; }
 function regSig(m){ if(!m||!m.region) return ''; return ['base','road','shore','dun','int','deco'].map(k=>{ const r=m.region, f=k==='base'?`tiles_${r}`:k==='deco'?`decor_${r}`:`tiles_${r}_${k}`, im=loadImg(`art/${f}.webp`); return im.complete ? (im.naturalWidth?'1':'0') : '?'; }).join(''); }
@@ -5226,6 +5229,7 @@ function drawTile(c,t,X,Y,s,m){
 
 const BLD_IMG = {}; ['heal','mart','hall','decor','house','house_sale','forge','alch','guild','jewel','forgejewel3'].forEach(k=>BLD_IMG[k]=loadImg(`art/bld_${k}.webp`));
 ['tw_spire','tw_storm','tw_luna','cave_gloom','cave_crypt'].forEach(k=>BLD_IMG[k]=loadImg(`art/${k}.webp?v=2`));
+['bld_sy_gate','bld_sy_athenaeum','bld_sy_moonspire','bld_sy_house','bld_sy_house2','bld_wr_shrine','bld_wr_market','bld_wr_cistern','bld_wr_lift','bld_bh_ruin','bld_bh_ruin2','bld_bh_chapel'].forEach(k=>BLD_IMG[k]=loadImg(`art/${k}.webp`));
 const BLD_TO = { spire1:'tw_spire', storm1:'tw_storm', gloom1:'cave_gloom', crypt1:'cave_crypt', luna1:'tw_luna' };
 const bldReady = () => Object.values(BLD_IMG).every(i=>i.complete) && loadImg('art/banners.webp').complete;
 // a building's name on a blank scroll banner, floating just over the top of its art
@@ -7602,6 +7606,7 @@ Object.assign(MAPS, {
             { x:10, y:1, text:'NORTH — The Bramble Deeps. Gold-fletched arrows point the way in.' },
             { x:20, y:5, text:'EAST — The Silver Road continues to Greywater Fork and the capital.' } ],
     chests:[ { id:'sr1', x:1, y:1, item:'maxpotion', qty:2 }, { id:'sr2', x:20, y:11, item:'rs_earth', qty:1 } ],
+    deco:[ ['sv_banner',13,3],['sv_lantern',8,3],['sv_den',4,9],['sv_camp',14,10],['sv_logs',12,10],['sv_cairn',16,3],['sv_trap',6,10],['sv_milestone',17,7],['sv_stump',3,3],['sv_fence',5,2] ],
   },
   silverroad2: {
     name:'Silver Road — Greywater Fork', kind:'route', bg:'bgx_silverroad',
@@ -7631,7 +7636,7 @@ Object.assign(MAPS, {
         onTalk:n=>say(G.flags.ember_debt?["A debt is a debt. That's all this is.","Next time we meet, I'll have the collar again. Don't make me use it."]:["…"],n.name,n.portrait) },
     ],
     signs:[ { x:11, y:7, text:'GREYWATER WAYSTATION. Burned. The well still works.' }, { x:20, y:5, text:'EAST — Sylvaris, the white city.' } ],
-    deco:[ ['well',11,8] ],
+    deco:[ ['sv_shrine',6,3],['sv_wagon',18,8],['sv_milestone',19,7],['sv_plaque',7,7],['sv_cart',14,3],['sv_flowers',3,3],['sv_rocks',17,3],['sv_lantern',13,7] ],
     chests:[ { id:'sr3', x:1, y:1, item:'greatorb', qty:4 }, { id:'sr4', x:20, y:11, item:'revive', qty:2 } ],
   },
 });
@@ -7895,7 +7900,7 @@ Object.assign(MAPS, {
     signs:[ { x:8, y:3, text:'SYLVARIS — The White City. By order of the crown: all non-citizens to be inspected at the Warding Stone.' },
             { x:15, y:7, text:'A crude lantern is scratched into the post, low down where only someone looking would see it. A mark of the Weir.' },
             { x:9, y:9, text:'DOWN — The Spill, beneath the falls.' } ],
-    deco:[ ['statue',4,1],['statue',18,1] ],
+    deco:[ ['sy_statue',4,1],['sy_statue',18,1],['sy_lamp',8,5],['sy_lamp',14,5],['sy_guardpost',15,3],['sy_banner',16,5],['sy_bench',4,8],['sy_fountain',7,9],['sy_wisteria',2,7],['sy_planter',19,9],['sy_lamp',9,7],['sy_lamp',12,7] ],
   },
   weir: {
     name:'The Weir', kind:'town', bg:'bgx_weir',
@@ -7918,8 +7923,8 @@ Object.assign(MAPS, {
     buildings:[
       { kind:'heal', art:'bld_wr_shrine', artW:4.2, x:2, y:1, w:5, h:4, door:[4,4], label:'Bell Cistern Shrine', to:'weir_heal' },
       { kind:'mart', art:'bld_wr_market', artW:4.4, x:15, y:1, w:5, h:4, door:[17,4], label:'Weir Market', to:'weir_mart' },
-      { kind:'cave', art:'bld_wr_cistern', artW:2.7, x:2, y:11, w:3, h:2, door:[3,12], label:'Old Cistern', dark:1, onEnter:b=>oldCisternDoor(b) },
-      { kind:'cave', art:'bld_wr_lift', artW:3, x:16, y:11, w:3, h:2, door:[17,12], label:'Lift to the Terraces', onEnter:b=>terraceLift(b) },
+      { kind:'cave', art:'bld_wr_cistern', artW:2.6, x:2, y:11, w:3, h:1, door:[3,11], label:'Old Cistern', dark:1, onEnter:b=>oldCisternDoor(b) },
+      { kind:'cave', art:'bld_wr_lift', artW:2.9, x:16, y:11, w:3, h:1, door:[17,11], label:'Lift to the Terraces', onEnter:b=>terraceLift(b) },
     ],
     warps:[ {x:10,y:0,to:'sylvaris_gate',tx:10,ty:11}, {x:11,y:0,to:'sylvaris_gate',tx:11,ty:11} ],
     npcs:[
@@ -7930,7 +7935,7 @@ Object.assign(MAPS, {
       { id:'w_kit', x:15, y:9, sp:['Y',12], walk:'tavi', walkH:1.3, name:'Weir Child', talk:["The paper wolves are pretty. But Nell says don't stand under the gate stones. Ever."] },
     ],
     signs:[ { x:12, y:6, text:'THE WEIR — Behind the falls, under the city. Lanterns mark the safe doors.' } ],
-    deco:[ ['well',10,9],['woodpile',19,6] ],
+    deco:[ ['wr_bell',5,6],['wr_barrels',19,6],['wr_crates',14,6],['wr_lantern',8,4],['wr_lantern',13,4],['wr_lantern',20,9],['wr_pot',7,9],['wr_laundry',3,9],['wr_stall',17,9],['wr_nets',19,9],['wr_bunk',7,11],['wr_pipe',1,6],['wr_moss',6,12],['wr_bucket',12,12],['wr_sign',9,4],['wr_fishrack',13,11],['wr_grate',7,12],['wr_ropepost',14,12] ],
   },
   sylvaris: {
     name:'Sylvaris — Lower Terraces', kind:'town', bg:'bgx_sylvaris',
@@ -7965,7 +7970,7 @@ Object.assign(MAPS, {
       { id:'sy_kaito', x:17, y:10, sp:['R',2], vest:'#2a2a3a', name:'Kaito', portrait:'npc_kaito', walk:'kaito', hideIf:g=>!g.flags.kenta_met || g.flags.kaito_done, onTalk:n=>kaitoScene(n) },
     ],
     signs:[ { x:11, y:12, text:'THE LIFT — down to the Weir. Pull the rope on the left.' }, { x:11, y:6, text:'THE LOWER TERRACES — Festival of the Two Moons. Lanterns rise on the last night.' }, { x:14, y:5, text:'THE MOONSPIRE — By the crown\'s order, no entry without a palace token.' } ],
-    deco:[ ['statue',2,11],['statue',19,11],['well',13,11] ],
+    deco:[ ['sy_statue',2,11],['sy_statue',19,11],['sy_fountain',13,11],['sy_lamp',2,6],['sy_lamp',8,8],['sy_lamp',12,8],['sy_stall',6,7],['sy_wolf',15,7],['sy_wolf',16,11],['sy_banner',6,1],['sy_banner',14,1],['sy_lanternline',5,10],['sy_wisteria',20,6],['sy_bench',8,11],['sy_planter',3,8],['sy_urn',1,4],['sy_hedge',20,1] ],
   },
 });
 mkRoom('weir_heal','Bell Cistern Shrine',['weir',4,5],{ room:'heal', props:MAPS.dusk_heal.props,
@@ -9340,7 +9345,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207142439';   // stamped with a new id on every release
+const BUILD='20261207143615';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
