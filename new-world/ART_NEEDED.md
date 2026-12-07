@@ -74,4 +74,4 @@ Everything below is already wired into the game. Until the art exists, the game 
 | bgx_sylvaris.webp | Sylvaris terraces battle backdrop (white city, lanterns, two moons) | Silver Road backdrop |
 | bgx_weir.webp | The Weir undercity backdrop (cisterns, lanterns, falls) | Crypt backdrop |
 | bgx_moonhall.webp | Hall of the Hero of Light (Ren fight) | Vault room backdrop |
-| sc_sylvaris / sc_festival / sc_vaultgold / sc_dawnhills | Cutscene backdrops: the white city reveal, festival night, the hatching, dawn in the western hills | Color gradients |
+| sc_sylvaris / sc_festival / sc_vaultgold / sc_dawnhills / sc_moonspire | Cutscene backdrops: the white city reveal, festival night, the hatching, dawn in the western hills | Color gradients |

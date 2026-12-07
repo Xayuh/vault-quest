@@ -7796,6 +7796,7 @@ TAMERS.add('sy_hounds');
 SCENE_BG.sylvaris = 'linear-gradient(180deg,#1a2a4e 0%,#5a6fa0 35%,#e8e2d0 70%,#f6f2e6 100%)';
 SCENE_BG.festival = 'radial-gradient(circle at 50% 30%,#ffd27a55,transparent 40%),linear-gradient(180deg,#0b1030 0%,#2a2060 45%,#6a3a5a 80%,#1a0f20 100%)';
 SCENE_BG.vaultgold = 'radial-gradient(circle at 50% 55%,#ffd86a 0%,#c99a2a 22%,#3a2a10 60%,#0a0806 100%)';
+SCENE_ART.push('moonspire','sylvaris','festival','vaultgold','dawnhills');
 SCENE_BG.dawnhills = 'linear-gradient(180deg,#f0b27a 0%,#e88a6a 30%,#7a5a8a 70%,#2a2a40 100%)';
 
 // the hatchling, once it's yours
@@ -9272,7 +9273,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207015322';   // stamped with a new id on every release
+const BUILD='20261207015332';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
