@@ -7802,9 +7802,9 @@ SCENE_BG.dawnhills = 'linear-gradient(180deg,#f0b27a 0%,#e88a6a 30%,#7a5a8a 70%,
 
 // the hatchling, once it's yours
 SHEETS.mon_hatchling={ src:'art/mon_hatchling.webp', c:1, r:1 }; loadImg(SHEETS.mon_hatchling.src);
-{ // the dragon line: Hatchling -> Gildwyrm -> Aurumnox. Awakens at a Tame Altar with a Shadow Runestone, like any Tamable.
+{ // the dragon line: Dragon Hatchling -> Dragon -> Elder Dragon. Awakens at a Tame Altar with a Shadow Runestone, like any Tamable.
   const fam=['hatchling','gildwyrm','aurumnox'], base={hp:72,atk:74,def:62,spd:68}, L=[[1,'ember'],[1,'shadowclaw'],[1,'firefang'],[1,'darkflame'],[62,'flamethrower'],[78,'inferno']];
-  const info=[['Dragon Hatchling','mon_hatchling'],['Gildwyrm','mon_gildwyrm'],['Aurumnox','mon_aurumnox']];
+  const info=[['Dragon Hatchling','mon_hatchling'],['Dragon','mon_gildwyrm'],['Elder Dragon','mon_aurumnox']];
   fam.forEach((id,i)=>{ SPECIES[id]={ n:info[i][0], t:'Shadow', sp:['mon_hatchling',0], b:sc3(base,[1,1.4,1.8][i]), cr:0, xp:[64,150,250][i], L, fam, rune:'shadow', dragon:1,
     evo: i<2 ? [[60,75][i], fam[i+1], 'shadow'] : undefined }; TAME_WALK.add(id); });
   [['gildwyrm','mon_gildwyrm'],['aurumnox','mon_aurumnox']].forEach(([id,f])=>{ const im=new Image(); im.onload=()=>{ SHEETS[f]={ src:`art/${f}.webp`, c:1, r:1 }; SPECIES[id].sp=[f,0]; }; im.src=`art/${f}.webp`; });
@@ -9289,7 +9289,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207032516';   // stamped with a new id on every release
+const BUILD='20261207032713';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
