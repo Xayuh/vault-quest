@@ -1121,7 +1121,7 @@ function buildProcedural(){
   MAPS.crypt2 = genDungeon('crypt2', 9001, { name:'Sunken Crypt B2', bg:'bgx_crypt', up:['crypt1',null,null],
     enc:{ rate:.11, list:[['bonejack',20,23,28],['ghoulie',20,23,25],['howlfang',21,23,20],['oculus',21,24,12],['goldem',22,24,5],['gloomlamp',22,24,4],['mimix',22,24,4],['mimicore',23,24,2]] },
     chests:[['revive',2],['greatorb',4],['maxpotion',2,1],['rs_void',1]],
-    boss:{ id:'boss_morwen', species:'morwen', level:26, sp:['M2',21], gold:2200, drop:['maxpotion',3],
+    boss:{ id:'boss_morwen', species:'morwen', level:26, sp:['M2',21], walk:'morwen', gold:2200, drop:['maxpotion',3],
       intro:["*Cold water swirls up from the cracked floor...*","MORWEN: You disturb the drowned halls. Then drown with them."], lose:"MORWEN: The tide... recedes..." } });
   // fix stairs targets (arrive next to the stairs)
   const link=(from,to,ch)=>{ const w=MAPS[from].warps.find(w=>w.to===to); const t=MAPS[to]; const tw=t.warps.find(w=>w.to===from);
@@ -4320,6 +4320,7 @@ function drawAnimals(ents,c,m,ox,oy,s,now){
     let x=a.x, y=a.y; if(a.mv){ const k=Math.min(1,(now-a.mv.t0)/a.mv.dur); x+= (a.mv.tx-a.x)*k; y+=(a.mv.ty-a.y)*k; }
     const sz=s*ANIMALS[a.a].size, cx=ox+x*s+s/2, by=oy+y*s+s*.98, bob=a.mv?Math.abs(Math.sin((now-a.mv.t0)/90))*s*.05:0;
     ents.push({ y, d:()=>{ c.fillStyle='rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(cx,by-s*.04,sz*.32,sz*.09,0,0,7); c.fill();
+      const wi=walkImg('a_'+a.a); if(wi){ const dir=a.mv?(Math.abs(a.mv.tx-a.x)>=Math.abs(a.mv.ty-a.y)?(a.mv.tx>a.x?'right':'left'):(a.mv.ty>a.y?'down':'up')):(a.face<0?'left':'right'); drawPx(c,{walk:'a_'+a.a,walkH:ANIMALS[a.a].size*1.05},dir,a.mv?(Math.floor(now/180)%2?1:2):0,cx,by-bob,s); return; }
       c.save(); if(a.face<0){ c.translate(cx,0); c.scale(-1,1); c.translate(-cx,0); } drawPxMon(c,SPECIES[a.sp].sp,cx,by-bob,sz); c.restore(); } });
   }
 }
@@ -7244,7 +7245,7 @@ Object.assign(MAPS, {
     warps:[ {x:10,y:12,to:'brookroad',tx:10,ty:1}, {x:11,y:12,to:'brookroad',tx:11,ty:1} ],
     npcs:[
       { id:'bh_nyle', x:10, y:3, sp:['R',3], vest:'#6a7a3a', name:'Nyle', portrait:'npc_nyle', walk:'nyle', onTalk:n=>nyleScene(n) },
-      { id:'bh_demon', x:10, y:1, sp:['M2',20], big:1, name:'Vorgath', hideIf:g=>!g.flags.nyle_friend||g.flags['beat_bh_demon'],
+      { id:'bh_demon', x:10, y:1, sp:['M2',20], big:1, walk:'vorgath', name:'Vorgath', hideIf:g=>!g.flags.nyle_friend||g.flags['beat_bh_demon'],
         boss:{ id:'bh_demon', species:'demonlord', level:50, sp:['M2',20], gold:4000, drop:['greatorb',4], out:['brookhollow',10,6],
           intro:["*A horned figure steps out of the ash of the old chapel. The air goes cold.*","*Through your core you feel it: not hunger. Not rage. A plan. Pride. Malice, wearing patience like a cloak.*","…So the White Wolf's forest finally sent us a pup.","Yes, little Hollowborn. I speak. Your crown burned every book that would have warned you."],
           lose:"Hah… hah. Run home and tell your princess. Tell her the Demon King's captains have learned to talk." } },
@@ -7272,7 +7273,7 @@ MAPS.route1.warps.push({ x:0, y:10, to:'brookroad', tx:10, ty:11, req:'dragon_go
   MAPS.grotto2 = genDungeon('grotto2', 13579, { name:'Drowned Grotto B2', bg:'bgx_crypt', up:['grotto1',null,null],
     enc:{ rate:.11, list:[['wraithe',38,41,28],['oculus',38,41,24],['lichlord',39,41,18],['gloop',39,41,12],['kinggloop',40,41,3],['goldem',40,41,4]] },
     chests:[['revive',2],['maxpotion',2,1],['rs_void',1]],
-    boss:{ id:'boss_brinecoil', species:'brinecoil', level:42, sp:['L',0], gold:3200, drop:['maxpotion',3], out:['saltmere',17,11],
+    boss:{ id:'boss_brinecoil', species:'brinecoil', level:42, sp:['L',0], walk:'brinecoil', gold:3200, drop:['maxpotion',3], out:['saltmere',17,11],
       intro:["*The black water at the end of the cave begins to coil.*","*A sea serpent rises, scales crusted with barnacles, eyes fixed on the boy curled up behind you.*"], lose:"*Brinecoil sinks back into the dark water.*" } });
   const link=(from,to)=>{ const w=MAPS[from].warps.find(w=>w.to===to); const tw=MAPS[to].warps.find(w=>w.to===from); w.tx=tw.x; w.ty=tw.y; w.adj=1; };
   link('grotto1','grotto2'); link('grotto2','grotto1'); MAPS.grotto1.entry=MAPS.grotto1.start;
@@ -7580,7 +7581,7 @@ Object.assign(MAPS, {
     npcs:[
       { id:'sr_hunt3', x:4, y:9, sp:['R',3], vest:'#8a6a1a', portrait:'npc_hunter', name:'Gilded Tracker', walk:'hunter', dir:'right', trainer:{ team:[['gargant',50],['howlfang',50]], gold:2600,
         intro:["Dorne said the demons and the Hollowborn would wear each other down. He didn't say I'd have to watch.","Let's speed it up."], lose:"Fine. Let the demons have you." } },
-      { id:'halvard', x:10, y:4, sp:['mon_halvard',0], big:1, name:'Masked Demon', onTalk:n=>halvardScene(n), hideIf:g=>g.flags.halvard_done || !g.flags.beat_br_haruto },
+      { id:'halvard', x:10, y:4, sp:['mon_halvard',0], big:1, walk:'halvard', name:'Masked Demon', onTalk:n=>halvardScene(n), hideIf:g=>g.flags.halvard_done || !g.flags.beat_br_haruto },
       { id:'sr_ember', x:15, y:4, sp:['R',7], vest:'#8a2a2a', name:'Ember Von Ashford', portrait:'npc_ember', walk:'ember', dir:'left', hideIf:g=>!g.flags.halvard_done,
         onTalk:n=>say(G.flags.ember_debt?["A debt is a debt. That's all this is.","Next time we meet, I'll have the collar again. Don't make me use it."]:["…"],n.name,n.portrait) },
     ],
@@ -7608,7 +7609,7 @@ MAPS.brookhollow.signs.push({ x:20, y:7, text:'EAST — The Silver Road to Sylva
   // the chained beast waits in the last room; Haruto stands beside it once it's free
   const g=MAPS.bramble2, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
   let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
-  g.npcs.push({ id:'stonehide', x:bx, y:by, sp:SPECIES.stonehide.sp, big:1, name:'A Chained Beast', onTalk:n=>stonehideScene(n), hideIf:g=>g.flags.stonehide_done });
+  g.npcs.push({ id:'stonehide', x:bx, y:by, sp:SPECIES.stonehide.sp, big:1, walk:'stonehide', name:'A Chained Beast', onTalk:n=>stonehideScene(n), hideIf:g=>g.flags.stonehide_done });
   const hx=[[bx-1,by],[bx,by-1],[bx,by+1],[bx-2,by]].find(([x,y])=>open(x,y))||[bx-1,by];
   g.npcs.push({ id:'br_haruto', x:hx[0], y:hx[1], sp:['R',2], vest:'#e8e0c8', name:'Haruto', portrait:'npc_haruto', walk:'haruto', hideIf:g=>!g.flags.stonehide_done,
     trainer:{ team:[['howlfang',50],['lunarfang',51],['gargant',50]], gold:3400,
@@ -7763,7 +7764,7 @@ function drawParty(ents,c,ox,oy,s,t){
   for(const {p,i} of partySlots()){ const q=partyPos(i); if(!q) continue; const {a,b}=q; if(a.x===G.x&&a.y===G.y&&!MOVE) continue;
     const k=MOVE?clamp((t-MOVE.t0)/MOVE.dur,0,1):1, fx=b.x+(a.x-b.x)*k, fy=b.y+(a.y-b.y)*k;
     const cx=ox+fx*s+s/2, by=oy+fy*s+s*.95, frame=MOVE&&k<.8&&(a.x!==b.x||a.y!==b.y)?(G.steps%2?1:2):0;
-    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,p.mon?s*.6:s); if(p.mon) drawPxMon(c, monSpr('hatchling'), cx, by, s*.6); else drawPx(c,{ walk:p.walk, walkH:p.walkH, sp:p.sp, vest:p.vest },a.dir||'down',frame,cx,by,s); } }); }
+    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,p.mon?s*.6:s); if(p.mon && walkImg('t_hatchling')) drawPx(c,{walk:'t_hatchling',walkH:.95},a.dir||'down',frame,cx,by,s); else if(p.mon) drawPxMon(c, monSpr('hatchling'), cx, by, s*.6); else drawPx(c,{ walk:p.walk, walkH:p.walkH, sp:p.sp, vest:p.vest },a.dir||'down',frame,cx,by,s); } }); }
 }
 function partyAt(x,y){ for(const {p,i} of partySlots()){ const q=partyPos(i); if(q && q.a.x===x && q.a.y===y) return p; } return null; }
 
@@ -9273,7 +9274,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207020113';   // stamped with a new id on every release
+const BUILD='20261207020347';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
