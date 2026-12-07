@@ -7805,7 +7805,7 @@ SPECIES.hatchling = { n:'Dragon Hatchling', t:'Shadow', sp:['D',0], b:{hp:60,atk
 { const im=new Image(); im.onload=()=>{ SHEETS.mon_hatchling={ src:'art/mon_hatchling.webp', c:1, r:1 }; SPECIES.hatchling.sp=['mon_hatchling',0]; }; im.src='art/mon_hatchling.webp'; }
 PARTY.push({ id:'hatchling', name:'The Hatchling', mon:1, portrait:'npc_hatchling', join:g=>g.flags.hatched, gone:g=>false,
   assist:'Little Ember: once a battle, the hatchling spits a black ember at the foe and the flame burns it.',
-  talk:()=>say(G.flags.act2_done?["*The hatchling chirps and climbs onto your shoulder. It smells like smoke and warm bread.*","*Its intention is gold. Always gold.*"]:["*The hatchling chirps.*"]) });
+  talk:()=>say(G.flags.act2_done?["*The hatchling chirps and climbs onto your shoulder. It smells like smoke and warm bread.*","*Its intention is gold. Always gold.*"]:["*The hatchling chirps.*"],'The Hatchling','npc_hatchling') });
 
 Object.assign(MAPS, {
   sylvaris_gate: {
@@ -9274,7 +9274,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207021939';   // stamped with a new id on every release
+const BUILD='20261207022056';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
