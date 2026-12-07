@@ -3005,7 +3005,7 @@ function openTrees(tab){
 // Materials drop from battles. The Blacksmith skill unlocks the anvil, the Alchemist skill unlocks the bench.
 // Each craft gives workshop XP (levels 1-10). Your level and your skill tree shape what comes out.
 
-const matIc = (k,px) => MATS[k].hi!=null ? huntIc(k,px) : MATS[k].gi!=null ? `<span class="uic" style="background-image:url(art/gather_icons.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*4}px ${(px||18)*3}px;background-position:${-(MATS[k].gi%4)*(px||18)}px ${-Math.floor(MATS[k].gi/4)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].ui==null && MATS[k].emo ? `<span style="display:inline-block;width:${px||18}px;font-size:${Math.round((px||18)*.85)}px;line-height:${px||18}px;text-align:center;vertical-align:middle;margin-right:2px">${MATS[k].emo}</span>` : ui2(MATS[k].ui, px||18, (MATS[k].f?'filter:'+MATS[k].f+';':'')+'margin-right:2px');
+const matIc = (k,px) => MATS[k].i2!=null ? `<span class="uic" style="background-image:url(art/mat_icons2.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*3}px ${(px||18)*3}px;background-position:${-(MATS[k].i2%3)*(px||18)}px ${-Math.floor(MATS[k].i2/3)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].hi!=null ? huntIc(k,px) : MATS[k].gi!=null ? `<span class="uic" style="background-image:url(art/gather_icons.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*4}px ${(px||18)*3}px;background-position:${-(MATS[k].gi%4)*(px||18)}px ${-Math.floor(MATS[k].gi/4)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].ui==null && MATS[k].emo ? `<span style="display:inline-block;width:${px||18}px;font-size:${Math.round((px||18)*.85)}px;line-height:${px||18}px;text-align:center;vertical-align:middle;margin-right:2px">${MATS[k].emo}</span>` : ui2(MATS[k].ui, px||18, (MATS[k].f?'filter:'+MATS[k].f+';':'')+'margin-right:2px');
 const MATS = {
   ore:     { n:'Iron Ore',       c:'#9aa3b5', ui:0 },
   hide:    { n:'Beast Hide',     c:'#b07a4a', ui:1 },
@@ -6083,6 +6083,7 @@ Object.assign(MATS, {
   pearl:     { n:'River Pearl',    c:'#f4eee0', emo:'⚪' },
   prime:     { n:'Prime Pelt',     c:'#e0b070', emo:'🦊' },
 });
+['oaklog','birchlog','ironwood','silverbark','elderwood','amber','gem','pearl','prime'].forEach((k,i)=>MATS[k].i2=i);
 Object.assign(NODE_T, {
   oaklog:{k:'wood',lv:1,xp:6,find:1,bonus:1,rg:5}, birchlog:{k:'wood',lv:3,xp:9,find:.9,bonus:.7,rg:6}, ironwood:{k:'wood',lv:5,xp:13,find:.7,bonus:.4,rg:9},
   silverbark:{k:'wood',lv:7,xp:18,find:.5,bonus:.15,rg:15}, elderwood:{k:'wood',lv:9,xp:28,find:.3,bonus:0,rg:30},
@@ -6109,7 +6110,9 @@ const toolBest = k => { const o=toolsInit().own[k]||[]; return o.length?o[o.leng
 function toolFx(sk){ const k=Object.keys(TOOL_KINDS).find(x=>TOOL_KINDS[x].sk===sk); const tr=k&&G?toolTier(k):-1; return tr<0?{y:0,r:0,x:0}:TOOL_TIERS[tr]; }
 const toolName = (k,tier) => tier<=0 ? TOOL_KINDS[k].base : `${TOOL_TIERS[tier].n} ${TOOL_KINDS[k].n}`;
 const toolFxLine = T => T.y ? `+${Math.round(T.y*100)}% yield · +${Math.round(T.r*100)}% rare finds · +${Math.round(T.x*100)}% XP` : 'A basic tool with no bonuses.';
-const toolIc = (k,tier,px) => `<span class="tic" style="--c:${tier>=0?TOOL_TIERS[tier].c:'#5a4a3a'};width:${px||40}px;height:${px||40}px;font-size:${Math.round((px||40)*.55)}px">${TOOL_KINDS[k].emo}</span>`;
+const TOOL_ROW = { pick:0, hatchet:1, rod:2, pan:3, knife:4 };
+const toolIc = (k,tier,px) => { px=px||40; const q=Math.round(px*.86), t=Math.max(0,tier);
+  return `<span class="tic" style="--c:${tier>=0?TOOL_TIERS[tier].c:'#5a4a3a'};width:${px}px;height:${px}px"><span style="display:block;width:${q}px;height:${q}px;background:url(art/tool_icons.webp?v=1) ${-t*q}px ${-TOOL_ROW[k]*q}px/${q*6}px ${q*5}px no-repeat;${tier<0?'filter:grayscale(1) brightness(.45);opacity:.6':''}"></span></span>`; };
 function skLevel(sk){ return sk==='cook' ? cookInit().lv : sk==='fish' ? fishInit().lv : (gathInit()[sk]||{lv:1}).lv; }
 function toolHow(k){ return { hatchet:'Buy one at a Vault Mart to start woodcutting.', pick:'Hadrik\'s "Tools of the Trade" quest, or a Vault Mart.', rod:'Learn Fishing from Old Pike at the Hearthvale pond.', pan:'Learn Cooking from Cook Marta in the Guild Hall.', knife:'' }[k]; }
 function toolsCard(redraw){
@@ -6215,9 +6218,15 @@ async function harvestNode(n){
 }
 
 // ---------- drawing ----------
+const TREE_IMG = loadImg('art/trees.webp?v=1');
 const GNODE_IMG = GATHER_ART ? loadImg('art/gather_nodes.webp?v=1') : null;
 function drawNode(c, n, x, y, s, t){
   const ready=nodeReady(n), T=NODE_T[n.t], col=MATS[n.t].c;
+  if(T.k==='wood' && TREE_IMG.complete && TREE_IMG.naturalWidth){
+    const i=['oaklog','birchlog','ironwood','silverbark','elderwood'].indexOf(n.t), cw=TREE_IMG.naturalWidth/5, ch=TREE_IMG.naturalHeight/2;
+    const w=ready?s*1.7:s*1.05, h=w*ch/cw, sway=ready?Math.sin(t/1100+n.x*2)*s*.01:0;
+    c.drawImage(TREE_IMG, i*cw, ready?0:ch, cw, ch, x+(s-w)/2+sway, y+s*1.06-h, w, h);
+    return; }
   if(T.k==='wood'){
     c.fillStyle='rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x+s*.5,y+s*.9,s*.36,s*.1,0,0,7); c.fill();
     if(!ready){ c.fillStyle='#6a4a2a'; c.fillRect(x+s*.38,y+s*.68,s*.24,s*.22); c.fillStyle='#c8a070'; c.beginPath(); c.ellipse(x+s*.5,y+s*.68,s*.12,s*.05,0,0,7); c.fill(); return; }
@@ -9846,7 +9855,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207215323';   // stamped with a new id on every release
+const BUILD='20261207220852';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
