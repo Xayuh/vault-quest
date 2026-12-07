@@ -532,6 +532,13 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 #qhud .qh-o.done .qh-bar i{background:linear-gradient(90deg,#4caf50,#9fe39f)}
 #qhud.ready{border-color:#9fe39f;box-shadow:0 0 0 2px #9fe39f44,0 0 18px #6fdc6f66,0 4px 14px #000c;animation:qready 1.6s ease-in-out infinite alternate}
 #qhud.pulse{animation:qpulse .9s ease-out}
+#hud{gap:5px}#hud>.row{gap:5px!important;flex:none}#hud>.row:first-child{flex:1 1 auto;min-width:0}#hud #clock{flex:none;margin-left:5px!important}
+#hud #loc{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:30px}
+#hud #loc::before{display:inline-block;vertical-align:middle;margin-top:-2px}
+#hud .chip{height:32px;padding:0 8px;font-size:13px}
+#hud #loc{font-size:13.5px}
+#hud #mailchip,#hud #fsbtn{width:34px}#hud #mailchip img{width:22px;height:22px}
+@media (max-width:380px){#hud .chip{padding:0 6px;font-size:12px}#hud #loc{font-size:12.5px}#hud #mailchip,#hud #fsbtn{width:30px}}
 @keyframes qready{from{box-shadow:0 0 0 2px #9fe39f33,0 0 10px #6fdc6f44,0 4px 14px #000c}to{box-shadow:0 0 0 2px #9fe39f77,0 0 22px #6fdc6f88,0 4px 14px #000c}}
 @keyframes qpulse{0%{transform:scale(1.06);box-shadow:0 0 0 3px #ffe27a,0 0 26px #ffcf5a}100%{transform:scale(1);box-shadow:0 4px 14px #000c}}
 .uix{display:inline-block;vertical-align:-4px;background-image:url(art/ui_icons.webp);background-size:500% 400%;background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0009);flex:none}
@@ -6270,6 +6277,7 @@ function skyTick(t){
   const nightNow=isNight(); if(nightNow!==SKY_NIGHT){ if(SKY_NIGHT!==null) toast(nightNow?'Night falls. Shops close at 22:00.':'Dawn breaks over the land.'); SKY_NIGHT=nightNow; }
   const bucket=Math.floor(G.tAbs/5); if(bucket!==SKY_HUD){ SKY_HUD=bucket; skyHud(); }
 }
+setTimeout(()=>{ const f=$('#fsbtn'); if(f && !(document.fullscreenEnabled||document.webkitFullscreenEnabled)) f.style.display='none'; },0);
 function skyHud(){
   let c=$('#clock'); if(!c){ const loc=$('#loc'); if(!loc) return; c=el('div','chip'); c.id='clock'; c.style.marginLeft='6px'; c.onclick=skyInfo; loc.parentNode.insertBefore(c, loc.nextSibling); const wrap=el('div','row'); wrap.style.gap='0'; loc.parentNode.insertBefore(wrap,loc); wrap.appendChild(loc); wrap.appendChild(c); }
   const out=outdoorMap(curMap());
@@ -9632,7 +9640,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207192438';   // stamped with a new id on every release
+const BUILD='20261207192620';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
