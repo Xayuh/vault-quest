@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1b0c0a">
-<title>Vault Quest: A New World</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%89%3C/text%3E%3C/svg%3E">
+<title>Vault Quest: A New World</title><link rel="icon" type="image/png" href="art/icon_64.png"><link rel="apple-touch-icon" href="art/icon_180.png">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:#120807;color:#f6e7c8;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow:hidden;touch-action:none}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto;background:#1b0c0a}
@@ -4738,7 +4738,7 @@ function menuGroups(){
     { k:'party', t:'Party', ic:menuIc(1,uiIcon(0,52)), sub:'Team · Hollowborn · Skills', tabs:[['Team',openTeam],['Hollowborn',openHollowborn],['Skill Tree',()=>openTrees()],['Skills',openSkills]] },
     { k:'bag', t:'Bag', ic:uiIcon(1,52), sub:'Items · Gear · Materials'+(hasSkill('cook')?' · Cooking':''), tabs:[['Bag',()=>openBag()]].concat(hasSkill('cook')?[['Cooking',openCooking]]:[]) },
     { k:'journal', t:'Journal'+(qd?' <b class="dq-dot">'+qd+'</b>':''), ic:menuIc(0,'<span class="uic" style="width:52px;height:52px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>'), sub:'Quests · Monsters · Crests · Types', tabs:[['Quests',openQuests],['Monster Log',openDex],['Crests',openCrests],['Type Chart',openTypeChart]] },
-    { k:'map', t:'World Map', ic:'<span class="uic" style="width:52px;height:52px;border-radius:10px;background:url(art/worldmap.webp) 30% 60%/200px auto;border:2px solid #c9953e"></span>', sub:'Routes and towns', tabs:[['World Map',openWorldMap]] },
+    { k:'map', t:'World Map', ic:'<span class="uic" style="width:52px;height:52px;border-radius:10px;background:url(art/worldmap2.webp) 30% 70%/200px auto;border:2px solid #c9953e"></span>', sub:'Routes and towns', tabs:[['World Map',openWorldMap]] },
     { k:'shop', t:'Shop', ic:uiIcon(4,52), sub:'Runes and legendary weapons', tabs:[['Shop',openRuneShop]] },
     { k:'mail', t:'Mailbox', ic:'<img src="art/ic_mailbox.webp" class="nwic" style="width:52px;height:52px" alt="">', sub:'Friends, gifts and guilds', tabs:[['Mailbox',()=>openMailbox()]] },
   ];
@@ -4911,23 +4911,24 @@ function openCrests(){
 // ---------- world map ----------
 // x,y in % of art/worldmap.webp. built:1 = playable now
 const WORLD = [
-  { id:'hearthvale', n:'Hearthvale',      x:22, y:77, built:1, d:'Frontier town on the edge of the Thornwood. Where you first arrived.' },
-  { id:'whisperwood',n:'Whisperwood Trail',x:34, y:63, built:1, d:'Forest road north of Hearthvale. The Spire of Cinders and Gloomroot lie along it.' },
-  { id:'mistfen',    n:'Mistfen Marsh',   x:55, y:86, built:1, d:'Sunken bogs between Hearthvale and Duskmoor.' },
-  { id:'duskmoor',   n:'Duskmoor',        x:82, y:79, built:1, d:'Lakeside town. Home of Stormcrown Tower and the Sunken Crypt.' },
-  { id:'thornwood',  n:'Thornwood Depths',x:45, y:76, d:'The deep ancient forest. Something old sleeps at its heart.' },
-  { id:'lumenhold',  n:'Sylvaris',       x:53, y:39, built:1, d:'The white elven city, built in terraces over the falls. The Weir hides behind the water below it.' },
-  { id:'silverroad', n:'Silver Road',     x:46, y:29, built:1, d:'Birch hills between Brookhollow and Sylvaris. The Gilded Hunt rides here, and the Bramble Deeps lie off the road.' },
-  { id:'saltmere',   n:'Saltmere',        x:13, y:46, d:'A port town on the western sea.' },
-  { id:'brookhollow',n:'Brookhollow',     x:37, y:22, built:1, d:'A farming village in the northern hills. Demons have been seen nearby.' },
-  { id:'ironpeak',   n:'Ironpeak',        x:84, y:17, d:'A dwarven hold carved into the snowy mountains.' },
-  { id:'mistwood',   n:'Mistwood',        x:89, y:41, built:1, d:'A forest wrapped in mist. A lone tower stands inside it.' },
-  { id:'wastes',     n:'Demon Wastes',    x:18, y:11, d:'The blighted lands beyond the northern border.' },
+  { id:'hearthvale', n:'Hearthvale',      x:20, y:78, built:1, d:'Frontier town on the edge of the Thornwood. Where you first arrived.' },
+  { id:'whisperwood',n:'Whisperwood Trail',x:30, y:62, built:1, d:'Forest road north of Hearthvale. The Spire of Cinders and Gloomroot lie along it.' },
+  { id:'mistfen',    n:'Mistfen Marsh',   x:57, y:84, built:1, d:'Sunken bogs between Hearthvale and Duskmoor.' },
+  { id:'duskmoor',   n:'Duskmoor',        x:84, y:79, built:1, d:'Lakeside town. Home of Stormcrown Tower and the Sunken Crypt.' },
+  { id:'thornwood',  n:'Thornwood Depths',x:46, y:70, d:'The deep ancient forest. Something old sleeps at its heart.' },
+  { id:'lumenhold',  n:'Sylvaris',       x:73, y:15, built:1, d:'The white elven city, built in terraces over the falls. The Weir hides behind the water below it.' },
+  { id:'bramble',    n:'Bramble Deeps',   x:60, y:26, built:1, d:'A thorn forest off the Silver Road. The Gilded Hunt keeps its trophies in the hollow at its heart.' },
+  { id:'silverroad', n:'Silver Road',     x:50, y:14, built:1, d:'Birch hills between Brookhollow and Sylvaris. The Gilded Hunt rides here, and the Bramble Deeps lie off the road.' },
+  { id:'saltmere',   n:'Saltmere',        x:12, y:46, d:'A port town on the western sea.' },
+  { id:'brookhollow',n:'Brookhollow',     x:33, y:16, built:1, d:'A farming village in the northern hills. Demons have been seen nearby.' },
+  { id:'ironpeak',   n:'Ironpeak',        x:90, y:19, d:'A dwarven hold carved into the snowy mountains.' },
+  { id:'mistwood',   n:'Mistwood',        x:89, y:40, built:1, d:'A forest wrapped in mist. A lone tower stands inside it.' },
+  { id:'wastes',     n:'Demon Wastes',    x:21, y:7, d:'The blighted lands beyond the northern border.' },
 ];
-function worldHere(){ const m=G.map||''; if(/^brook/.test(m)) return 'brookhollow'; if(/^silverroad|^bramble/.test(m)) return 'silverroad'; if(/^sylvaris|^weir|^oldcistern|^sy_|^wren_study/.test(m)) return 'lumenhold'; if(/^salt|^tide|^grotto/.test(m)) return 'saltmere'; if(/^mistwood|^luna/.test(m)) return 'mistwood'; if(/^dusk|^storm|^crypt/.test(m)) return 'duskmoor'; if(m==='mistfen') return 'mistfen'; if(/^route1|^gloom|^spire/.test(m)) return 'whisperwood'; return 'hearthvale'; }
+function worldHere(){ const m=G.map||''; if(/^brook/.test(m)) return 'brookhollow'; if(/^bramble/.test(m)) return 'bramble'; if(/^silverroad/.test(m)) return 'silverroad'; if(/^sylvaris|^weir|^oldcistern|^sy_|^wren_study/.test(m)) return 'lumenhold'; if(/^salt|^tide|^grotto/.test(m)) return 'saltmere'; if(/^mistwood|^luna/.test(m)) return 'mistwood'; if(/^dusk|^storm|^crypt/.test(m)) return 'duskmoor'; if(m==='mistfen') return 'mistfen'; if(/^route1|^gloom|^spire/.test(m)) return 'whisperwood'; return 'hearthvale'; }
 // roads between places on the world map (drawn as paths; bright once you've walked both ends)
 const ROUTES=[['hearthvale','saltmere','Salt Road'],['hearthvale','whisperwood','Whisperwood Trail'],['whisperwood','mistfen','Marsh path'],['mistfen','duskmoor','Bog road'],['duskmoor','mistwood','Misted path'],
-  ['whisperwood','brookhollow','Northern Hill Road'],['brookhollow','silverroad','Silver Road'],['silverroad','lumenhold','Silver Road'],['whisperwood','thornwood',''],['brookhollow','wastes',''],['mistwood','ironpeak','']];
+  ['whisperwood','brookhollow','Northern Hill Road'],['brookhollow','silverroad','Silver Road'],['silverroad','lumenhold','Silver Road'],['silverroad','bramble','Hunters\' trail'],['whisperwood','thornwood',''],['brookhollow','wastes',''],['mistwood','ironpeak','']];
 // town maps reachable from a place on the world map
 const TOWN_MAPS={ hearthvale:['hearth'], duskmoor:['dusk'], saltmere:['saltmere'], mistwood:['mistwood'], brookhollow:['brookhollow'], lumenhold:['sylvaris','sylvaris_gate','weir'] };
 const BICON_ART=loadImg('art/icons_buildings.webp');
@@ -4938,7 +4939,7 @@ function openWorldMap(){
   const sc=screen('World Map'); const here=worldHere(); G.visited=G.visited||{}; G.visited[here]=1;
   const byId=Object.fromEntries(WORLD.map(w=>[w.id,w]));
   const view=el('div','wmv'); const cv=el('div','wmc'); view.appendChild(cv);
-  cv.innerHTML=`<img src="art/${loadImg('art/worldmap2.webp').naturalWidth?'worldmap2':'worldmap'}.webp" alt="" draggable="false">`;
+  cv.innerHTML=`<img src="art/worldmap2.webp" alt="" draggable="false">`;
   // roads
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 100 66.67'); svg.setAttribute('preserveAspectRatio','none'); svg.classList.add('wm-roads');
   ROUTES.forEach(([a,b,n])=>{ const A=byId[a], B=byId[b]; if(!A||!B) return; const k=A.y*.6667, K=B.y*.6667, mx=(A.x+B.x)/2+(K-k)*.12, my=(k+K)/2-(B.x-A.x)*.12*.6667;
@@ -9631,7 +9632,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207154441';   // stamped with a new id on every release
+const BUILD='20261207155637';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
