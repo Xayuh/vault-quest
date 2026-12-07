@@ -6085,7 +6085,7 @@ const spSel = side => side==='p'?'#psp':side==='c'?'#csp':side==='f'?'#ftsp':'#f
 const MON = side => side==='p'?P(): side==='c'?C(): side==='f'?F(): E();
 const STG = side => side==='p'?B.pS: side==='c'?B.cS: side==='f'?B.fS: B.eS;
 const isFoeSide = side => side==='e'||side==='f';
-function nextComp(from){ const tm=hasSkill('tamer'); for(let i=0;i<G.team.length;i++){ const m=G.team[i]; if(!m.hero && m.hp>0 && i!==from && (tm||m.sp==='hatchling')) return i; } return -1; }
+function nextComp(from){ const tm=hasSkill('tamer'); for(let i=0;i<G.team.length;i++){ const m=G.team[i]; if(!m.hero && m.hp>0 && i!==from && (tm||SPECIES[m.sp].dragon)) return i; } return -1; }
 
 function bCard(id, m, isPlayer){
   const c=$(id), s=stats(m), p=clamp(m.hp/s.hp,0,1), same=c._m===m, pp=same&&c._p!=null?c._p:p, shownHp=same&&c._hp!=null?c._hp:m.hp;
@@ -7802,11 +7802,17 @@ SCENE_BG.dawnhills = 'linear-gradient(180deg,#f0b27a 0%,#e88a6a 30%,#7a5a8a 70%,
 
 // the hatchling, once it's yours
 SHEETS.mon_hatchling={ src:'art/mon_hatchling.webp', c:1, r:1 }; loadImg(SHEETS.mon_hatchling.src);
-SPECIES.hatchling = { n:'Dragon Hatchling', t:'Shadow', sp:['mon_hatchling',0], b:{hp:72,atk:74,def:62,spd:68}, cr:0, xp:64, L:[[1,'ember'],[1,'shadowclaw'],[1,'firefang'],[1,'darkflame']] };
-TAME_WALK.add('hatchling');
+{ // the dragon line: Hatchling -> Gildwyrm -> Aurumnox. Awakens at a Tame Altar with a Shadow Runestone, like any Tamable.
+  const fam=['hatchling','gildwyrm','aurumnox'], base={hp:72,atk:74,def:62,spd:68}, L=[[1,'ember'],[1,'shadowclaw'],[1,'firefang'],[1,'darkflame'],[62,'flamethrower'],[78,'inferno']];
+  const info=[['Dragon Hatchling','mon_hatchling'],['Gildwyrm','mon_gildwyrm'],['Aurumnox','mon_aurumnox']];
+  fam.forEach((id,i)=>{ SPECIES[id]={ n:info[i][0], t:'Shadow', sp:['mon_hatchling',0], b:sc3(base,[1,1.4,1.8][i]), cr:0, xp:[64,150,250][i], L, fam, rune:'shadow', dragon:1,
+    evo: i<2 ? [[60,75][i], fam[i+1], 'shadow'] : undefined }; TAME_WALK.add(id); });
+  [['gildwyrm','mon_gildwyrm'],['aurumnox','mon_aurumnox']].forEach(([id,f])=>{ const im=new Image(); im.onload=()=>{ SHEETS[f]={ src:`art/${f}.webp`, c:1, r:1 }; SPECIES[id].sp=[f,0]; }; im.src=`art/${f}.webp`; });
+  [['hatchling','mon_hatchling_back'],['gildwyrm','mon_gildwyrm_back'],['aurumnox','mon_aurumnox_back']].forEach(([id,f])=>{ const im=new Image(); im.onload=()=>{ SHEETS[f]={ src:`art/${f}.webp`, c:1, r:1 }; BACKS[id]=[f,0]; }; im.src=`art/${f}.webp`; });
+}
 // the hatchling is your tame from the moment it hatches: it walks right behind you and fights beside you, Tamer skill or not
 function giveHatchling(){
-  if(G.team.some(m=>m.sp==='hatchling') || (G.box||[]).some(m=>m.sp==='hatchling')) return;
+  const DL=['hatchling','gildwyrm','aurumnox']; if(G.team.some(m=>DL.includes(m.sp)) || (G.box||[]).some(m=>DL.includes(m.sp))) return;
   const h=mkMon('hatchling', Math.max(5,(hero()?hero().lvl:10)-3)); G.caught.hatchling=1; G.seen.hatchling=1;
   G.team.forEach(m=>m.fol=false); h.fol=1;
   if(carried()>=CONTRACT_MAX){ const i=G.team.map((m,i)=>[m,i]).filter(([m])=>!m.hero).pop()[1]; G.box=G.box||[]; G.box.push(G.team.splice(i,1)[0]); }
@@ -9283,7 +9289,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207032220';   // stamped with a new id on every release
+const BUILD='20261207032516';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
