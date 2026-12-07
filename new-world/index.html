@@ -620,17 +620,17 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 #qhud .qh-t{color:#6a1a08;border-bottom-color:#8a5a2a66;text-shadow:none}
 #qhud .qh-o{color:#3a2412}#qhud .qh-o b{color:#8a3a10}#qhud .qh-o.done,#qhud .qh-o.done b{color:#2a6a1e}
 
-#stick{background:url(art/ui/c_base.webp?v=1) center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;filter:drop-shadow(0 4px 6px #000c)}
-#stick .knob{background:url(art/ui/c_knob.webp?v=1) center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;width:66px;height:66px;filter:drop-shadow(0 5px 4px #000b)}
+#stick{background:url(art/ui/c_base.webp?v=2) center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;filter:drop-shadow(0 4px 6px #000c)}
+#stick .knob{background:url(art/ui/c_knob.webp?v=2) center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;width:66px;height:66px;filter:drop-shadow(0 5px 4px #000b)}
 #stick .pip{opacity:0}#stick .pip.on{opacity:.9}
 .abtn{border:0;box-shadow:none;color:transparent;font-size:0;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;filter:drop-shadow(0 4px 4px #000b);transition:transform .06s}
 .abtn.on{transform:translateY(2px) scale(.97);box-shadow:none;filter:drop-shadow(0 1px 2px #000b)}
-#btnA{background-image:url(art/ui/c_a.webp?v=1);width:72px;height:72px;right:18px;top:18px}
-#btnA.on{background-image:url(art/ui/c_a_dn.webp?v=1)}
-#btnB{background-image:url(art/ui/c_b.webp?v=1);width:62px;height:62px;right:96px;top:74px}
-#btnB.on{background-image:url(art/ui/c_b_dn.webp?v=1)}
-#btnMenu{background-image:url(art/ui/c_menu.webp?v=1);width:54px;height:54px;left:calc(50% - 24px);top:56px}
-#btnMenu.on,#btnMenu:active{background-image:url(art/ui/c_menu_dn.webp?v=1)}
+#btnA{background-image:url(art/ui/c_a.webp?v=2);width:72px;height:72px;right:18px;top:18px}
+#btnA.on{background-image:url(art/ui/c_a_dn.webp?v=2)}
+#btnB{background-image:url(art/ui/c_b.webp?v=2);width:62px;height:62px;right:96px;top:74px}
+#btnB.on{background-image:url(art/ui/c_b_dn.webp?v=2)}
+#btnMenu{background-image:url(art/ui/c_menu.webp?v=2);width:54px;height:54px;left:calc(50% - 24px);top:56px}
+#btnMenu.on,#btnMenu:active{background-image:url(art/ui/c_menu_dn.webp?v=2)}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -9906,7 +9906,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207233016';   // stamped with a new id on every release
+const BUILD='20261207233652';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
