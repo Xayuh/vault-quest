@@ -7822,7 +7822,7 @@ function giveHatchling(){
 
 Object.assign(MAPS, {
   sylvaris_gate: {
-    name:'Sylvaris — West Gate', kind:'route', bg:'bgx_silverroad',
+    name:'Sylvaris — West Gate', kind:'route', bg:'bgx_sylvaris',
     tiles:[
       'TTTTTTTTTTffffTTTTTTTT',
       'T.........f..f.......T',
@@ -7852,7 +7852,7 @@ Object.assign(MAPS, {
     deco:[ ['statue',4,1],['statue',18,1] ],
   },
   weir: {
-    name:'The Weir', kind:'town', bg:'bgx_crypt',
+    name:'The Weir', kind:'town', bg:'bgx_weir',
     tiles:[
       'TTTTTTTTTT==TTTTTTTTTT',
       'T.........==.........T',
@@ -7887,7 +7887,7 @@ Object.assign(MAPS, {
     deco:[ ['well',10,9],['woodpile',19,6] ],
   },
   sylvaris: {
-    name:'Sylvaris — Lower Terraces', kind:'town', bg:'bgx_silverroad',
+    name:'Sylvaris — Lower Terraces', kind:'town', bg:'bgx_sylvaris',
     tiles:[
       'TTTTTTTTTTTTTTTTTTTTTT',
       'T....................T',
@@ -7929,7 +7929,7 @@ mkRoom('wren_study','Master Wren\'s Study',['sylvaris',4,5],{ room:'alch', props
 mkRoom('sy_vault','The Royal Vault',['sylvaris',16,5],{ room:'jewel',
   keeper:{ id:'sv_aria', sp:['R',0], vest:'#e8e0f0', name:'Princess Aria', portrait:'npc_aria', walk:'aria', hideIf:g=>g.flags.hatched, onTalk:n=>vaultScene(n) } });
 MAPS.sy_vault.warps=[]; // no way out but up
-mkRoom('sy_hall','Hall of the Hero of Light',['sylvaris',16,5],{ room:'guild',
+mkRoom('sy_hall','Hall of Two Moons',['sylvaris',16,5],{ room:'guild',
   keeper:{ id:'sh_ren', sp:['R',1], vest:'#f0e0a0', name:'Ren, Hero of Light', portrait:'npc_ren', walk:'ren', hideIf:g=>g.flags.beat_ren, onTalk:n=>renFight(n) } });
 MAPS.sy_hall.warps=[];
 // the Old Cistern: the forgotten workmen's shaft under the city (heist path)
@@ -8096,7 +8096,7 @@ async function festivalNight(){
   await say(["*The Bridge of Lanterns. Your mask is knocked off. Ember is at the far end, sword drawn.*","Not this time. A debt is a debt, and I paid it."],'Ember Von Ashford','npc_ember');
   const em={ id:'sy_ember', name:'Ember Von Ashford', portrait:'npc_ember', sp:['R',7] };
   const ep=mkFoePerson(em,[{sp:'pyrrak',lvl:53}],true);
-  const r1=await startBattle({ kind:'trainer', team:[ep], trainer:{ name:'Ember Von Ashford', gold:3000, lose:'Go. Before I change my mind.' }, bg:'bgx_silverroad', noLose:1 });
+  const r1=await startBattle({ kind:'trainer', team:[ep], trainer:{ name:'Ember Von Ashford', gold:3000, lose:'Go. Before I change my mind.' }, bg:'bgx_sylvaris', noLose:1 });
   if(r1!=='win'){ G.flags.sy_caught=1; G.team.forEach(m=>{ if(m.hp<=0) m.hp=1; });
     await say(["*You go down on the bridge. Ember's knee is on your back. The quiet collar clicks shut around your neck, cold and silent.*","…I'm sorry. I mean that."],'Ember Von Ashford','npc_ember');
     await say(["*They don't take you to Greyhold. A royal summons arrives before the guards reach the gate, sealed with two moons over a white spire.*","*\"Bring him to the vault. Alone. By order of the princess.\"*"]);
@@ -8153,20 +8153,20 @@ async function vaultScene(n){
   await say(["*She pulls it. Because the law says so.*","Go. Up the stair. Ask the one who didn't sign."],A,AP);
   await say(["*The ward-bell rings up through the whole Moonspire.*"]);
   // Sune and Terran come up the shaft (heist) or find you (others)
-  await say(["Every stair's blocked except one. Kenta's note says the only open way goes up into the Hall of the Hero of Light.","…Of course it does."],'Sune','npc_sune');
+  await say(["Every stair's blocked except one. Kenta's note says the only open way goes up into the Hall of Two Moons.","…Of course it does."],'Sune','npc_sune');
   save(true); return warpTo('sy_hall',5,6);
 }
 
 // ---------- the Hall: Ren ----------
 async function renFight(n){
   const R='Ren, Hero of Light', RP='npc_ren';
-  await N(["The Hall of the Hero of Light, mid-ceremony. Nobles, priests, the court.","Rina's projection carries every moment into the moon-glasses all over the city.","The dais door opens, and the Hollowborn walks out in front of everyone, with a dragon on his arm."]);
+  await N(["The Hall of Two Moons, mid-ceremony. Nobles, priests, the court.","Rina's projection carries every moment into the moon-glasses all over the city.","The dais door opens, and the Hollowborn walks out in front of everyone, with a dragon on his arm."]);
   await say(["Well. Well well well. Look who climbed out of the basement.","*Ren's public smile. Underneath it, you read him: red, hot, bright. And something smaller. Something scared.*"],R,RP);
   await say(["*Nyle bursts out of the crowd, axe in hand, and plants himself at your side.*"]);
   await say(["You know what you are? You were furniture. A desk in the back. Nobody even LOOKED at you.","Now hand over the crown's dragon, and maybe I'll make it quick. For old times' sake."],R,RP);
   const rp=mkFoePerson({ id:'sy_ren', name:'Ren, Hero of Light', portrait:'npc_ren', sp:['R',1] },[{sp:'solfowl',lvl:55}],true);
   rp.coopStats={ ...stats(rp), hp:Math.round(stats(rp).hp*1.1), atk:Math.round(stats(rp).atk*.85) }; rp.hp=rp.coopStats.hp;
-  const r=await startBattle({ kind:'boss', team:[rp], bg:'bgc_vault', ren:1, noLose:1, boss:{ lose:'*Ren\'s light-blade shatters.*', gold:8000, drop:['greatorb',6] } });
+  const r=await startBattle({ kind:'boss', team:[rp], bg:'bgx_moonhall', ren:1, noLose:1, boss:{ lose:'*Ren\'s light-blade shatters.*', gold:8000, drop:['greatorb',6] } });
   if(r!=='win') return;
   G.flags.beat_ren=1; STATIC.key='';
   await say(["*The light-blade shatters under the two great windows. You pin Ren to the marble.*","*Your core screams: FINISH HIM.*"]);
@@ -9289,7 +9289,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207040718';   // stamped with a new id on every release
+const BUILD='20261207041954';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

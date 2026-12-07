@@ -69,12 +69,12 @@ Everything below is already wired into the game. Until the art exists, the game 
 | ✅ npc_aldous.webp + walk_aldous.webp | Master Aldous Wren: human scholar about 50, thin and stooped, long thinning gray hair tied with a black ribbon, deep-green robes with ink-stained cuffs, gold open-book pin with an amber stone, glossy black-glass burn scar on his left hand, no glasses (NOT the Duskmoor sage) | No portrait, borrowed walk |
 | ✅ npc_kaito.webp + walk_kaito.webp | Kaito: athletic bard, messy black hair with bold crimson streaks, copper-amber eyes, always grinning, crimson-and-gold title-cloak, small elven lute on his back | No portrait |
 | ✅ npc_mei.webp + walk_mei.webp | Mei Kanzaki: purple-black hair in a big high bun with a RED clip, blunt bangs, dusky rose eyes, charcoal-violet title-cloak, dark gloves, short flat black shadow-blade | No portrait |
-| walk_aria.webp | Princess Aria walk sheet (portrait exists) | Basic pixel figure |
+| ✅ walk_aria.webp | Princess Aria walk sheet (portrait exists) | Basic pixel figure |
 | ✅ npc_hatchling.webp + walk_t_hatchling.webp | The dragon hatchling: black and gold (black scales edged in gold, gold belly and horns), cat-sized, molten-gold eyes (portrait + small sprite) | Embrik's sprite |
-| bgx_sylvaris.webp | Sylvaris terraces battle backdrop (white city, lanterns, two moons) | Silver Road backdrop |
-| bgx_weir.webp | The Weir undercity backdrop (cisterns, lanterns, falls) | Crypt backdrop |
-| bgx_moonhall.webp | Hall of Two Moons (Ren fight) | Vault room backdrop |
-| sc_sylvaris / sc_festival / sc_vaultgold / sc_dawnhills / sc_moonspire | Cutscene backdrops: the white city reveal, festival night, the hatching, dawn in the western hills | Color gradients |
+| ✅ bgx_sylvaris.webp | Sylvaris terraces battle backdrop (white city, lanterns, two moons) | Silver Road backdrop |
+| ✅ bgx_weir.webp | The Weir undercity backdrop (cisterns, lanterns, falls) | Crypt backdrop |
+| ✅ bgx_moonhall.webp | Hall of Two Moons (Ren fight) | Vault room backdrop |
+| ✅ sc_sylvaris / sc_festival / sc_vaultgold / sc_dawnhills / sc_moonspire | Cutscene backdrops: the white city reveal, festival night, the hatching, dawn in the western hills | Color gradients |
 
 ## The dragon line (your hatchling's evolutions)
 | File | What | Now using |
