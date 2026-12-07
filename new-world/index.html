@@ -155,6 +155,8 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 
 .uic{display:inline-block;background-image:url(art/icons.webp);background-repeat:no-repeat;filter:drop-shadow(0 1px 2px #0008);flex:none}
 .menubtn{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left}
+.toolrow{display:flex;align-items:center;gap:10px;padding:7px 6px;border-radius:10px;border:1px solid #6a4a2088;background:#0004;margin-top:6px;cursor:pointer}.toolrow.none{opacity:.7}
+.tic{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:2px solid var(--c);background:radial-gradient(circle at 40% 35%,color-mix(in srgb,var(--c) 30%,#2a120c),#140806);box-shadow:0 0 8px color-mix(in srgb,var(--c) 40%,transparent)}
 .bagsec{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 6px;padding:4px 10px;border-radius:8px;background:linear-gradient(90deg,#5a2a14cc,#2a0f0a00);border-left:3px solid #e0b25a;cursor:pointer;font-family:Georgia,serif;color:#ffe3a6;font-size:14px}
 .bagsec::after{content:'▾';margin-left:8px;color:#d8b47a;transition:transform .2s}.bagsec.fold::after{transform:rotate(-90deg)}
 .bagsec b{margin-left:auto;font-size:11px;color:#2a1206;background:#d9a64e;border-radius:9px;padding:0 7px;font-family:system-ui}
@@ -2021,6 +2023,7 @@ function openHollowborn(){
       `<div class="grid3" style="gap:6px">${Object.keys(GSTAT_N).map(k=>`<div style="text-align:center;background:#0005;border-radius:8px;padding:6px"><div style="font-weight:900;font-size:16px;color:${b[k]?'#ffd98a':'#7a6a5a'}">+${b[k]}%</div><div class="small">${GSTAT_N[k]}</div></div>`).join('')}</div>`;
     sc.body.appendChild(bon);
     sc.body.appendChild(setsCard());
+    sc.body.appendChild(toolsCard(draw));
   };
   draw();
 }
@@ -3002,7 +3005,7 @@ function openTrees(tab){
 // Materials drop from battles. The Blacksmith skill unlocks the anvil, the Alchemist skill unlocks the bench.
 // Each craft gives workshop XP (levels 1-10). Your level and your skill tree shape what comes out.
 
-const matIc = (k,px) => MATS[k].hi!=null ? huntIc(k,px) : MATS[k].gi!=null ? `<span class="uic" style="background-image:url(art/gather_icons.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*4}px ${(px||18)*3}px;background-position:${-(MATS[k].gi%4)*(px||18)}px ${-Math.floor(MATS[k].gi/4)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : ui2(MATS[k].ui, px||18, (MATS[k].f?'filter:'+MATS[k].f+';':'')+'margin-right:2px');
+const matIc = (k,px) => MATS[k].hi!=null ? huntIc(k,px) : MATS[k].gi!=null ? `<span class="uic" style="background-image:url(art/gather_icons.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*4}px ${(px||18)*3}px;background-position:${-(MATS[k].gi%4)*(px||18)}px ${-Math.floor(MATS[k].gi/4)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].ui==null && MATS[k].emo ? `<span style="display:inline-block;width:${px||18}px;font-size:${Math.round((px||18)*.85)}px;line-height:${px||18}px;text-align:center;vertical-align:middle;margin-right:2px">${MATS[k].emo}</span>` : ui2(MATS[k].ui, px||18, (MATS[k].f?'filter:'+MATS[k].f+';':'')+'margin-right:2px');
 const MATS = {
   ore:     { n:'Iron Ore',       c:'#9aa3b5', ui:0 },
   hide:    { n:'Beast Hide',     c:'#b07a4a', ui:1 },
@@ -3265,6 +3268,8 @@ function matsCard(){
 async function workshopTalk(n, kind){
   if(kind==='forge' && !G.flags.pickaxe && await questTalk(n,'q_pick')) return;
   const sk = kind==='forge' ? 'blacksmith' : 'alchemist';
+  if(kind==='forge'){ const c0=await choose('The forge is hot. What do you need?', ['Have tools made', hasSkill(sk)?'Use the anvil':'Learn smithing','Just visiting'], n.name, n.portrait);
+    if(c0===0) return openToolsmith(); if(c0===2) return; if(hasSkill(sk)) return openForge(); }
   if(!hasSkill(sk)){ await offerSkill(n, sk); if(!hasSkill(sk)) return; }
   const c=await choose(kind==='forge'?'The forge is hot. What do you need?':'The bench is ready. What will it be?', [kind==='forge'?'Use the anvil':'Use the bench','Just visiting'], n.name, n.portrait);
   if(c===0) return kind==='forge' ? openForge() : openAlchemy();
@@ -4554,9 +4559,11 @@ async function huntAnimal(m, a){
   if(r==='win'){ a.dead=Date.now()+ANIMAL_RESPAWN; a.mv=null; }
 }
 async function huntDrops(opts, say){
-  const A=ANIMALS[opts.hunt]; if(!A) return; const got=[];
-  for(const [k,q] of A.drop){ let n = q<1 ? (Math.random()<q?1:0) : q; if(n && Math.random()<.25) n++; if(n){ addMat(k,n); got.push(`${n}× ${MATS[k].n}`); } }
-  if(got.length) await say(`You gathered ${got.join(', ')}.`);
+  const A=ANIMALS[opts.hunt]; if(!A) return; const got=[], b=gathInit().butch, fx=toolFx('butch');
+  for(const [k,q] of A.drop){ let n = q<1 ? (Math.random()<q+fx.y*.5?1:0) : q; if(n && Math.random()<.25+b.lv*.02) n++; if(n && Math.random()<fx.y) n++; if(n){ addMat(k,n); got.push(`${n}× ${MATS[k].n}`); } }
+  if(A.drop.some(([k])=>k==='hide') && Math.random() < fx.r + b.lv*.006){ addMat('prime',1); got.push('1× Prime Pelt'); }
+  if(got.length) await say(`You butchered the catch: ${got.join(', ')}.`);
+  await gathXp('butch', Math.max(4, Math.round((A.xp||40)/6)));
 }
 
 // ---------- fishing ----------
@@ -4585,8 +4592,8 @@ async function goFishing(m){
   if(res==='late') return say(["The float popped back up. Something nibbled your bait and left."]);
   if(res==='miss'){ await gathXp('fish', Math.ceil(F.xp/3)); save(true); return say([`It got away! It felt like a ${MATS[f].n}.`]); }
   if(F.lv>sk.lv){ await gathXp('fish', Math.ceil(F.xp/2)); save(true); return say([`A ${MATS[f].n} bites… but it's too strong for you and snaps free. (Needs Fishing Lv ${F.lv}.)`]); }
-  let q=1; if(Math.random()<sk.lv*.04) q++;
-  addMat(f,q); playJingle('item'); toast(`+${q} ${MATS[f].n}`);
+  let q=1; if(Math.random()<sk.lv*.04) q++; if(Math.random()<toolFx('fish').y) q++;
+  addMat(f,q); playJingle('item'); toast(`+${q} ${MATS[f].n}`); await toolRare('fish');
   await gathXp('fish', F.xp); save(true);
   for(const t of dailyEvent('fish')) toast(t);
   if(f==='goldfin') await say(["A Goldfin! Its scales shine like coins. Fishermen talk about these for years."]);
@@ -4600,7 +4607,7 @@ function fishGame(F, lv){
     const T=d.querySelector('.fish-t'), H=d.querySelector('.fish-h'), bar=d.querySelector('.fish-bar'), zone=d.querySelector('.fish-zone'), mk=d.querySelector('.fish-mk'), fl=d.querySelector('.fish-float');
     let stage='wait', done=false, raf=0;
     const end=v=>{ if(done) return; done=true; cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); setTimeout(()=>{ ov.remove(); UI_BUSY--; res(v); }, v==='catch'?500:300); };
-    const zw=Math.max(.12, .34 - F.d*.24 + lv*.012), zx=.15+Math.random()*(.7-zw), spd=.0007+F.d*.0011;
+    const zw=Math.max(.12, .34 - F.d*.24 + lv*.012 + Math.max(0,toolTier('rod'))*.015), zx=.15+Math.random()*(.7-zw), spd=.0007+F.d*.0011;
     zone.style.left=(zx*100)+'%'; zone.style.width=(zw*100)+'%';
     const t1=setTimeout(()=>{ stage='bite'; fl.classList.add('bite'); T.textContent='!! A bite !!'; H.textContent='Tap now!'; sfx('blip');
       t2=setTimeout(()=>{ if(stage==='bite') end('late'); }, 900); }, 1400+Math.random()*2600);
@@ -4657,14 +4664,14 @@ function openCooking(){
       card.insertAdjacentHTML('beforeend',mealIcon(id,44));
       card.appendChild(el('div','',`<b>${M.n}</b>${G.bag[id]?` <span class="small">×${G.bag[id]}</span>`:''}<div class="small">${M.d} · ${M.b} battles</div><div class="small">${can?matLine(M.need,true):`Needs Cooking Lv ${M.lv} · ${matLine(M.need,false)}`}</div>`)).style.flex='1';
       if(can){ const b=el('div','btn sm gold'+(have?'':' dis'),'Cook'); b.onclick=async()=>{ if(!hasMats(M.need)) return toast('Missing ingredients.');
-        for(const [k,q] of Object.entries(M.need)) useMat(k,q); addItem(id,1); sfx('pluck'); toast(`Cooked: ${M.n}`);
+        const fx=toolFx('cook'), saved=Math.random()<fx.r*1.5, extra=Math.random()<fx.y; if(!saved) for(const [k,q] of Object.entries(M.need)) useMat(k,q); addItem(id,extra?2:1); sfx('pluck'); toast(`Cooked: ${M.n}${extra?' ×2':''}${saved?' (no ingredients used!)':''}`);
         await cookXp(8+M.lv*4); for(const t of dailyEvent('cook')) toast(t); save(true); draw(); }; card.appendChild(b); }
       sc.body.appendChild(card); });
     sc.body.appendChild(el('div','small','Meat, bones and hides come from hunting animals. Fish come from fishing. Herbs from gathering.')).style.cssText='margin-top:8px;opacity:.8';
   };
   draw();
 }
-async function cookXp(amt){ const c=cookInit(); if(c.lv>=CRAFT_MAX) return; c.xp+=amt;
+async function cookXp(amt){ const c=cookInit(); if(c.lv>=CRAFT_MAX) return; c.xp+=Math.max(1,Math.round(amt*(1+toolFx('cook').x)));
   while(c.lv<CRAFT_MAX && c.xp>=craftNeed(c.lv)){ c.xp-=craftNeed(c.lv); c.lv++; playJingle('lvup'); toast(`Cooking reached Lv ${c.lv}!`); } }
 
 // ---------- teachers ----------
@@ -4914,7 +4921,7 @@ function bagSections(host, list, catOf, order, render){
     h.onclick=()=>{ BAG_FOLD[c]=!BAG_FOLD[c]; h.classList.toggle('fold'); box.style.display=BAG_FOLD[c]?'none':'flex'; }; });
 }
 const ITEM_CAT = id => { const it=ITEMS[id]||{}; return it.orb?'Contract Orbs' : it.rs?'Runestones' : it.meal?'Meals' : (it.heal||it.cure||it.revive||it.pp)?'Healing & Cures' : it.ward?'Field Items' : 'Battle & Other'; };
-const MAT_CAT = k => { const n=(MATS[k]&&MATS[k].n)||k; return MATS[k]&&MATS[k].meat||/raw |meat/i.test(n)?'Meat & Food' : /ore|metal|ingot|iron|copper|silver|gold|mithril|adamant|steel/i.test(n)?'Ores & Metals'
+const MAT_CAT = k => { const n=(MATS[k]&&MATS[k].n)||k; if(/log|amber/i.test(n)) return 'Wood'; return MATS[k]&&MATS[k].meat||/raw |meat/i.test(n)?'Meat & Food' : /ore|metal|ingot|iron|copper|silver|gold|mithril|adamant|steel/i.test(n)?'Ores & Metals'
   : /hide|pelt|bone|fang|claw|scale|feather|shell|horn|leather|antler|tusk/i.test(n)?'Hides & Beast Parts' : /herb|flower|root|leaf|moss|bloom|petal|mushroom|seed|lily|bark|sap/i.test(n)?'Herbs & Plants'
   : /essence|crystal|shard|gem|dust|core|ember|spark/i.test(n)?'Essences & Crystals' : 'Other'; };
 function openBag(inBattle, startTab){
@@ -4961,7 +4968,7 @@ function openBag(inBattle, startTab){
       const ks=Object.keys(MATS).filter(k=>G.mats[k]>0);
       if(!ks.length){ sc.body.appendChild(el('div','card small','No materials yet. Gather herbs and ore, and defeat monsters for drops.')); return; }
       const g=el('div',''); g.style.cssText='display:flex;flex-direction:column;gap:6px';
-      bagSections(g, ks, MAT_CAT, ['Ores & Metals','Herbs & Plants','Hides & Beast Parts','Essences & Crystals','Meat & Food'], k=>el('div','card row',`${matIc(k,36)}<div style="flex:1"><b>${MATS[k].n}</b></div><b style="color:#ffd98a">×${G.mats[k]}</b>`));
+      bagSections(g, ks, MAT_CAT, ['Ores & Metals','Wood','Herbs & Plants','Hides & Beast Parts','Essences & Crystals','Meat & Food'], k=>el('div','card row',`${matIc(k,36)}<div style="flex:1"><b>${MATS[k].n}</b></div><b style="color:#ffd98a">×${G.mats[k]}</b>`));
       sc.body.appendChild(g);
     };
     draw();
@@ -5127,6 +5134,7 @@ function openMart(){
       [1,5].forEach(q=>{ const b=el('div','btn sm'+(G.gold<pr*q?' dis':''),`${q>1?'×'+q+' ':''}${(pr*q).toLocaleString()}g`);
         b.onclick=()=>{ if(G.gold<pr*q) return; G.gold-=pr*q; addItem(id,q); toast(`Bought ${q} ${it.n}`); draw(); }; c.appendChild(b); });
       sc.body.appendChild(c); });
+    martToolsSection(sc.body, draw);
     if(G.gear && G.gear.bag.length){ sc.body.appendChild(el('div','tt-title','Sell gear'));
       G.gear.bag.slice().forEach(g=>{ const c=el('div','card row'); c.style.margin='6px 0';
         c.insertAdjacentHTML('beforeend',gearArt(g,44)); c.appendChild(el('div','',`<b style="color:${GRAR[g.r].c}">${g.name}</b><div class="small">${gearStatLine(g)}</div>`)).style.flex='1';
@@ -6035,15 +6043,113 @@ const NODE_POOL = {
   storm1:['silver'], storm2:['frostmint'], storm3:['blackmetal','mithril'],
   luna1:['moonpetal'], luna2:['blackmetal'], luna3:['mithril','moonpetal'],
 };
-function gathInit(){ G.gath=G.gath||{ mine:{lv:1,xp:0}, herb:{lv:1,xp:0} }; G.nodes=G.nodes||{};
+function gathInit(){ G.gath=G.gath||{ mine:{lv:1,xp:0}, herb:{lv:1,xp:0} }; G.nodes=G.nodes||{}; G.gath.wood=G.gath.wood||{lv:1,xp:0}; G.gath.butch=G.gath.butch||{lv:1,xp:0};
   if(!G.flags.pickaxe && (G.gath.mine.lv>1 || G.gath.mine.xp>0)) G.flags.pickaxe=1;   // already mining before pickaxes existed
   if(G.mats && !G.flags.metalMig){ G.flags.metalMig=1; if(G.mats.mithril){ G.mats.blackmetal=(G.mats.blackmetal||0)+G.mats.mithril; G.mats.mithril=0; } if(G.mats.starmetal){ G.mats.mithril=(G.mats.mithril||0)+G.mats.starmetal; delete G.mats.starmetal; } }
   return G.gath; }
 async function gathXp(kind, amt){
   const c=gathInit()[kind]; if(c.lv>=CRAFT_MAX) return;
-  c.xp+=amt;
+  c.xp+=Math.max(1,Math.round(amt*(1+toolFx(kind).x)));
   while(c.lv<CRAFT_MAX && c.xp>=craftNeed(c.lv)){ c.xp-=craftNeed(c.lv); c.lv++; playJingle('lvup'); toast(`${GATHER_N[kind]} reached Lv ${c.lv}!`); }
 }
+
+// ===================== TOOLS: pickaxe, hatchet, fishing rod, cookware, butcher knife =====================
+// Each skill has a tool slot on the Gear screen. Better tools: more yield, rare finds, more skill XP.
+// Copper and Iron tools are sold at Vault Marts; Hadrik forges Iron and better from ore, logs and hide.
+const TOOL_KINDS = {
+  pick:   { n:'Pickaxe',       sk:'mine',  emo:'⛏️', base:'Worn Pickaxe' },
+  hatchet:{ n:'Hatchet',       sk:'wood',  emo:'🪓', base:'Worn Hatchet' },
+  rod:    { n:'Fishing Rod',   sk:'fish',  emo:'🎣', base:"Pike's Old Rod" },
+  pan:    { n:'Cookware',      sk:'cook',  emo:'🍳', base:'Camp Pan' },
+  knife:  { n:'Butcher Knife', sk:'butch', emo:'🔪', base:'Hunting Knife' },
+};
+const TOOL_TIERS = [
+  { n:'Worn',        y:0,   r:0,   x:0,   c:'#c8b89a' },
+  { n:'Copper',      y:.10, r:.02, x:.05, c:'#e09a5a', price:500 },
+  { n:'Iron',        y:.20, r:.04, x:.10, c:'#b4bccc', price:1600, craft:{ ore:6, oaklog:4, hide:2 }, fee:400 },
+  { n:'Silver',      y:.32, r:.06, x:.15, c:'#e8ecf4', craft:{ silver:6, birchlog:4, hide:3 }, fee:1500, lv:4 },
+  { n:'Black Metal', y:.45, r:.09, x:.22, c:'#a4a4c4', craft:{ blackmetal:6, ironwood:4, hide:4 }, fee:4000, lv:6 },
+  { n:'Mythril',     y:.60, r:.12, x:.30, c:'#7fe8ff', craft:{ mithril:4, silverbark:3, elderwood:3, hide:5 }, fee:10000, lv:8 },
+];
+const TOOL_RARE = { mine:'gem', wood:'amber', fish:'pearl', butch:'prime' };
+Object.assign(MATS, {
+  oaklog:    { n:'Oak Log',        c:'#b07a40', emo:'🪵' },
+  birchlog:  { n:'Birch Log',      c:'#e8dcc0', emo:'🪵' },
+  ironwood:  { n:'Ironwood Log',   c:'#8a8a9a', emo:'🪵' },
+  silverbark:{ n:'Silverbark Log', c:'#cfe0f0', emo:'🪵' },
+  elderwood: { n:'Elderwood Log',  c:'#a070d8', emo:'🪵' },
+  amber:     { n:'Tree Amber',     c:'#ffb02a', emo:'🟠' },
+  gem:       { n:'Rough Gem',      c:'#ff5a9a', emo:'💎' },
+  pearl:     { n:'River Pearl',    c:'#f4eee0', emo:'⚪' },
+  prime:     { n:'Prime Pelt',     c:'#e0b070', emo:'🦊' },
+});
+Object.assign(NODE_T, {
+  oaklog:{k:'wood',lv:1,xp:6,find:1,bonus:1,rg:5}, birchlog:{k:'wood',lv:3,xp:9,find:.9,bonus:.7,rg:6}, ironwood:{k:'wood',lv:5,xp:13,find:.7,bonus:.4,rg:9},
+  silverbark:{k:'wood',lv:7,xp:18,find:.5,bonus:.15,rg:15}, elderwood:{k:'wood',lv:9,xp:28,find:.3,bonus:0,rg:30},
+});
+Object.assign(GATHER_N, { wood:'Woodcutting', butch:'Butchering' });
+const WOOD_POOL=[['route1',['oaklog','oaklog','oaklog']],['mistfen',['oaklog']],['brookhollow',['oaklog','oaklog']],['silverroad',['birchlog','birchlog','silverbark']],['silverroad2',['birchlog','silverbark','birchlog']],
+ ['bramble1',['ironwood','ironwood']],['bramble2',['ironwood','silverbark']],['mistwood',['ironwood','elderwood']],['saltroad',['oaklog','birchlog']],['dusk',['oaklog']]]
+; let _woodDone=0; function addWoodNodes(){ if(_woodDone) return; _woodDone=1; WOOD_POOL.forEach(([k,list])=>{ if(MAPS[k]) NODE_POOL[k]=(NODE_POOL[k]||[]).concat(list); }); }
+function toolsInit(){
+  if(!G) return { own:{}, eq:{} }; const t=G.tools=G.tools||{ own:{}, eq:{} };
+  const have=k=>(t.own[k]||[]).length>0;
+  if(G.flags && G.flags.pickaxe && !have('pick')) giveTool('pick',1,1);
+  if(hasSkill('fisher') && !have('rod')) giveTool('rod',0,1);
+  if(hasSkill('cook') && !have('pan')) giveTool('pan',0,1);
+  if(!have('knife')) giveTool('knife',0,1);
+  return t; }
+function giveTool(k,tier,quiet){ const t=G.tools=G.tools||{ own:{}, eq:{} }; t.own[k]=t.own[k]||[];
+  if(!t.own[k].includes(tier)){ t.own[k].push(tier); t.own[k].sort((a,b)=>a-b); }
+  if(t.eq[k]==null || t.eq[k]<tier) t.eq[k]=tier;
+  if(k==='pick') G.flags.pickaxe=1;
+  if(!quiet) toast(`New tool: ${toolName(k,tier)}`); }
+const toolTier = k => { const t=toolsInit(); return t.eq[k]!=null ? t.eq[k] : -1; };
+const toolBest = k => { const o=toolsInit().own[k]||[]; return o.length?o[o.length-1]:-1; };
+function toolFx(sk){ const k=Object.keys(TOOL_KINDS).find(x=>TOOL_KINDS[x].sk===sk); const tr=k&&G?toolTier(k):-1; return tr<0?{y:0,r:0,x:0}:TOOL_TIERS[tr]; }
+const toolName = (k,tier) => tier<=0 ? TOOL_KINDS[k].base : `${TOOL_TIERS[tier].n} ${TOOL_KINDS[k].n}`;
+const toolFxLine = T => T.y ? `+${Math.round(T.y*100)}% yield · +${Math.round(T.r*100)}% rare finds · +${Math.round(T.x*100)}% XP` : 'A basic tool with no bonuses.';
+const toolIc = (k,tier,px) => `<span class="tic" style="--c:${tier>=0?TOOL_TIERS[tier].c:'#5a4a3a'};width:${px||40}px;height:${px||40}px;font-size:${Math.round((px||40)*.55)}px">${TOOL_KINDS[k].emo}</span>`;
+function skLevel(sk){ return sk==='cook' ? cookInit().lv : sk==='fish' ? fishInit().lv : (gathInit()[sk]||{lv:1}).lv; }
+function toolHow(k){ return { hatchet:'Buy one at a Vault Mart to start woodcutting.', pick:'Hadrik\'s "Tools of the Trade" quest, or a Vault Mart.', rod:'Learn Fishing from Old Pike at the Hearthvale pond.', pan:'Learn Cooking from Cook Marta in the Guild Hall.', knife:'' }[k]; }
+function toolsCard(redraw){
+  const t=toolsInit(), c=el('div','card toolcard'); c.appendChild(el('div','tt-title','Tools'));
+  Object.entries(TOOL_KINDS).forEach(([k,K])=>{ const tr=t.eq[k]!=null?t.eq[k]:-1, T=tr>=0?TOOL_TIERS[tr]:null, n=(t.own[k]||[]).length;
+    const r=el('div','toolrow'+(T?'':' none'),`${toolIc(k,tr,40)}<div style="flex:1;min-width:0"><div class="small" style="opacity:.75">${GATHER_N[K.sk]||'Cooking'}</div><b style="color:${T?T.c:'#a89878'}">${T?toolName(k,tr):'No '+K.n.toLowerCase()}</b><div class="small">${T?toolFxLine(T):toolHow(k)}</div></div>${n>1?`<span class="small">${n} owned ▸</span>`:''}`);
+    r.onclick=async()=>{ const own=(t.own[k]||[]).slice().reverse(); if(own.length<2) return;
+      const i=await choose(`Equip which ${K.n.toLowerCase()}?`, own.map(x=>toolName(k,x)+(t.eq[k]===x?' (equipped)':'')).concat(['Cancel']));
+      if(i<own.length){ t.eq[k]=own[i]; save(true); redraw&&redraw(); } };
+    c.appendChild(r); });
+  return c; }
+// Vault Mart: Copper and Iron tools
+function martToolsSection(host, redraw){
+  host.appendChild(el('div','tt-title','Tools'));
+  Object.entries(TOOL_KINDS).forEach(([k,K])=>{ [1,2].forEach(tier=>{ if(toolBest(k)>=tier) return; const T=TOOL_TIERS[tier], pr=skillPrice(T.price);
+    if(tier===2 && toolBest(k)<1) return;
+    const c=el('div','card row'); c.style.margin='8px 0'; c.insertAdjacentHTML('beforeend',toolIc(k,tier,48));
+    const note = k==='rod'&&!hasSkill('fisher') ? ' · needs Fishing' : k==='pan'&&!hasSkill('cook') ? ' · needs Cooking' : '';
+    c.appendChild(el('div','',`<b style="color:${T.c}">${toolName(k,tier)}</b><div class="small">${toolFxLine(T)}${note}</div>`)).style.flex='1';
+    const b=el('div','btn sm'+(G.gold<pr?' dis':''),`${pr.toLocaleString()}g`); b.onclick=()=>{ if(G.gold<pr) return; G.gold-=pr; giveTool(k,tier); sfx('coin'); updateHud(); save(true); redraw(); };
+    c.appendChild(b); host.appendChild(c); }); }); }
+// Hadrik's toolsmithing (anyone can order; no Smithing skill needed)
+function openToolsmith(){
+  const sc=screen('Toolsmith', ()=>save(true));
+  const draw=()=>{ sc.body.innerHTML=''; toolsInit();
+    sc.body.appendChild(el('div','card small','"Bring me the metal, a few good logs for the haft and some hide for the grip, and I\'ll make you a tool worth carrying." Hadrik'));
+    sc.body.appendChild(el('div','gold',`<b>${G.gold.toLocaleString()} g</b>`)).style.margin='6px 2px';
+    Object.entries(TOOL_KINDS).forEach(([k,K])=>{ const best=toolBest(k), next=Math.max(2,best+1), T=TOOL_TIERS[next];
+      const c=el('div','card'); c.style.margin='8px 0';
+      if(!T){ c.innerHTML=`<div class="row" style="gap:10px">${toolIc(k,best,44)}<div><b style="color:${TOOL_TIERS[best].c}">${toolName(k,best)}</b><div class="small">The finest ${K.n.toLowerCase()} there is.</div></div></div>`; sc.body.appendChild(c); return; }
+      const lvOk=!T.lv || skLevel(K.sk)>=T.lv, ok=lvOk && hasMats(T.craft) && G.gold>=T.fee;
+      c.innerHTML=`<div class="row" style="gap:10px">${toolIc(k,next,44)}<div style="flex:1"><b style="color:${T.c}">${toolName(k,next)}</b><div class="small">${toolFxLine(T)}</div>
+        <div class="small" style="margin-top:3px">${matLine(T.craft,true)} · ${T.fee.toLocaleString()}g${T.lv?` · ${lvOk?'':'<span style="color:#ff8a7a">'}needs ${GATHER_N[K.sk]||'Cooking'} Lv ${T.lv}${lvOk?'':'</span>'}`:''}</div></div></div>`;
+      const b=el('div','btn sm gold'+(ok?'':' dis'),'Forge it'); b.style.marginTop='6px';
+      b.onclick=()=>{ if(!ok) return toast(!lvOk?`Needs ${GATHER_N[K.sk]||'Cooking'} Lv ${T.lv}.`:'Missing materials or gold.'); for(const [m,q] of Object.entries(T.craft)) useMat(m,q); G.gold-=T.fee; sfx('anvil'); giveTool(k,next); flashScreen&&flashScreen(); updateHud(); save(true); draw(); };
+      c.appendChild(b); sc.body.appendChild(c); });
+  };
+  draw();
+}
+async function toolRare(sk, extraChance){ const fx=toolFx(sk), m=TOOL_RARE[sk]; if(!m || Math.random() >= fx.r+(extraChance||0)) return null; addMat(m,1); toast(`Rare find: ${MATS[m].n}!`); return m; }
 
 // ---------- placement ----------
 function reachCount(m, extra, st){
@@ -6076,7 +6182,7 @@ function placeNodes(id){
     m.nodes.push({ x, y, t:pool[m.nodes.length] });
   }
 }
-function ensureNodes(m){ if(m._np) return; m._np=1; const id=Object.keys(MAPS).find(k=>MAPS[k]===m); if(id && NODE_POOL[id]) placeNodes(id); }
+function ensureNodes(m){ if(m._np) return; m._np=1; addWoodNodes(); const id=Object.keys(MAPS).find(k=>MAPS[k]===m); if(id && NODE_POOL[id]) placeNodes(id); }
 function nodeAt(m,x,y){ ensureNodes(m); return (m.nodes||[]).find(n=>n.x===x&&n.y===y); }
 const nodeKey = (n) => G.map+':'+n.x+','+n.y;
 const regrowMs = n => (NODE_T[n.t].rg||5)*60000;
@@ -6085,21 +6191,25 @@ function nodeReady(n){ gathInit(); const t=G.nodes[nodeKey(n)]; return !t || Dat
 // ---------- harvesting ----------
 async function harvestNode(n){
   const T=NODE_T[n.t], c=gathInit()[T.k], M=MATS[n.t];
-  if(T.k==='mine' && !G.flags.pickaxe) return say(["The rock is too hard to break with your bare hands.", "Forgemaster Hadrik at the Hearthvale Forge could make you a pickaxe."]);
+  if(T.k==='mine' && toolTier('pick')<0) return say(["The rock is too hard to break with your bare hands.", "Forgemaster Hadrik at the Hearthvale Forge could make you a pickaxe, or a Vault Mart can sell you one."]);
+  if(T.k==='wood' && toolTier('hatchet')<0) return say(["A sturdy tree with good straight wood.", "You'd need a hatchet to fell it. Vault Marts sell them, and Forgemaster Hadrik makes better ones."]);
+  const W=T.k==='wood';
   if(!nodeReady(n)){ const left=Math.ceil((regrowMs(n)-(Date.now()-G.nodes[nodeKey(n)]))/60000);
-    return say([T.k==='mine'?`The vein is picked clean. It should be worth mining again in about ${left} min.`:`Only stems are left. It will grow back in about ${left} min.`]); }
-  if(c.lv<T.lv) return say([`${T.k==='mine'?'This '+M.n+' vein':'This '+M.n} needs ${GATHER_N[T.k]} Lv ${T.lv}. (You're Lv ${c.lv}.)`,
-    T.k==='mine'?'Mine easier veins to build up your skill.':'Gather easier herbs to build up your skill.']);
+    return say([T.k==='mine'?`The vein is picked clean. It should be worth mining again in about ${left} min.`:W?`Only a stump is left. A new tree will be ready in about ${left} min.`:`Only stems are left. It will grow back in about ${left} min.`]); }
+  if(c.lv<T.lv) return say([`${T.k==='mine'?'This '+M.n+' vein':W?'This '+M.n.replace(' Log','')+' tree':'This '+M.n} needs ${GATHER_N[T.k]} Lv ${T.lv}. (You're Lv ${c.lv}.)`,
+    T.k==='mine'?'Mine easier veins to build up your skill.':W?'Chop easier trees to build up your skill.':'Gather easier herbs to build up your skill.']);
   if(!G.flags.gath_tip){ G.flags.gath_tip=1; await say([T.k==='mine'?"You kneel by the glittering rock and get to work.":"You carefully gather the plant, roots and all.",
     "Ore and herbs go to your materials. Hadrik forges with ore; Liora brews with herbs.","Harvested spots regrow after a few minutes."]); }
-  sfx(T.k==='mine'?'pick':'pluck'); await sleep(220); if(T.k==='mine'){ sfx('pick'); await sleep(220); }
+  if(W && !G.flags.wood_tip){ G.flags.wood_tip=1; await say(["You set your feet and swing the hatchet into the trunk.","Logs go to your materials. Hadrik uses them for tool hafts.","Felled trees grow back after a few minutes."]); }
+  sfx(T.k==='mine'||W?'pick':'pluck'); await sleep(220); if(T.k==='mine'||W){ sfx('pick'); await sleep(220); }
+  const fx=toolFx(T.k);
   G.nodes[nodeKey(n)]=Date.now(); STATIC.key='';
-  if(T.find!=null && Math.random() >= T.find + (c.lv-T.lv)*.015){
+  if(T.find!=null && Math.random() >= T.find + (c.lv-T.lv)*.015 + fx.r*2){
     sfx('break'); await gathXp(T.k, Math.ceil(T.xp/3)); save(true);
     return say([n.t==='mithril'?'The vein glimmers… then crumbles to worthless rock. Mythril never gives itself up easily.':`You chip away, but only rubble comes loose. No ${M.n} this time.`]); }
-  const bm=T.bonus??1; let q=1; if(Math.random()<c.lv*.06*bm) q++; if(c.lv>=8 && Math.random()<.25*bm) q++;
+  const bm=T.bonus??1; let q=1; if(Math.random()<c.lv*.06*bm) q++; if(c.lv>=8 && Math.random()<.25*bm) q++; if(Math.random()<fx.y) q++;
   addMat(n.t,q);
-  playJingle('item'); toast(`+${q} ${M.n}`);
+  playJingle('item'); toast(`+${q} ${M.n}`); await toolRare(T.k);
   await gathXp(T.k, T.xp); save(true);
   for(const t of questEvent('gather',{mat:n.t,q})) toast(t);
 }
@@ -6108,6 +6218,16 @@ async function harvestNode(n){
 const GNODE_IMG = GATHER_ART ? loadImg('art/gather_nodes.webp?v=1') : null;
 function drawNode(c, n, x, y, s, t){
   const ready=nodeReady(n), T=NODE_T[n.t], col=MATS[n.t].c;
+  if(T.k==='wood'){
+    c.fillStyle='rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x+s*.5,y+s*.9,s*.36,s*.1,0,0,7); c.fill();
+    if(!ready){ c.fillStyle='#6a4a2a'; c.fillRect(x+s*.38,y+s*.68,s*.24,s*.22); c.fillStyle='#c8a070'; c.beginPath(); c.ellipse(x+s*.5,y+s*.68,s*.12,s*.05,0,0,7); c.fill(); return; }
+    const sway=Math.sin(t/900+n.x*2)*s*.015, bark={oaklog:'#5a3a1e',birchlog:'#e8e4d8',ironwood:'#4a4a52',silverbark:'#b8c8d8',elderwood:'#4a3058'}[n.t]||'#5a3a1e',
+      leaf={oaklog:['#2f6a2a','#4a8a3a'],birchlog:['#7aa83a','#a8c850'],ironwood:['#2a4a3a','#3a5a48'],silverbark:['#7ab8c8','#b8e0e8'],elderwood:['#5a3a8a','#8a5ac8']}[n.t]||['#2f6a2a','#4a8a3a'];
+    c.fillStyle=bark; c.fillRect(x+s*.42,y+s*.45,s*.16,s*.45);
+    if(n.t==='birchlog'){ c.fillStyle='#2a2a2a'; [[.47,.55],[.5,.7],[.45,.8]].forEach(([a,b])=>c.fillRect(x+s*a,y+s*b,s*.07,s*.025)); }
+    [[.5,.3,.3,0],[.32,.42,.2,1],[.68,.42,.2,1],[.5,.14,.2,1]].forEach(([a,b,r,i])=>{ c.fillStyle=leaf[i]; c.beginPath(); c.arc(x+s*a+sway,y+s*b,s*r,0,7); c.fill(); });
+    if(n.t==='elderwood'||n.t==='silverbark'){ const tw=(Math.sin(t/350+n.y)+1)/2; c.fillStyle=`rgba(255,255,255,${.55*tw})`; c.beginPath(); c.arc(x+s*.58+sway,y+s*.22,s*.03,0,7); c.fill(); }
+    return; }
   if(GNODE_IMG && GNODE_IMG.complete && GNODE_IMG.naturalWidth){
     const cw=GNODE_IMG.naturalWidth/4, ch=GNODE_IMG.naturalHeight/3, i=MATS[n.t].gi, w=s*1.15, h=w*ch/cw;
     c.save(); if(ready){ const tw=(Math.sin(t/400+n.x*3+n.y)+1)/2; c.shadowColor=MATS[n.t].c; c.shadowBlur=s*.12*tw; } if(!ready){ c.globalAlpha=.45; c.filter='grayscale(.85) brightness(.8)'; }
@@ -6127,10 +6247,10 @@ function drawNode(c, n, x, y, s, t){
   }
 }
 function gathCard(){
-  const g=gathInit(), row=k=>{ const c=g[k], need=craftNeed(c.lv); return `<div class="row" style="justify-content:space-between;margin-top:4px"><b>${k==='mine'?ui('pick',18):k==='fish'?skIcon('sk_fishing',18,'vertical-align:middle'):'🌿'} ${GATHER_N[k]} Lv ${c.lv}${k==='mine'&&!G.flags.pickaxe?' <span class="small" style="color:#ff9a7a">(needs a pickaxe)</span>':''}</b><span class="small">${c.lv>=CRAFT_MAX?'MASTER':c.xp+' / '+need+' XP'}</span></div>`; };
+  const g=gathInit(), row=k=>{ const c=g[k], need=craftNeed(c.lv); return `<div class="row" style="justify-content:space-between;margin-top:4px"><b>${k==='mine'?ui('pick',18):k==='wood'?'🪓':k==='butch'?'🔪':k==='fish'?skIcon('sk_fishing',18,'vertical-align:middle'):'🌿'} ${GATHER_N[k]} Lv ${c.lv}${k==='mine'&&!G.flags.pickaxe?' <span class="small" style="color:#ff9a7a">(needs a pickaxe)</span>':''}</b><span class="small">${c.lv>=CRAFT_MAX?'MASTER':c.xp+' / '+need+' XP'}</span></div>`; };
   if(hasSkill('fisher')) fishInit();
   const ck=hasSkill('cook')?cookInit():null;
-  return el('div','card',`<div class="small">Gathering</div>${row('mine')}${row('herb')}${hasSkill('fisher')?row('fish'):''}${ck?`<div class="row" style="justify-content:space-between;margin-top:4px"><b>${skIcon('sk_cooking',18,'vertical-align:middle')} Cooking Lv ${ck.lv}</b><span class="small">${ck.lv>=CRAFT_MAX?'MASTER':ck.xp+' / '+craftNeed(ck.lv)+' XP'}</span></div>`:''}`);
+  return el('div','card',`<div class="small">Gathering</div>${row('mine')}${row('herb')}${row('wood')}${row('butch')}${hasSkill('fisher')?row('fish'):''}${ck?`<div class="row" style="justify-content:space-between;margin-top:4px"><b>${skIcon('sk_cooking',18,'vertical-align:middle')} Cooking Lv ${ck.lv}</b><span class="small">${ck.lv>=CRAFT_MAX?'MASTER':ck.xp+' / '+craftNeed(ck.lv)+' XP'}</span></div>`:''}`);
 }
 
 const bondIc = px => `<span style="display:inline-block;width:${px}px;height:${px}px;background:url(art/bond_heart.webp?v=1) center/contain no-repeat;vertical-align:middle;margin-right:4px"></span>`;
@@ -8810,6 +8930,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-07-tools', date:'Dec 7, 2026', title:'Tools, Woodcutting and Butchering',
+    body:'Every gathering skill now has its own tool!\n\n• TOOLS: Pickaxes, Hatchets, Fishing Rods, Cookware and Butcher Knives each have a slot in the new Tools card on the Gear screen. Better tools give more yield, more rare finds and more skill XP.\n• TIERS: Worn → Copper → Iron → Silver → Black Metal → Mythril. Vault Marts sell Copper and Iron tools. Forgemaster Hadrik forges Iron and better: ask him to "Have tools made" at the Hearthvale Forge (no Smithing needed). Higher tiers need logs, hide, metal and a skill level.\n• WOODCUTTING: A new skill. Buy a hatchet and chop trees on Whisperwood Trail, the Silver Road, the Bramble and Mistwood for Oak, Birch, Ironwood, Silverbark and Elderwood logs.\n• BUTCHERING: A new skill. Every hunt now trains it, and higher levels give more meat and hide.\n• RARE FINDS: Tree Amber, Rough Gems, River Pearls and Prime Pelts.\n• Your current progress carries over: you keep your pickaxe and get starter tools for the skills you know.' },
   { id:'2026-12-06-early', date:'Dec 6, 2026', title:'Easier start and a socket service',
     body:'• The Gem Atelier\'s Socket tab can now cut a socket into gear that has none (one socket per piece). The price depends on the gear\'s level and rarity. Great for fitting a Ward Orb before a tough tower.\n• Whisperwood Trail\'s monsters are a little weaker, Warden Elric now gives 8 potions, and until Lv 10 you catch your breath after each win (+20% HP).' },
   { id:'2026-12-06-hunt', date:'Dec 6, 2026', title:'Hunting, Fishing and Cooking',
@@ -9724,7 +9846,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207213339';   // stamped with a new id on every release
+const BUILD='20261207215323';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
