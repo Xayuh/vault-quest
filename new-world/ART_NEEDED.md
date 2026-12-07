@@ -60,4 +60,4 @@ Everything below is already wired into the game. Until the art exists, the game 
 | ✅ mon_whitewolf.webp | The White Wolf (your Wolf Form): horse-sized white wolf, dark black-violet flame along its mane, facing right | Lunarfang, whitened |
 | ✅ npc_valerian.webp | Prince Valerian (Moonspire cutaway) | No portrait |
 | ✅ npc_yusuke.webp | Yusuke Endo, classmate in round glasses who takes notes | No portrait |
-| bgx_silverroad.webp / bgx_bramble.webp | Silver Road and Bramble Deeps battle backdrops | Brookhollow / Thornwood backdrops |
+| ✅ bgx_silverroad.webp / bgx_bramble.webp | Silver Road and Bramble Deeps battle backdrops | Brookhollow / Thornwood backdrops |

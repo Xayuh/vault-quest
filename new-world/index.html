@@ -7520,7 +7520,7 @@ Object.assign(ANIMAL_POOL, { silverroad:['deer','boar','elk'], silverroad2:['boa
 
 Object.assign(MAPS, {
   silverroad: {
-    name:'The Silver Road', kind:'route', bg:'bgx_brookhollow',
+    name:'The Silver Road', kind:'route', bg:'bgx_silverroad',
     tiles:[
       'TTTTTTTTTT==TTTTTTTTTT',
       'T,,,,.....==.....,,,,T',
@@ -7551,7 +7551,7 @@ Object.assign(MAPS, {
     chests:[ { id:'sr1', x:1, y:1, item:'maxpotion', qty:2 }, { id:'sr2', x:20, y:11, item:'rs_earth', qty:1 } ],
   },
   silverroad2: {
-    name:'Silver Road — Greywater Fork', kind:'route', bg:'bgx_brookhollow',
+    name:'Silver Road — Greywater Fork', kind:'route', bg:'bgx_silverroad',
     tiles:[
       'TTTTTTTTTTTTTTTTTTTTTT',
       'T,,,,,,....rr....,,,,T',
@@ -7588,10 +7588,10 @@ MAPS.brookhollow.warps.push({ x:21, y:8, to:'silverroad', tx:1, ty:6, req:'beat_
 MAPS.brookhollow.signs.push({ x:20, y:7, text:'EAST — The Silver Road to Sylvaris.' });
 
 (function(){
-  MAPS.bramble1 = genDungeon('bramble1', 8642, { name:'Bramble Deeps', bg:'bgx_thornwood', up:['silverroad',10,1], down:'bramble2',
+  MAPS.bramble1 = genDungeon('bramble1', 8642, { name:'Bramble Deeps', bg:'bgx_bramble', up:['silverroad',10,1], down:'bramble2',
     enc:{ rate:.1, list:[['mosstitan',48,51,25],['fangweb',48,50,18],['howlfang',48,51,20],['gargant',49,51,15],['bogmonarch',50,51,4],['goldem',50,51,3]] },
     chests:[['maxpotion',2],['greatorb',4,1],['rs_verdant',1]] });
-  MAPS.bramble2 = genDungeon('bramble2', 97531, { name:'Bramble Deeps — the Hunt\'s Bowl', bg:'bgx_thornwood', up:['bramble1',null,null],
+  MAPS.bramble2 = genDungeon('bramble2', 97531, { name:'Bramble Deeps — the Hunt\'s Bowl', bg:'bgx_bramble', up:['bramble1',null,null],
     enc:{ rate:.11, list:[['mosstitan',49,52,25],['lunarfang',49,52,18],['gargant',50,52,20],['dreadarmor',50,52,15],['bogmonarch',51,52,5],['goldem',51,52,4]] },
     chests:[['revive',2],['maxpotion',2,1],['rs_earth',1]] });
   const link=(from,to)=>{ const w=MAPS[from].warps.find(w=>w.to===to); const tw=MAPS[to].warps.find(w=>w.to===from); w.tx=tw.x; w.ty=tw.y; w.adj=1; };
@@ -8855,7 +8855,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207011147';   // stamped with a new id on every release
+const BUILD='20261207011814';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
