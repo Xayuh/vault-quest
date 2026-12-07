@@ -113,6 +113,9 @@ html,body{margin:0;height:100%;background:#120807;color:#f6e7c8;font-family:"Tre
 .bsp.enter{opacity:0;transform:scale(.2)}
 
 .fx{position:absolute;pointer-events:none;background-repeat:no-repeat;background-size:600% 100%;z-index:3}
+.fx2{mix-blend-mode:screen;z-index:4}
+#battle .stage.shake{animation:bshake .32s linear 2}
+@keyframes bshake{0%,100%{translate:0 0}25%{translate:-4px 2px}50%{translate:3px -3px}75%{translate:-2px -1px}}
 .orb{position:absolute;width:34px;height:34px;border-radius:50%;z-index:4;background:radial-gradient(circle at 35% 30%,#fff6c8,#e7b453 35%,#8a4b12 70%);border:2px solid #5a2a0a;box-shadow:0 0 12px #ffd98a}
 .orb::after{content:"";position:absolute;left:0;right:0;top:50%;height:3px;background:#5a2a0a;transform:translateY(-50%)}
 .orb.wob{animation:wob .5s}
@@ -6441,6 +6444,36 @@ function playFx(side, fxKey, flip){
     const iv=setInterval(()=>{ fr++; if(fr>5){ clearInterval(iv); f.remove(); res(); return; } f.style.backgroundPosition=`${fr*20}% 0`; },65);
   });
 }
+// rune x weapon attack effects (effect-only strips on black, blended with 'screen'):
+//   fx_w_<style>.webp  weapon motion, tinted to the rune's colour      fx_r_<rune>.webp  rune burst on the target
+//   fx_lw_<rune>.webp  legendary weapon (rune + its own weapon type): one unique, bigger effect
+const fxImg=k=>{ const im=loadImg(`art/${k}.webp`); return im.complete&&im.naturalWidth?im:null; };
+function hexHue(c){ const n=parseInt(c.slice(1),16), r=(n>>16&255)/255, g=(n>>8&255)/255, b=(n&255)/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; if(!d) return 0;
+  let h= mx===r ? ((g-b)/d)%6 : mx===g ? (b-r)/d+2 : (r-g)/d+4; return Math.round(h*60+360)%360; }
+function atkFxPlan(){ const st=heroStyle(), R=G.rune&&RUNES.find(r=>r.id===G.rune);
+  if(R && fxImg('fx_lw_'+R.id)) return { lw:'fx_lw_'+R.id, c:R.c };            // a rune awakens its legendary weapon
+  const el=heroElem(), E=el&&el!=='Neutral'?RUNES.find(r=>r.id===el.toLowerCase()):R;  // otherwise the weapon's own element
+  const w=fxImg('fx_w_'+st)?'fx_w_'+st:null, b=E&&fxImg('fx_r_'+E.id)?'fx_r_'+E.id:null;
+  if(!w&&!b) return null; return { w, b, c:E?E.c:null }; }
+function preloadAtkFx(){ const st=heroStyle(), el=(heroElem()||'').toLowerCase(); ['fx_w_'+st,'fx_r_'+el].concat(G.rune?['fx_r_'+G.rune,'fx_lw_'+G.rune]:[]).forEach(k=>loadImg(`art/${k}.webp`)); }
+function playStrip(side, key, o){
+  o=o||{}; return new Promise(res=>{
+    const tgt=$(spSel(side)), st=$('#battle .stage'); if(!tgt||!st) return res();
+    const r=tgt.getBoundingClientRect(), sr=st.getBoundingClientRect(), sz=r.width*(o.k||1.4);
+    const f=el('div','fx fx2'); f.style.cssText=`width:${sz}px;height:${sz}px;left:${r.left-sr.left+(r.width-sz)/2}px;top:${r.top-sr.top+(r.height-sz)/2+(o.dy||0)*r.height}px;background-image:url(art/${key}.webp);${o.filter?'filter:'+o.filter+';':''}${o.flip?'transform:scaleX(-1)':''}`;
+    st.appendChild(f); let fr=0; if(o.shake) st.classList.add('shake');
+    const iv=setInterval(()=>{ fr++; if(fr>5){ clearInterval(iv); f.remove(); st.classList.remove('shake'); res(); return; } f.style.backgroundPosition=`${fr*20}% 0`; },o.ms||70);
+  });
+}
+async function playAtkFx(side, flip, plan){
+  plan=plan||atkFxPlan(); if(!plan) return;
+  sfx(FX_SND.slash||'hit');
+  if(plan.lw){ await playStrip(side, plan.lw, { k:1.9, flip, shake:1, ms:80 }); return; }
+  const tint=plan.c?`sepia(1) saturate(4) hue-rotate(${hexHue(plan.c)-38}deg) brightness(1.15)`:'';
+  const a = plan.w ? playStrip(side, plan.w, { k:1.5, flip, filter:tint }) : Promise.resolve();
+  if(plan.b){ await sleep(plan.w?180:0); await playStrip(side, plan.b, { k:1.35, ms:75 }); }
+  await a;
+}
 async function hitAnim(side){ const d=$(spSel(side)); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); await sleep(400); d.classList.remove('hit'); }
 async function lunge(side){ const d=$(spSel(side)); d.classList.add('lunge'); await sleep(180); d.classList.remove('lunge'); await sleep(120); }
 
@@ -6542,7 +6575,7 @@ async function doMove(side, mvIdx, tgt){
     if(!isFoeSide(side)){ B.hitBy=B.hitBy||{}; B.hitBy[fside]=side; } else if(fside==='p') B.hitP=side;
     let endured=false; if(foe.hero && r.dmg>=foe.hp && foe.hp>1 && tb('endure') && !B.endured){ r.dmg=foe.hp-1; B.endured=1; endured=true; }
     if(!endured && bk(foe,'g',4) && G.team.includes(foe) && r.dmg>=foe.hp && foe.hp>1 && !B['ls'+foe.uid]){ r.dmg=foe.hp-1; B['ls'+foe.uid]=1; endured=true; }
-    await playFx(fside, M.fx, isFoeSide(side));
+    { const plan=user.hero&&M.wpn?atkFxPlan():null; await (plan?playAtkFx(fside,isFoeSide(side),plan):playFx(fside, M.fx, isFoeSide(side))); }
     hitAnim(fside);
     const dealt=await dealDamage(fside, foe, r.dmg, r.T);
     if(foe.hero && G.team.includes(foe) && foe.hp>0 && foe.hp<stats(foe).hp*.3 && C() && C().hp>0 && bk(C(),'k',2) && !B.mendB){ B.mendB=1; await playFx('p','heal'); await changeHp('p',foe,Math.floor(stats(foe).hp*.2)); await bMsg(`${mName(C())} mends ${G.name}!`,800); }
@@ -6858,6 +6891,7 @@ async function startBattle(opts){
   B={ opts, foe:opts.team, fi:0, pi:G.team.findIndex(m=>m.hero), ci:-1, pS:{atk:0,def:0,spd:0}, cS:{atk:0,def:0,spd:0}, eS:{atk:0,def:0,spd:0}, fS:{atk:0,def:0,spd:0}, sum:opts.summons||null, si:-1, part:new Set() };
   if(B.pi<0) B.pi=0; B.ci=nextComp(-1);
   B.sky = outdoorMap(curMap()) ? { night:isNight(), k:wxNow() } : null;
+  try{ preloadAtkFx(); }catch(e){}
   sfx('encounter'); playMusic((opts.kind==='boss'||opts.legendary||(opts.trainer&&opts.trainer.master))?'boss':'battle');
   B.part.add(P().uid); if(C()) B.part.add(C().uid);
   for(const m of [...G.team,...B.foe,...(B.sum||[])]){ m.ward=0; m.bleed=0; m.bleedB=0; m.soak=0; }
@@ -9597,7 +9631,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207153430';   // stamped with a new id on every release
+const BUILD='20261207154441';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
