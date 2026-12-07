@@ -7539,9 +7539,9 @@ Object.assign(MAPS, {
     enc:{ rate:.13, list:[['howlfang',47,50,25],['gargant',47,50,20],['hornfiend',48,50,14],['dreadarmor',48,51,15],['mosstitan',49,51,14],['lunarfang',49,51,8],['geolith',50,51,4]] },
     warps:[ {x:0,y:6,to:'brookhollow',tx:20,ty:8}, {x:21,y:6,to:'silverroad2',tx:1,ty:6}, {x:10,y:0,to:'bramble1',tx:null,ty:null}, {x:11,y:0,to:'bramble1',tx:null,ty:null} ],
     npcs:[
-      { id:'sr_hunt1', x:6, y:4, sp:['R',3], vest:'#8a6a1a', name:'Gilded Hunter', walk:'hunter', dir:'down', trainer:{ team:[['howlfang',48],['gargant',48]], gold:2200,
+      { id:'sr_hunt1', x:6, y:4, sp:['R',3], vest:'#8a6a1a', portrait:'npc_hunter', name:'Gilded Hunter', walk:'hunter', dir:'down', trainer:{ team:[['howlfang',48],['gargant',48]], gold:2200,
         intro:["Gold arrows, brass plaques, the crown's own warrant. This forest belongs to the Gilded Hunt now.","…Wait. White hair. Huntmaster Dorne pays triple for that."], lose:"The Huntmaster's going to write this in his ledger. In red." } },
-      { id:'sr_hunt2', x:16, y:9, sp:['R',1], vest:'#8a6a1a', name:'Gilded Archer', walk:'hunter', dir:'left', trainer:{ team:[['lunarfang',49],['dreadarmor',49]], gold:2400,
+      { id:'sr_hunt2', x:16, y:9, sp:['R',1], vest:'#8a6a1a', portrait:'npc_hunter', name:'Gilded Archer', walk:'hunter', dir:'left', trainer:{ team:[['lunarfang',49],['dreadarmor',49]], gold:2400,
         intro:["You tore down a Hunt plaque. Those are crown property.","Corvin says you can tell a lot about a man by what he pulls off a tree."], lose:"Keep walking. The Bramble Deeps will finish what I started." } },
     ],
     signs:[ { x:9, y:5, text:'BY WARRANT OF THE CROWN — THE GILDED HUNT. Every beast within these trees is quarry. Interference is treason.' },
@@ -7571,7 +7571,7 @@ Object.assign(MAPS, {
     warps:[ {x:0,y:6,to:'silverroad',tx:20,ty:6}, {x:21,y:6,to:'sylvaris_gate',tx:1,ty:6, req:'sylvaris_open',
       reqMsg:["The Silver Road climbs toward a white city on a cliff, with islands of stone floating in the sky above it.","Sylvaris. The festival banners are already up.","(Sylvaris and the vault are Part 2 of Act II, coming soon. Thank you for playing this far!)"] } ],
     npcs:[
-      { id:'sr_hunt3', x:4, y:9, sp:['R',3], vest:'#8a6a1a', name:'Gilded Tracker', walk:'hunter', dir:'right', trainer:{ team:[['gargant',50],['howlfang',50]], gold:2600,
+      { id:'sr_hunt3', x:4, y:9, sp:['R',3], vest:'#8a6a1a', portrait:'npc_hunter', name:'Gilded Tracker', walk:'hunter', dir:'right', trainer:{ team:[['gargant',50],['howlfang',50]], gold:2600,
         intro:["Dorne said the demons and the Hollowborn would wear each other down. He didn't say I'd have to watch.","Let's speed it up."], lose:"Fine. Let the demons have you." } },
       { id:'halvard', x:10, y:4, sp:['mon_halvard',0], big:1, name:'Masked Demon', onTalk:n=>halvardScene(n), hideIf:g=>g.flags.halvard_done || !g.flags.beat_br_haruto },
       { id:'sr_ember', x:15, y:4, sp:['R',7], vest:'#8a2a2a', name:'Ember Von Ashford', portrait:'npc_ember', walk:'ember', dir:'left', hideIf:g=>!g.flags.halvard_done,
@@ -8855,7 +8855,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207011814';   // stamped with a new id on every release
+const BUILD='20261207012054';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
