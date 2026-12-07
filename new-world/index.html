@@ -532,6 +532,10 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 #qhud .qh-o.done .qh-bar i{background:linear-gradient(90deg,#4caf50,#9fe39f)}
 #qhud.ready{border-color:#9fe39f;box-shadow:0 0 0 2px #9fe39f44,0 0 18px #6fdc6f66,0 4px 14px #000c;animation:qready 1.6s ease-in-out infinite alternate}
 #qhud.pulse{animation:qpulse .9s ease-out}
+#hud,#hud *{pointer-events:none!important}
+#hud #mailchip{width:auto!important;padding:0 8px!important;gap:1px;color:#ffe3a6;border-color:#ffcf5a;animation:mailpulse 1.8s ease-in-out infinite}
+#hud #mailchip .env{font-size:19px;line-height:1}#hud #mailchip .envx{font-weight:900;color:#ff6a5a;font-size:16px;text-shadow:0 0 6px #ff3a2a}
+@keyframes mailpulse{50%{box-shadow:0 0 12px #ffcf5a99,0 3px 10px #000c}}
 #hud{gap:5px}#hud>.row{gap:5px!important;flex:none}#hud>.row:first-child{flex:1 1 auto;min-width:0}#hud #clock{flex:none;margin-left:5px!important}
 #hud #loc{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:30px}
 #hud #loc::before{display:inline-block;vertical-align:middle;margin-top:-2px}
@@ -577,7 +581,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
-    <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip btn" id="mailchip" title="Mailbox"><img src="art/ic_mailbox.webp" alt="Mail"></div><div class="chip btn" id="fsbtn" title="Full screen"><span class="uix" style="width:18px;height:18px;background-position:50% 33.333%"></span></div><div class="chip" id="goldchip"></div></div></div>
+    <div id="hud" style="display:none"><div class="chip" id="loc"></div><div class="row" style="gap:6px"><div class="chip" id="mailchip" style="display:none"></div><div class="chip" id="goldchip"></div></div></div>
     <div id="qhud" style="display:none"></div>
     <div id="mppill" style="display:none"></div>
     <div id="fade" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s;z-index:55"></div>
@@ -4844,10 +4848,10 @@ function openMenu(){
     <div class="small" style="margin-top:6px">Contracts ${Object.keys(G.caught).length} · Crests ${crestCount()}/${CRESTS.length}${G.house?' · '+ui2(12,18)+' Homeowner':''}</div>`);
   sc.body.appendChild(info);
   const g=el('div','menugrid');
-  menuGroups().forEach(m=>{ const b=el('div','btn menutile',`${m.ic}<div><div class="mt">${m.t}</div><div class="ms">${m.sub}</div></div>`); b.onclick=()=>openGroup(m.k,0); g.appendChild(b); });
-  sc.body.appendChild(g);
+  menuGroups().forEach(m=>{ const b=el('div','btn menutile',`${m.ic}<div><div class="mt">${m.t}</div><div class="ms">${m.sub}</div></div>`); b.dataset.k=m.k; b.onclick=()=>openGroup(m.k,0); g.appendChild(b); });
+  sc.body.appendChild(g); try{ nwBadge(); }catch(e){}
   const row=el('div','menusettings');
-  [[menuIc(2,'⚙'),'Sound',openSound],[uiIcon(6,26),'Save',()=>save()]].forEach(([ic,t,f])=>{ const b=el('div','btn sm',`${ic}<span>${t}</span>`); b.onclick=()=>f(); row.appendChild(b); });
+  [[menuIc(2,'⚙'),'Sound',openSound],[uiIcon(6,26),'Save',()=>save()]].concat((document.fullscreenEnabled||document.webkitFullscreenEnabled)&&window.toggleFS?[['<span style="font-size:18px">⛶</span>','Full screen',()=>{ const x=view().querySelector('.screen .top .btn'); x&&x.click(); toggleFS(); }]]:[]).forEach(([ic,t,f])=>{ const b=el('div','btn sm',`${ic}<span>${t}</span>`); b.onclick=()=>f(); row.appendChild(b); });
   sc.body.appendChild(row);
 }
 
@@ -6356,10 +6360,9 @@ function skyTick(t){
   const nightNow=isNight(); if(nightNow!==SKY_NIGHT){ if(SKY_NIGHT!==null) toast(nightNow?'Night falls. Shops close at 22:00.':'Dawn breaks over the land.'); SKY_NIGHT=nightNow; }
   const bucket=Math.floor(G.tAbs/5); if(bucket!==SKY_HUD){ SKY_HUD=bucket; skyHud(); }
 }
-setTimeout(()=>{ const f=$('#fsbtn'); if(f && !(document.fullscreenEnabled||document.webkitFullscreenEnabled)) f.style.display='none'; },0);
 function skyHud(){
   try{ if(!B && !$('#title')) mapMusic(); }catch(e){}
-  let c=$('#clock'); if(!c){ const loc=$('#loc'); if(!loc) return; c=el('div','chip'); c.id='clock'; c.style.marginLeft='6px'; c.onclick=skyInfo; loc.parentNode.insertBefore(c, loc.nextSibling); const wrap=el('div','row'); wrap.style.gap='0'; loc.parentNode.insertBefore(wrap,loc); wrap.appendChild(loc); wrap.appendChild(c); }
+  let c=$('#clock'); if(!c){ const loc=$('#loc'); if(!loc) return; c=el('div','chip'); c.id='clock'; c.style.marginLeft='6px'; loc.parentNode.insertBefore(c, loc.nextSibling); const wrap=el('div','row'); wrap.style.gap='0'; loc.parentNode.insertBefore(wrap,loc); wrap.appendChild(loc); wrap.appendChild(c); }
   const out=outdoorMap(curMap());
   c.innerHTML=`${ui(isNight()?'moon':'sun',18)}${clockStr()}${out&&wxNow()!=='clear'?ui(WX[wxNow()].ic,18):''}`;
 }
@@ -8690,7 +8693,7 @@ function bindControls(){
   document.addEventListener('keyup',e=>{ if(km[e.key]) press(km[e.key],false); });
   window.addEventListener('resize',resize);
   window.addEventListener('orientationchange',()=>setTimeout(resize,250));
-  const fs=$('#fsbtn'); if(fs) fs.onclick=async()=>{ try{
+  window.toggleFS=async()=>{ try{
       if(document.fullscreenElement||document.webkitFullscreenElement){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); return; }
       const de=document.documentElement; await (de.requestFullscreen||de.webkitRequestFullscreen).call(de);
       try{ await screen.orientation.lock('landscape'); }catch(e){}
@@ -9538,7 +9541,8 @@ const nwNewsUnread = () => { const s=nwNewsSeen(); const i=NEWS.findIndex(n=>n.i
 const nwBadgeCount = () => nwNewsUnread() + nwUnreadMail().length + nwIncoming().length;
 function nwBadge(){
   const c=$('#mailchip'); if(!c) return; const n=nwBadgeCount();
-  c.innerHTML=`<img src="art/ic_mailbox.webp" alt="Mail">${n?`<span class="mbadge">${n>9?'9+':n}</span>`:''}`;
+  c.style.display=n?'':'none'; c.title=n+' new'; c.innerHTML=n?'<span class="env">✉</span><span class="envx">!</span>':'';
+  const t=document.querySelector('.menutile[data-k="mail"] .mt'); if(t) t.innerHTML='Mailbox'+(n?` <b class="dq-dot">${n>9?'9+':n}</b>`:'');
 }
 
 // ---- cloud save: every save is mirrored to your account (at most every 20s) ----
@@ -9720,13 +9724,13 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207194906';   // stamped with a new id on every release
+const BUILD='20261207210733';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
 window.addEventListener('load',()=>{
   bindControls(); resize(); requestAnimationFrame(loop); titleScreen();
-  { const mc=$('#mailchip'); if(mc) mc.onclick=()=>{ if(!UI_BUSY && G) openMailbox(); }; }
+  
   // offer a cloud save on the title screen when it's newer than this device's save
   // sign in or continue as a guest, right away
   nwGate();
