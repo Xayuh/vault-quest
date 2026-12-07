@@ -7764,7 +7764,7 @@ function drawParty(ents,c,ox,oy,s,t){
   for(const {p,i} of partySlots()){ const q=partyPos(i); if(!q) continue; const {a,b}=q; if(a.x===G.x&&a.y===G.y&&!MOVE) continue;
     const k=MOVE?clamp((t-MOVE.t0)/MOVE.dur,0,1):1, fx=b.x+(a.x-b.x)*k, fy=b.y+(a.y-b.y)*k;
     const cx=ox+fx*s+s/2, by=oy+fy*s+s*.95, frame=MOVE&&k<.8&&(a.x!==b.x||a.y!==b.y)?(G.steps%2?1:2):0;
-    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,p.mon?s*.6:s); if(p.mon && walkImg('t_hatchling')) drawPx(c,{walk:'t_hatchling',walkH:.95},a.dir||'down',frame,cx,by,s); else if(p.mon) drawPxMon(c, monSpr('hatchling'), cx, by, s*.6); else drawPx(c,{ walk:p.walk, walkH:p.walkH, sp:p.sp, vest:p.vest },a.dir||'down',frame,cx,by,s); } }); }
+    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,p.mon?s*.6:s); if(p.mon && walkImg('t_hatchling')) drawPx(c,{walk:'t_hatchling',walkH:1.15},a.dir||'down',frame,cx,by,s); else if(p.mon) drawPxMon(c, monSpr('hatchling'), cx, by, s*.6); else drawPx(c,{ walk:p.walk, walkH:p.walkH, sp:p.sp, vest:p.vest },a.dir||'down',frame,cx,by,s); } }); }
 }
 function partyAt(x,y){ for(const {p,i} of partySlots()){ const q=partyPos(i); if(q && q.a.x===x && q.a.y===y) return p; } return null; }
 
@@ -9275,7 +9275,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207031631';   // stamped with a new id on every release
+const BUILD='20261207031854';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
