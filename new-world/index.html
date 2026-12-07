@@ -7288,6 +7288,13 @@ Object.assign(MAPS, {
           intro:["*A horned figure steps out of the ash of the old chapel. The air goes cold.*","*Through your core you feel it: not hunger. Not rage. A plan. Pride. Malice, wearing patience like a cloak.*","…So the White Wolf's forest finally sent us a pup.","Yes, little Hollowborn. I speak. Your crown burned every book that would have warned you."],
           lose:"Hah… hah. Run home and tell your princess. Tell her the Demon King's captains have learned to talk." } },
     ],
+    buildings:[
+      { kind:'house', art:'bld_bh_chapel', artW:2.9, x:9, y:0, w:3, h:1, door:[-9,-9] },
+      { kind:'house', art:'bld_bh_ruin', artW:3.1, x:2, y:1, w:3, h:2, door:[-9,-9] },
+      { kind:'house', art:'bld_bh_ruin2', artW:3.3, x:15, y:1, w:3, h:2, door:[-9,-9] },
+      { kind:'house', art:'bld_bh_ruin2', artW:3.1, x:2, y:10, w:3, h:2, door:[-9,-9] },
+      { kind:'house', art:'bld_bh_ruin', artW:3.1, x:16, y:10, w:3, h:2, door:[-9,-9] },
+    ],
     signs:[ { x:12, y:6, text:'BROOKHOLLOW — What the crown called "acceptable losses."' } ],
     deco:[ ['woodpile',3,6],['haycart',17,7],['well',13,9],['statue',6,1] ],
   },
@@ -7909,10 +7916,10 @@ Object.assign(MAPS, {
       'TTTTTTTTTTTTTTTTTTTTTT',
     ],
     buildings:[
-      { kind:'heal', x:2, y:1, w:5, h:4, door:[4,4], label:'Bell Cistern Shrine', to:'weir_heal' },
-      { kind:'mart', x:15, y:1, w:5, h:4, door:[17,4], label:'Weir Market', to:'weir_mart' },
-      { kind:'cave', x:2, y:11, w:4, h:2, door:[3,12], label:'Old Cistern', dark:1, onEnter:b=>oldCisternDoor(b) },
-      { kind:'cave', x:16, y:11, w:4, h:2, door:[17,12], label:'Lift to the Terraces', onEnter:b=>terraceLift(b) },
+      { kind:'heal', art:'bld_wr_shrine', artW:4.2, x:2, y:1, w:5, h:4, door:[4,4], label:'Bell Cistern Shrine', to:'weir_heal' },
+      { kind:'mart', art:'bld_wr_market', artW:4.4, x:15, y:1, w:5, h:4, door:[17,4], label:'Weir Market', to:'weir_mart' },
+      { kind:'cave', art:'bld_wr_cistern', artW:2.7, x:2, y:11, w:3, h:2, door:[3,12], label:'Old Cistern', dark:1, onEnter:b=>oldCisternDoor(b) },
+      { kind:'cave', art:'bld_wr_lift', artW:3, x:16, y:11, w:3, h:2, door:[17,12], label:'Lift to the Terraces', onEnter:b=>terraceLift(b) },
     ],
     warps:[ {x:10,y:0,to:'sylvaris_gate',tx:10,ty:11}, {x:11,y:0,to:'sylvaris_gate',tx:11,ty:11} ],
     npcs:[
@@ -7951,14 +7958,14 @@ Object.assign(MAPS, {
     ],
     warps:[],
     npcs:[
-      { id:'sy_lift', x:10, y:12, sp:['R',6], vest:'#3a5a6a', name:'Lift Rope', walk:'nell', onTalk:()=>terraceDown() },
+      { id:'sy_lift', x:10, y:12, sp:['R',6], vest:'#3a5a6a', name:'Lift Rope', invis:1, onTalk:()=>terraceDown() },
       { id:'sy_stall', x:7, y:7, sp:['R',8], vest:'#b0503a', name:'Paper Wolf Seller', walk:'pell', talk:g=>g.flags.festival_done?["They say the paper wolves had crystals for eyes. Crystals! In MY wolves! I'm suing the crown."]:["Paper wolves! Two coppers! Light the candle inside and up she floats, to the two moons!","…Funny. The crown's buying them by the crate this year. Never did that before."] },
       { id:'sy_noble', x:13, y:7, sp:['R',0], vest:'#5a4a8a', name:'Silverbough Noble', walk:'seraphine', talk:["The Hero of Light rides through the terraces on the last night. Simply everyone will be there.","They say he's a dear. So patient with the servants."] },
       { id:'sy_wren', x:4, y:6, sp:['R',9], vest:'#7a6a3a', name:'Master Aldous Wren', portrait:'npc_aldous', walk:'aldous', hideIf:g=>!g.flags.kenta_met || g.flags.wren_done || g.flags.sy_path!=='heist', onTalk:n=>wrenLecture(n) },
       { id:'sy_kaito', x:17, y:10, sp:['R',2], vest:'#2a2a3a', name:'Kaito', portrait:'npc_kaito', walk:'kaito', hideIf:g=>!g.flags.kenta_met || g.flags.kaito_done, onTalk:n=>kaitoScene(n) },
     ],
-    signs:[ { x:11, y:6, text:'THE LOWER TERRACES — Festival of the Two Moons. Lanterns rise on the last night.' }, { x:14, y:5, text:'THE MOONSPIRE — By the crown\'s order, no entry without a palace token.' } ],
-    deco:[ ['statue',2,11],['statue',19,11],['well',10,11] ],
+    signs:[ { x:11, y:12, text:'THE LIFT — down to the Weir. Pull the rope on the left.' }, { x:11, y:6, text:'THE LOWER TERRACES — Festival of the Two Moons. Lanterns rise on the last night.' }, { x:14, y:5, text:'THE MOONSPIRE — By the crown\'s order, no entry without a palace token.' } ],
+    deco:[ ['statue',2,11],['statue',19,11],['well',13,11] ],
   },
 });
 mkRoom('weir_heal','Bell Cistern Shrine',['weir',4,5],{ room:'heal', props:MAPS.dusk_heal.props,
@@ -9333,7 +9340,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207141739';   // stamped with a new id on every release
+const BUILD='20261207142439';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
