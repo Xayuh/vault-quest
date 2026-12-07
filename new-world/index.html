@@ -1167,7 +1167,7 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 
 const IMG = {};
 function loadImg(src){ if(IMG[src]) return IMG[src]; const i=new Image(); i.src=src; IMG[src]=i; return i; }
-['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
+['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
 Object.values(SHEETS).forEach(s=>loadImg(s.src));
 
 // CSS background for a sheet cell, fit to element box
@@ -6135,7 +6135,7 @@ function setBSprite(side, m){ const d=$(spSel(side)); d.classList.remove('ally')
   if(m.coop){ d.classList.remove('mir','hero','person'); d.classList.add('ally'); d.style.cssText=sprCss(['lk_'+(m.coop.rune||'base'), (m.coop.look||['R',0])[1]]); return; }
   if(m.person){ d.classList.remove('mir','hero'); d.classList.add('person'); d.style.cssText=`background:url(art/${m.person}.webp) center bottom/contain no-repeat`; return; }
   d.classList.remove('person');
-  if(m.hero && B && B.wolf>0){ d.classList.remove('hero'); d.classList.add('mir'); d.style.cssText=(WOLF_ART.ok?sprCss(['mon_whitewolf',0])+';filter:drop-shadow(0 0 12px #7a3aff)':sprCss(monSpr('lunarfang'))+';filter:grayscale(1) brightness(1.85) drop-shadow(0 0 12px #7a3aff)')+';scale:1.2;transform-origin:50% 100%'; return; }
+  if(m.hero && B && B.wolf>0){ d.classList.remove('hero'); d.classList.remove('mir'); d.style.cssText=(WOLF_ART.ok?sprCss(['mon_whitewolf',0])+';filter:drop-shadow(0 0 12px #7a3aff)':sprCss(monSpr('lunarfang'))+';filter:grayscale(1) brightness(1.85) drop-shadow(0 0 12px #7a3aff)')+';scale:-1.2 1.2;transform-origin:50% 100%'; return; }
   if(m.hero){ d.style.cssText=sprCss(['lk_'+(G.rune||'base'), G.look[1]]); d.classList.remove('mir'); d.classList.add('hero'); return; }
   d.classList.remove('hero'); const mine=side==='p'||side==='c', back=mine&&BACKS[m.sp]; d.style.cssText=sprCss(back?BACKS[m.sp]:monSpr(m.sp))+`;scale:${bSize(m.sp)};transform-origin:50% 100%`; d.classList.toggle('mir', mine&&!back); }
 async function animEnter(side){ const d=$(spSel(side)); d.classList.remove('faint'); d.classList.add('enter'); await sleep(30); d.classList.remove('enter'); await sleep(260); }
@@ -7510,11 +7510,10 @@ async function demonAfter(){
 // ACT II, PART 1: THE SILVER ROAD (Book 2: the Gilded Hunt, the stonehide, Halvard of the Named, the wolf)
 // =====================================================================
 Object.assign(SPECIES, {
-  stonehide: { n:'Stonehide', t:'Earth', sp:['M2',3], b:{hp:130,atk:84,def:112,spd:30}, cr:0, xp:300, L:[[1,'headbutt'],[1,'rockslam'],[1,'harden'],[1,'quake']] },
-  halvard:   { n:'Halvard of the Named', t:'Shadow', sp:['mon_vorgath',0], b:{hp:200,atk:80,def:104,spd:72}, cr:0, xp:480, boss:1, L:[[1,'voidrend'],[1,'nightmare'],[1,'shadowclaw'],[1,'harden']] },
+  stonehide: { n:'Stonehide', t:'Earth', sp:['mon_stonehide',0], b:{hp:130,atk:84,def:112,spd:30}, cr:0, xp:300, L:[[1,'headbutt'],[1,'rockslam'],[1,'harden'],[1,'quake']] },
+  halvard:   { n:'Halvard of the Named', t:'Shadow', sp:['mon_halvard',0], b:{hp:200,atk:80,def:104,spd:72}, cr:0, xp:480, boss:1, L:[[1,'voidrend'],[1,'nightmare'],[1,'shadowclaw'],[1,'harden']] },
 });
 // real art replaces the stand-ins as soon as it exists
-[['stonehide','mon_stonehide'],['halvard','mon_halvard']].forEach(([id,f])=>{ const im=new Image(); im.onload=()=>{ SPECIES[id].sp=[f,0]; }; im.src=`art/${f}.webp`; });
 Object.assign(FOE_EL, { sr_hunt1:'Neutral', sr_hunt2:'Neutral', sr_hunt3:'Neutral', br_haruto:'Celestial' });
 TAMERS.add('br_haruto');
 Object.assign(ANIMAL_POOL, { silverroad:['deer','boar','elk'], silverroad2:['boar','bear','deer'] });
@@ -7574,7 +7573,7 @@ Object.assign(MAPS, {
     npcs:[
       { id:'sr_hunt3', x:4, y:9, sp:['R',3], vest:'#8a6a1a', name:'Gilded Tracker', walk:'hunter', dir:'right', trainer:{ team:[['gargant',50],['howlfang',50]], gold:2600,
         intro:["Dorne said the demons and the Hollowborn would wear each other down. He didn't say I'd have to watch.","Let's speed it up."], lose:"Fine. Let the demons have you." } },
-      { id:'halvard', x:10, y:4, sp:['mon_vorgath',0], big:1, name:'Masked Demon', onTalk:n=>halvardScene(n), hideIf:g=>g.flags.halvard_done || !g.flags.beat_br_haruto },
+      { id:'halvard', x:10, y:4, sp:['mon_halvard',0], big:1, name:'Masked Demon', onTalk:n=>halvardScene(n), hideIf:g=>g.flags.halvard_done || !g.flags.beat_br_haruto },
       { id:'sr_ember', x:15, y:4, sp:['R',7], vest:'#8a2a2a', name:'Ember Von Ashford', portrait:'npc_ember', walk:'ember', dir:'left', hideIf:g=>!g.flags.halvard_done,
         onTalk:n=>say(G.flags.ember_debt?["A debt is a debt. That's all this is.","Next time we meet, I'll have the collar again. Don't make me use it."]:["…"],n.name,n.portrait) },
     ],
@@ -7691,7 +7690,8 @@ async function halvardScene(n){
   $('#hud').style.display='none'; await fade(true); sceneBg('moonspire'); await sleep(300); await fade(false);
   await N(["Three days later. Sylvaris. The Moonspire.","A Gilded Hunt courier kneels before a man with silver hair and a one-crescent seal on his ring."]);
   await say(["A wolf. The vessel became a wolf the size of a horse, and the Huntmaster wants a bonus.","…Not to my sister's knights. Bring the vessel to me."],'Prince Valerian','npc_valerian');
-  await N(["Behind him, a boy in round glasses smiles and writes everything down.","Yusuke Endo. Class 2-B."]);
+  await N(["Behind him, a boy in thin glasses smiles and writes everything down."]);
+  await say(["Of course, Your Highness. I'll see that the Huntmaster's courier is… comfortable.","*Yusuke Endo. Class 2-B. He always did take the best notes.*"],'Yusuke Endo','npc_yusuke');
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   await say(["(New lead: the Silver Road runs east to Sylvaris. The festival of the two moons begins in five days.)"]);
   storyCheck(); save(true);
@@ -8852,7 +8852,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261206224201';   // stamped with a new id on every release
+const BUILD='20261207003929';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
