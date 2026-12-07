@@ -4999,7 +4999,7 @@ function drawMarsh(c,t,X,Y,s,m){
   let idx;
   if(t==='.') idx = h<.04 ? 14 : h<.06 ? 13 : h<.2 ? 1 : 0;
   else if(t===',') idx=2;
-  else if(t==='=') idx=4;
+  else if(t==='=') idx=(REGION[m.region]||{}).path??4;
   else if(t==='~') idx = h<.25 ? 7 : 5;
   else if(t==='T') idx = h<.4 ? 8 : h<.8 ? 9 : 10;
   else if(t==='f') idx=11; else if(t==='r') idx=13; else idx=0;
@@ -5038,7 +5038,7 @@ const COBBLE = loadImg('art/tiles_cobble.webp?v=1');
 // decor_<r>.webp      4x4 prop sheet, keys in REGION[r].deco
 const REGION = {
   silver:   { deco:['sv_plaque','sv_milestone','sv_den','sv_wagon','sv_shrine','sv_stump','sv_logs','sv_camp','sv_fence','sv_lantern','sv_cairn','sv_trap','sv_banner','sv_flowers','sv_rocks','sv_cart'] },
-  ashen:    {},
+  ashen:    { path:3 },
   sylvaris: { deco:['sy_lamp','sy_wolf','sy_banner','sy_stone','sy_bench','sy_fountain','sy_urn','sy_stall','sy_lanternline','sy_statue','sy_wisteria','sy_hedge','sy_crates','sy_notice','sy_planter','sy_guardpost'] },
   weir:     { deco:['wr_lantern','wr_bell','wr_pot','wr_laundry','wr_barrels','wr_crates','wr_grate','wr_ropepost','wr_stall','wr_nets','wr_bunk','wr_pipe','wr_moss','wr_bucket','wr_sign','wr_fishrack'] },
   bramble:  {}, cistern: {},
@@ -5051,12 +5051,12 @@ function drawRegionTile(c,img,t,X,Y,s,m){
   const x=X*s, y=Y*s, T=img.naturalWidth/4, h=hash(X,Y,11);
   let idx;
   if(t==='.') idx = h<.03 ? 14 : h<.05 ? 13 : h<.22 ? 1 : 0;
-  else if(t===',') idx=2; else if(t==='=') idx=4; else if(t==='~') idx = h<.25 ? 7 : 5;
+  else if(t===',') idx=2; else if(t==='=') idx=(REGION[m.region]||{}).path??4; else if(t==='~') idx = h<.25 ? 7 : 5;
   else if(t==='T') idx = h<.4 ? 8 : h<.75 ? 9 : 10; else if(t==='f') idx=11; else if(t==='r') idx=13; else idx=0;
   c.drawImage(img,(idx%4)*T,Math.floor(idx/4)*T,T,T,x,y,s+.5,s+.5);
   const roadOut=(dx,dy)=>{ const q=tileAt(m,X+dx,Y+dy); return q!=='=' && !buildingAt(m,X+dx,Y+dy); };
-  if(t==='='){ const R=regImg(m,'road')||(m.kind==='town'?COBBLE:DIRTEDGE); if(R.complete&&R.naturalWidth){ const hh=hash(X,Y,6); quadTile(c,R,QMAP.water,X,Y,x,y,s,roadOut, hh<.3?3:hh<.6?7:5); } }
-  if(t==='~'){ const S=regImg(m,'shore'); if(S){ quadTile(c,S,QMAP.water,X,Y,x,y,s,(dx,dy)=>tileAt(m,X+dx,Y+dy)!=='~', h<.12?7:h<.45?3:5); } else drawShore(c,X,Y,x,y,s,m); }
+  if(t==='='){ const R=regImg(m,'road'); if(R){ const hh=hash(X,Y,6); quadTile(c,R,QMAP.water,X,Y,x,y,s,roadOut, hh<.3?3:hh<.6?7:5); } }
+  if(t==='~'){ const S=regImg(m,'shore'); if(S){ quadTile(c,S,QMAP.water,X,Y,x,y,s,(dx,dy)=>tileAt(m,X+dx,Y+dy)!=='~', h<.15?7:5); } else drawShore(c,X,Y,x,y,s,m); }
 }
 const ITILE = loadImg('art/tiles_interior.webp?v=1');
 function drawInterior(c,t,X,Y,s,m){
@@ -5067,7 +5067,7 @@ function drawInterior(c,t,X,Y,s,m){
   if(t==='R'){ di(hash(X,Y,2)<.55?0:1); return; }
   if(t==='c'){ di(hash(X,Y,2)<.55?0:1); if(!m.props||!m.props.some(p=>p[2]===Y)) drawCounter(c,x,y,s,X,m); return; }
   if(Y===0){ di(X===0?9 : X===W-1?10 : [4,7,5,6,4,5,7,4,6,5][X-1]||4); return; }
-  c.fillStyle='#3a2215'; c.fillRect(x,y,s+.5,s+.5); c.fillStyle='#5a3620';
+  const mrb=IT!==ITILE; c.fillStyle=mrb?'#3c3850':'#3a2215'; c.fillRect(x,y,s+.5,s+.5); c.fillStyle=mrb?'#cfc9da':'#5a3620';
   if(Y===H-1) c.fillRect(x,y,s+.5,s*.22); else if(X===0) c.fillRect(x+s*.78,y,s*.22+.5,s+.5); else c.fillRect(x,y,s*.22,s+.5);
 }
 // wooden balustrade between guild corners: rails run toward railing neighbours, newel posts at the ends
@@ -5314,7 +5314,7 @@ function buildStatic(){
   if(m.rugs||m.zones){ drawRugs(c,m,TS); for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(m.tiles[y][x]==='R') drawRail(c,x,y,TS,m); }
   gRoomOverlay(c,m,TS);
   BANNER_Q=[]; (m.buildings||[]).forEach(b=>drawBuilding(c,b,TS));
-  (m.signs||[]).forEach(sg=>{ const x=sg.x*TS,y=sg.y*TS; if(tilesReady()){ drawTileImg(c,12,x,y,TS); return; } c.fillStyle='#6b4423'; c.fillRect(x+TS*.45,y+TS*.45,TS*.1,TS*.5); c.fillStyle='#b8834a'; rr(c,x+TS*.12,y+TS*.15,TS*.76,TS*.4,TS*.06); c.fill(); c.fillStyle='#6b4423'; c.fillRect(x+TS*.22,y+TS*.28,TS*.56,TS*.04); c.fillRect(x+TS*.22,y+TS*.38,TS*.4,TS*.04); });
+  (m.signs||[]).forEach(sg=>{ const x=sg.x*TS,y=sg.y*TS; if(regImg(m,'base') && DECOIMG.complete && DECOIMG.naturalWidth){ const C=DECOIMG.naturalWidth/4; c.drawImage(DECOIMG,2*C,2*C,C,C,x-TS*.1,y-TS*.25,TS*1.2,TS*1.2); return; } if(tilesReady()){ drawTileImg(c,12,x,y,TS); return; } c.fillStyle='#6b4423'; c.fillRect(x+TS*.45,y+TS*.45,TS*.1,TS*.5); c.fillStyle='#b8834a'; rr(c,x+TS*.12,y+TS*.15,TS*.76,TS*.4,TS*.06); c.fill(); c.fillStyle='#6b4423'; c.fillRect(x+TS*.22,y+TS*.28,TS*.56,TS*.04); c.fillRect(x+TS*.22,y+TS*.38,TS*.4,TS*.04); });
   STATIC={key,canvas:oc,pad};
   return oc;
 }
@@ -9330,7 +9330,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207135055';   // stamped with a new id on every release
+const BUILD='20261207140957';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
