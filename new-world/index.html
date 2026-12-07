@@ -6139,7 +6139,7 @@ function setBSprite(side, m){ const d=$(spSel(side)); d.classList.remove('ally')
   if(m.coop){ d.classList.remove('mir','hero','person'); d.classList.add('ally'); d.style.cssText=sprCss(['lk_'+(m.coop.rune||'base'), (m.coop.look||['R',0])[1]]); return; }
   if(m.person){ d.classList.remove('mir','hero'); d.classList.add('person'); d.style.cssText=`background:url(art/${m.person}.webp) center bottom/contain no-repeat`; return; }
   d.classList.remove('person');
-  if(m.hero && B && B.wolf>0){ d.classList.remove('hero'); d.classList.remove('mir'); d.style.cssText=sprCss(['mon_whitewolf_back',0])+';filter:drop-shadow(0 0 10px #ffffffaa);scale:1.08;transform-origin:20% 100%'; return; }
+  if(m.hero && B && B.wolf>0){ d.classList.remove('hero'); d.classList.remove('mir'); d.style.cssText=sprCss(['mon_whitewolf_back',0])+';filter:drop-shadow(0 0 10px #ffffffaa);scale:1.25;transform-origin:50% 100%'; return; }
   if(m.hero){ d.style.cssText=sprCss(['lk_'+(G.rune||'base'), G.look[1]]); d.classList.remove('mir'); d.classList.add('hero'); return; }
   d.classList.remove('hero'); const mine=side==='p'||side==='c', back=mine&&BACKS[m.sp]; d.style.cssText=sprCss(back?BACKS[m.sp]:monSpr(m.sp))+`;scale:${bSize(m.sp)};transform-origin:50% 100%`; d.classList.toggle('mir', mine&&!back); }
 async function animEnter(side){ const d=$(spSel(side)); d.classList.remove('faint'); d.classList.add('enter'); await sleep(30); d.classList.remove('enter'); await sleep(260); }
@@ -9274,7 +9274,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207024112';   // stamped with a new id on every release
+const BUILD='20261207030140';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
