@@ -81,4 +81,4 @@ Everything below is already wired into the game. Until the art exists, the game 
 |---|---|---|
 | ✅ mon_gildwyrm.webp + mon_gildwyrm_back.webp + walk_t_gildwyrm.webp | Dragon (stage 2, Lv 60 + Shadow Runestone): young black-and-gold drake, front + back battle sprites and walk sheet | Hatchling art |
 | ✅ mon_aurumnox.webp + mon_aurumnox_back.webp + walk_t_aurumnox.webp | Elder Dragon (stage 3, Lv 75 + Shadow Runestone): grown black-and-gold dragon like its mother | Hatchling art |
-| mon_hatchling_back.webp | Hatchling back view for your side of the battle | Front view, flipped |
+| ✅ mon_hatchling_back.webp | Hatchling back view | |
