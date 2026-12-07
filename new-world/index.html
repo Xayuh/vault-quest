@@ -4937,6 +4937,13 @@ const DTILE = loadImg('art/tiles_dungeon.webp');
 const dReady = () => DTILE.complete && DTILE.naturalWidth>0;
 function drawD(c,idx,x,y,s){ const T=DTILE.naturalWidth/4; c.drawImage(DTILE,(idx%4)*T,Math.floor(idx/4)*T,T,T,x,y,s+.5,s+.5); }
 function drawDungeonTile(c,t,X,Y,s,m){
+  const RD=regImg(m,'dun');
+  if(RD){ const x=X*s, y=Y*s, T=RD.naturalWidth/4, di=i=>c.drawImage(RD,(i%4)*T,Math.floor(i/4)*T,T,T,x,y,s+.5,s+.5), wall=ch=>ch==='#'||ch==='B', h=hash(X,Y,4);
+    if(wall(t)){ const below=tileAt(m,X,Y+1), near=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]].some(([dx,dy])=>{ const q=tileAt(m,X+dx,Y+dy); return !wall(q) && q!=='T'; });
+      if(!near){ c.fillStyle='#0d0a0c'; c.fillRect(x,y,s+.5,s+.5); return; }
+      di(!wall(below)&&below!=='T' ? (hash(X,Y,3)<.25?4:0) : 1); return; }
+    if(t==='u'||t==='S'){ di(12); return; } if(t==='d'){ di(13); return; }
+    di(h<.06?7 : h<.14?5 : h<.3?3 : h<.4?6 : 2); return; }
   const x=X*s, y=Y*s, crypt=m.bg==='bgx_crypt', tower=m.kind==='tower';
   const wall = ch => ch==='#'||ch==='B';
   if(wall(t)){
@@ -5023,10 +5030,38 @@ function quadTile(c,img,map,X,Y,x,y,s,out,whole){
 }
 const DIRTEDGE = loadImg('art/tiles_dirtedge.webp?v=2');
 const COBBLE = loadImg('art/tiles_cobble.webp?v=1');
+// ---------- regional tilesets (Act II on). Each map names a region; its art is used once the file exists, older art until then. ----------
+// tiles_<r>.webp      4x4 ground sheet, same order as the marsh sheet (0 ground,1 ground b,2 tall grass,3 alt ground,4 path,5 water,6 water edge,7 water b,8-10 trees,11 flowers,12 small prop,13 boulder,14 ground detail,15 extra)
+// tiles_<r>_road.webp / tiles_<r>_shore.webp   4x4 autotile sheets in the cobble/shore layout
+// tiles_<r>_dun.webp  4x4 dungeon sheet: 0 wall face,1 wall top,2 floor,3 floor b,4 wall face deco,5 floor deco,6 floor c,7 floor puddle, 12 stairs up,13 stairs down
+// tiles_<r>_int.webp  4x4 interior sheet in the tiles_interior layout
+// decor_<r>.webp      4x4 prop sheet, keys in REGION[r].deco
+const REGION = {
+  silver:   { deco:['sv_plaque','sv_milestone','sv_den','sv_wagon','sv_shrine','sv_stump','sv_logs','sv_camp','sv_fence','sv_lantern','sv_cairn','sv_trap','sv_banner','sv_flowers','sv_rocks','sv_cart'] },
+  ashen:    {},
+  sylvaris: { deco:['sy_lamp','sy_wolf','sy_banner','sy_stone','sy_bench','sy_fountain','sy_urn','sy_stall','sy_lanternline','sy_statue','sy_wisteria','sy_hedge','sy_crates','sy_notice','sy_planter','sy_guardpost'] },
+  weir:     { deco:['wr_lantern','wr_bell','wr_pot','wr_laundry','wr_barrels','wr_crates','wr_grate','wr_ropepost','wr_stall','wr_nets','wr_bunk','wr_pipe','wr_moss','wr_bucket','wr_sign','wr_fishrack'] },
+  bramble:  {}, cistern: {},
+};
+const DECO_FALLBACK = { sv_lantern:'lamp', sv_logs:'woodpile', sv_cart:'haycart', sy_lamp:'lamp', sy_bench:'bench', sy_fountain:'fountain', sy_statue:'statue', sy_crates:'crates', sy_notice:'notice', sy_planter:'flowers', wr_lantern:'stonelantern', wr_laundry:'laundry', wr_barrels:'barrels', wr_crates:'crates' };
+const DECO_REG = {}; Object.entries(REGION).forEach(([r,o])=>(o.deco||[]).forEach((k,i)=>DECO_REG[k]=[r,i]));
+function regImg(m,part){ const r=m&&m.region; if(!r) return null; const f = part==='base'?`tiles_${r}`: part==='deco'?`decor_${r}` : `tiles_${r}_${part}`; const im=loadImg(`art/${f}.webp`); return im.complete&&im.naturalWidth?im:null; }
+function regSig(m){ if(!m||!m.region) return ''; return ['base','road','shore','dun','int','deco'].map(k=>{ const r=m.region, f=k==='base'?`tiles_${r}`:k==='deco'?`decor_${r}`:`tiles_${r}_${k}`, im=loadImg(`art/${f}.webp`); return im.complete ? (im.naturalWidth?'1':'0') : '?'; }).join(''); }
+function drawRegionTile(c,img,t,X,Y,s,m){
+  const x=X*s, y=Y*s, T=img.naturalWidth/4, h=hash(X,Y,11);
+  let idx;
+  if(t==='.') idx = h<.03 ? 14 : h<.05 ? 13 : h<.22 ? 1 : 0;
+  else if(t===',') idx=2; else if(t==='=') idx=4; else if(t==='~') idx = h<.25 ? 7 : 5;
+  else if(t==='T') idx = h<.4 ? 8 : h<.75 ? 9 : 10; else if(t==='f') idx=11; else if(t==='r') idx=13; else idx=0;
+  c.drawImage(img,(idx%4)*T,Math.floor(idx/4)*T,T,T,x,y,s+.5,s+.5);
+  const roadOut=(dx,dy)=>{ const q=tileAt(m,X+dx,Y+dy); return q!=='=' && !buildingAt(m,X+dx,Y+dy); };
+  if(t==='='){ const R=regImg(m,'road')||(m.kind==='town'?COBBLE:DIRTEDGE); if(R.complete&&R.naturalWidth){ const hh=hash(X,Y,6); quadTile(c,R,QMAP.water,X,Y,x,y,s,roadOut, hh<.3?3:hh<.6?7:5); } }
+  if(t==='~'){ const S=regImg(m,'shore'); if(S){ quadTile(c,S,QMAP.water,X,Y,x,y,s,(dx,dy)=>tileAt(m,X+dx,Y+dy)!=='~', h<.12?7:h<.45?3:5); } else drawShore(c,X,Y,x,y,s,m); }
+}
 const ITILE = loadImg('art/tiles_interior.webp?v=1');
 function drawInterior(c,t,X,Y,s,m){
-  const x=X*s, y=Y*s, T=ITILE.naturalWidth/4, W=m.tiles[0].length, H=m.tiles.length;
-  const di=i=>c.drawImage(ITILE,(i%4)*T,Math.floor(i/4)*T,T,T,x,y,s+.5,s+.5);
+  const IT=regImg(m,'int')||ITILE, x=X*s, y=Y*s, T=IT.naturalWidth/4, W=m.tiles[0].length, H=m.tiles.length;
+  const di=i=>c.drawImage(IT,(i%4)*T,Math.floor(i/4)*T,T,T,x,y,s+.5,s+.5);
   if(t==='p'){ if(Y===H-1){ di(0); const g=c.createLinearGradient(0,y,0,y+s); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.7)'); c.fillStyle=g; c.fillRect(x,y,s+.5,s+.5); return; }
     di(X===(m.doorX!=null?m.doorX:4)&&Y===H-2 ? 12 : (hash(X,Y,2)<.55?0:1)); return; }
   if(t==='R'){ di(hash(X,Y,2)<.55?0:1); return; }
@@ -5135,6 +5170,7 @@ function drawTile(c,t,X,Y,s,m){
   const x=X*s, y=Y*s;
   if(t==='F'){ drawTile(c,'.',X,Y,s,m); drawFence(c,X,Y,s,m); return; }
   if(m && (m.kind==='house'||m.kind==='interior') && ITILE.complete && ITILE.naturalWidth && (t==='w'||t==='p'||t==='c'||t==='R')){ drawInterior(c,t,X,Y,s,m); return; }
+  if(m && m.region && '.,f=~Tr'.includes(t)){ const RB=regImg(m,'base'); if(RB){ drawRegionTile(c,RB,t,X,Y,s,m); return; } }
   if(m && m.tileset==='marsh' && MTILE.complete && MTILE.naturalWidth && '.,f=~Tr'.includes(t)){ drawMarsh(c,t,X,Y,s,m); return; }
   if(m && (m.kind==='dungeon'||m.kind==='tower') && dReady()){ drawDungeonTile(c,t,X,Y,s,m); return; }
   if(tilesReady() && '.,f=~Tr'.includes(t) && !(m&&m.kind==='dungeon')){
@@ -5217,7 +5253,7 @@ function drawBuilding(c,b,s,over){
   const x=b.x*s, y=b.y*s, w=b.w*s, h=b.h*s;
   const key = b.art ? b.art : b.to && BLD_TO[b.to] ? BLD_TO[b.to] : b.kind==='house' && !G.house ? 'house_sale' : b.kind;
   if(b.noArt){ if(b.label && !over) BANNER_Q.push([b.label, b, x, w]); return; }
-  let bi = BLD_IMG[key];
+  let bi = BLD_IMG[key] || (b.art ? (BLD_IMG[key]=loadImg(`art/${b.art}.webp`)) : null);
   if(bi && bi.complete && bi.naturalWidth){
     const big = b.kind==='tower' ? [1.5,2.2] : b.kind==='cave' ? [1.1,1.4] : b.kind==='forge'||b.kind==='alch' ? [1.4,2.2] : b.kind==='guild' ? [1.0,6.6] : [1.02,1];
     const sc=b.artW ? b.artW*s/bi.naturalWidth : Math.min(w*big[0]/bi.naturalWidth, (h+s*big[1])/bi.naturalHeight), dw=bi.naturalWidth*sc, dh=bi.naturalHeight*sc;
@@ -5269,7 +5305,7 @@ function drawBuilding(c,b,s,over){
 }
 
 function buildStatic(){
-  const m=curMap(), key=G.map+'|'+TS+'|'+G.house+'|'+tilesReady()+'|'+bldReady()+'|'+dReady()+'|'+(MTILE.complete&&MTILE.naturalWidth>0)+'|'+(DIRTEDGE.complete&&DIRTEDGE.naturalWidth>0)+'|'+(SHORE.complete&&SHORE.naturalWidth>0)+'|'+(ITILE.complete&&ITILE.naturalWidth>0)+'|'+(MSHORE.complete&&MSHORE.naturalWidth>0)+'|'+(COBBLE.complete&&COBBLE.naturalWidth>0)+'|'+(m.rugs||[]).filter(r=>rugImg(r[6])).length;
+  const m=curMap(), key=G.map+'|'+TS+'|'+regSig(m)+'|'+G.house+'|'+tilesReady()+'|'+bldReady()+'|'+dReady()+'|'+(MTILE.complete&&MTILE.naturalWidth>0)+'|'+(DIRTEDGE.complete&&DIRTEDGE.naturalWidth>0)+'|'+(SHORE.complete&&SHORE.naturalWidth>0)+'|'+(ITILE.complete&&ITILE.naturalWidth>0)+'|'+(MSHORE.complete&&MSHORE.naturalWidth>0)+'|'+(COBBLE.complete&&COBBLE.naturalWidth>0)+'|'+(m.rugs||[]).filter(r=>rugImg(r[6])).length;
   if(STATIC.key===key) return STATIC.canvas;
   const W=m.tiles[0].length, H=m.tiles.length, pad=2;
   const oc=document.createElement('canvas'); oc.width=(W)*TS; oc.height=(H+pad)*TS;
@@ -5390,10 +5426,12 @@ function render(t){
   }}); });
   (m.gates||[]).forEach(g=>{ const im=propImg(g.img); if(!im) return; g.h=g.w*im.naturalHeight/im.naturalWidth; ents.push({y:g.by-.05,d:()=>c.drawImage(im, ox+g.x*s, oy+g.by*s-g.h*s, g.w*s, g.h*s)}); });
   if(m.blockade && m.blockade.prop && m.blockade.when(G)){ const p=m.blockade.prop, im=propImg(p[0]); if(im) ents.push({y:p[2]+.02,d:()=>{ const w=p[3]*s, h=w*im.naturalHeight/im.naturalWidth; c.drawImage(im, ox+p[1]*s, oy+(p[2]+1.25)*s-h, w, h); }}); }
-  if(DECOIMG.complete && DECOIMG.naturalWidth) mapDeco(m).forEach(([k,dx,dy])=>ents.push({y:dy,d:()=>{
-    const C=DECOIMG.naturalWidth/4, i=DECO_K.indexOf(k), sz=DECO_SZ[k]*s; if(i<0) return;
-    c.drawImage(DECOIMG,(i%4)*C,Math.floor(i/4)*C,C,C, ox+(dx+.5)*s-sz/2, oy+(dy+1.08)*s-sz, sz, sz);
-    if(k==='lamp'||k==='stonelantern'){ const gx=ox+(dx+.5)*s, gy=oy+(dy+1)*s-sz*.75, r=s*(1.1+.08*Math.sin(t/400+dx)); const g=c.createRadialGradient(gx,gy,0,gx,gy,r); g.addColorStop(0,'rgba(255,200,110,.28)'); g.addColorStop(1,'rgba(255,200,110,0)'); c.fillStyle=g; c.fillRect(gx-r,gy-r,r*2,r*2); }
+  if(DECOIMG.complete && DECOIMG.naturalWidth) mapDeco(m).forEach(([k0,dx,dy,dsz])=>ents.push({y:dy,d:()=>{
+    let k=k0, SH=DECOIMG; const rg=DECO_REG[k0];
+    if(rg){ const im=loadImg(`art/decor_${rg[0]}.webp`); if(im.complete&&im.naturalWidth){ SH=im; } else { k=DECO_FALLBACK[k0]; if(!k) return; } }
+    const C=SH.naturalWidth/4, i=SH===DECOIMG?DECO_K.indexOf(k):rg[1], sz=(dsz||DECO_SZ[k]||1.4)*s; if(i<0) return;
+    c.drawImage(SH,(i%4)*C,Math.floor(i/4)*C,C,C, ox+(dx+.5)*s-sz/2, oy+(dy+1.08)*s-sz, sz, sz);
+    if(/lamp|lantern/.test(k)){ const gx=ox+(dx+.5)*s, gy=oy+(dy+1)*s-sz*.75, r=s*(1.1+.08*Math.sin(t/400+dx)); const g=c.createRadialGradient(gx,gy,0,gx,gy,r); g.addColorStop(0,'rgba(255,200,110,.28)'); g.addColorStop(1,'rgba(255,200,110,0)'); c.fillStyle=g; c.fillRect(gx-r,gy-r,r*2,r*2); }
   }}));
   (m.events||[]).forEach(ev=>{ if(ev.kind==='leviathan' && G.flags.crest_cinder && G.flags.crest_storm && !G.flags.levi_done){ ents.push({y:ev.y,d:()=>{ const cx=ox+ev.x*s+s/2, cy=oy+ev.y*s+s/2; for(let i=0;i<5;i++){ const a=t/400+i*1.26, r=s*.3+Math.sin(t/300+i)*s*.08; c.fillStyle=`rgba(180,240,255,${.5+.4*Math.sin(t/200+i)})`; c.beginPath(); c.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,s*.07,0,7); c.fill(); } }}); } });
   { const fm=follower(); if(fm && FOL && FOL.map===G.map && !(FOL.x===G.x&&FOL.y===G.y&&!MOVE)){
@@ -7937,6 +7975,9 @@ MAPS.oldcistern = genDungeon('oldcistern', 31415, { name:'The Old Cistern', bg:'
   enc:{ rate:.1, list:[['gloop',52,54,20],['wraithe',52,55,20],['bogmonarch',53,55,15],['fangweb',52,54,20],['lichlord',53,55,10],['goldem',54,55,4]] },
   chests:[['maxpotion',3],['greatorb',5,1],['rs_tidal',1]] });
 MAPS.oldcistern.entry=MAPS.oldcistern.start;
+// regional tilesets for Act II (see REGION): each map switches to its own art as the files arrive
+Object.entries({ silverroad:'silver', silverroad2:'silver', brookhollow:'ashen', sylvaris_gate:'sylvaris', sylvaris:'sylvaris', weir:'weir',
+  bramble1:'bramble', bramble2:'bramble', oldcistern:'cistern', wren_study:'sylvaris', sy_vault:'sylvaris', sy_hall:'sylvaris' }).forEach(([k,r])=>{ if(MAPS[k]) MAPS[k].region=r; });
 { const g=MAPS.oldcistern, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
   let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
   g.npcs.push({ id:'oc_shaft', x:bx, y:by, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran', walk:'terran', hideIf:g=>g.flags.hatched||!g.flags.festival_done, onTalk:()=>cisternShaft() }); }
@@ -9289,7 +9330,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207041954';   // stamped with a new id on every release
+const BUILD='20261207042458';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

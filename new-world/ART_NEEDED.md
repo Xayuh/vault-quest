@@ -82,3 +82,16 @@ Everything below is already wired into the game. Until the art exists, the game 
 | ✅ mon_gildwyrm.webp + mon_gildwyrm_back.webp + walk_t_gildwyrm.webp | Dragon (stage 2, Lv 60 + Shadow Runestone): young black-and-gold drake, front + back battle sprites and walk sheet | Hatchling art |
 | ✅ mon_aurumnox.webp + mon_aurumnox_back.webp + walk_t_aurumnox.webp | Elder Dragon (stage 3, Lv 75 + Shadow Runestone): grown black-and-gold dragon like its mother | Hatchling art |
 | ✅ mon_hatchling_back.webp | Hatchling back view | |
+
+## Act II tilesets, props and buildings (drop-in: the game switches over as each file arrives)
+| File | What |
+|---|---|
+| tiles_silver.webp · tiles_silver_road.webp · decor_silver.webp | Silver Road: ground sheet, silver flagstone road autotile, roadside props |
+| tiles_ashen.webp | Brookhollow (burned): ash ground sheet |
+| tiles_sylvaris.webp · tiles_sylvaris_road.webp · tiles_sylvaris_shore.webp · decor_sylvaris.webp | Sylvaris: garden ground, marble avenue autotile, canal autotile, city props |
+| tiles_weir.webp · tiles_weir_road.webp · tiles_weir_shore.webp · decor_weir.webp | The Weir: wet stone ground, plank walkway autotile, channel autotile, undercity props |
+| tiles_bramble_dun.webp · tiles_cistern_dun.webp | Dungeon sheets: Bramble Deeps, Old Cistern |
+| tiles_sylvaris_int.webp · props sheet | Sylvaris interiors (study, vault, Hall of Two Moons) |
+| bld_sy_gate · bld_sy_athenaeum · bld_sy_moonspire · bld_sy_house · bld_sy_house2 | Sylvaris buildings |
+| bld_wr_shrine · bld_wr_market · bld_wr_cistern · bld_wr_lift | Weir buildings |
+| bld_bh_ruin · bld_bh_ruin2 · bld_bh_chapel | Brookhollow ruins and chapel |
