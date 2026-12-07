@@ -6085,7 +6085,7 @@ const spSel = side => side==='p'?'#psp':side==='c'?'#csp':side==='f'?'#ftsp':'#f
 const MON = side => side==='p'?P(): side==='c'?C(): side==='f'?F(): E();
 const STG = side => side==='p'?B.pS: side==='c'?B.cS: side==='f'?B.fS: B.eS;
 const isFoeSide = side => side==='e'||side==='f';
-function nextComp(from){ if(!hasSkill('tamer')) return -1; for(let i=0;i<G.team.length;i++){ const m=G.team[i]; if(!m.hero && m.hp>0 && i!==from) return i; } return -1; }
+function nextComp(from){ const tm=hasSkill('tamer'); for(let i=0;i<G.team.length;i++){ const m=G.team[i]; if(!m.hero && m.hp>0 && i!==from && (tm||m.sp==='hatchling')) return i; } return -1; }
 
 function bCard(id, m, isPlayer){
   const c=$(id), s=stats(m), p=clamp(m.hp/s.hp,0,1), same=c._m===m, pp=same&&c._p!=null?c._p:p, shownHp=same&&c._hp!=null?c._hp:m.hp;
@@ -7801,11 +7801,18 @@ SCENE_ART.push('moonspire','sylvaris','festival','vaultgold','dawnhills');
 SCENE_BG.dawnhills = 'linear-gradient(180deg,#f0b27a 0%,#e88a6a 30%,#7a5a8a 70%,#2a2a40 100%)';
 
 // the hatchling, once it's yours
-SPECIES.hatchling = { n:'Dragon Hatchling', t:'Shadow', sp:['D',0], b:{hp:60,atk:60,def:50,spd:60}, cr:0, xp:0, L:[[1,'ember']] };
-{ const im=new Image(); im.onload=()=>{ SHEETS.mon_hatchling={ src:'art/mon_hatchling.webp', c:1, r:1 }; SPECIES.hatchling.sp=['mon_hatchling',0]; }; im.src='art/mon_hatchling.webp'; }
-PARTY.push({ id:'hatchling', name:'The Hatchling', mon:1, portrait:'npc_hatchling', join:g=>g.flags.hatched, gone:g=>false,
-  assist:'Little Ember: once a battle, the hatchling spits a black ember at the foe and the flame burns it.',
-  talk:()=>say(G.flags.act2_done?["*The hatchling chirps and climbs onto your shoulder. It smells like smoke and warm bread.*","*Its intention is gold. Always gold.*"]:["*The hatchling chirps.*"],'The Hatchling','npc_hatchling') });
+SHEETS.mon_hatchling={ src:'art/mon_hatchling.webp', c:1, r:1 }; loadImg(SHEETS.mon_hatchling.src);
+SPECIES.hatchling = { n:'Dragon Hatchling', t:'Shadow', sp:['mon_hatchling',0], b:{hp:72,atk:74,def:62,spd:68}, cr:0, xp:64, L:[[1,'ember'],[1,'shadowclaw'],[1,'firefang'],[1,'darkflame']] };
+TAME_WALK.add('hatchling');
+// the hatchling is your tame from the moment it hatches: it walks right behind you and fights beside you, Tamer skill or not
+function giveHatchling(){
+  if(G.team.some(m=>m.sp==='hatchling') || (G.box||[]).some(m=>m.sp==='hatchling')) return;
+  const h=mkMon('hatchling', Math.max(5,(hero()?hero().lvl:10)-3)); G.caught.hatchling=1; G.seen.hatchling=1;
+  G.team.forEach(m=>m.fol=false); h.fol=1;
+  if(carried()>=CONTRACT_MAX){ const i=G.team.map((m,i)=>[m,i]).filter(([m])=>!m.hero).pop()[1]; G.box=G.box||[]; G.box.push(G.team.splice(i,1)[0]); }
+  const hi=G.team.findIndex(m=>m.hero); G.team.splice(hi+1,0,h);
+}
+
 
 Object.assign(MAPS, {
   sylvaris_gate: {
@@ -8134,7 +8141,7 @@ async function vaultScene(n){
   await say(["*It tilts its head at you. A wisp of black-and-violet smoke curls from its nostrils.*","*Chirp.*"],'The Hatchling','npc_hatchling');
   await say(["*You hold out your palm and a black ember rises from it. The hatchling eats it.*","*For once, the flame doesn't burn you.*"]);
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
-  G.flags.hatched=1; STATIC.key='';
+  G.flags.hatched=1; STATIC.key=''; giveHatchling();
   await say(["*Above you, a tide of gold and gray. All seven Driftholds shudder over the festival. One dips. The floor moves.*","*An old elf appears in the doorway. Master Ithiel, the Vault Keeper. He looks up at the ceiling, as if he can see the islands through it. He goes white.*","*He leaves without a word to his princess.*"]);
   await say(["*Aria, alone with the Hollowborn and the hatchling. Her hand on the cord.*","*One breath.*","*Two.*","*Three.*"]);
   await say(["*She pulls it. Because the law says so.*","Go. Up the stair. Ask the one who didn't sign."],A,AP);
@@ -8176,7 +8183,7 @@ async function act2Escape(){
   await say(["Terran's in Greyhold. So's my mother, maybe.","We're going back for both of them."],'Sune','npc_sune');
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.act2_done=1; STATIC.key=''; save(true);
-  await say(["(End of Act II. The hatchling travels with you now, and helps in battle. Act III, Greyhold, is coming. Thank you for playing!)"]);
+  await say(["(End of Act II. The hatchling is your partner now: it walks right behind you and fights beside you. Act III, Greyhold, is coming. Thank you for playing!)"]);
   storyCheck();
   return warpTo('sylvaris_gate',10,10);
 }
@@ -8199,6 +8206,7 @@ async function oldCisternDoor(){
   return say(["An iron grate seals the Old Cistern. Beyond it, black water and the smell of a hundred years.","Nell: \"Nobody goes down there. Nobody's needed to, since the Root-works.\""]);
 }
 
+setTimeout(()=>{ try{ if(G && G.flags && G.flags.hatched) giveHatchling(); }catch(e){} }, 3500);
 setTimeout(()=>{ try{ if(G && G.story==='done') storyCheck(); }catch(e){} }, 4000);
 
 // ===================== MAIN =====================
@@ -9275,7 +9283,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207031854';   // stamped with a new id on every release
+const BUILD='20261207032220';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
