@@ -3547,6 +3547,7 @@ function dailyCard(redraw){
 // ---------- HUD tracker (top right) ----------
 function questHud(){
   const box=document.getElementById('qhud'); if(!box) return;
+  if(G.track==='none'){ box.style.display='none'; return; }
   const q=G.track && qState(G.track) && qState(G.track).s==='active' && qDef(G.track) ? qDef(G.track) : qActive()[0];
   if(!q || G.story==='walk'){ box.style.display='none'; return; }
   G.track=q.id; const ready=qReady(q);
@@ -3583,8 +3584,8 @@ function openQuests(){
         ${q.obj.map((o,i)=>{ const p=qProg(q,i), f=p>=o.n; return `<div class="qc-o${f?' done':''}"><span>${f?'✔':'◇'} ${qLabel(o)}</span><b>${p}/${o.n}</b></div><div class="qbar"><i style="width:${Math.round(p/o.n*100)}%"></i></div>`; }).join('')}
         <div class="q2-rw">${rw}</div>
         ${ready?`<div class="q2-ready">✦ Ready! Return to ${q.giver}</div>`:''}
-        <div class="q2-track">${tr?'◉ Tracking on your screen':'○ Tap to track'}</div>`;
-      c.onclick=()=>{ G.track=q.id; questHud(); draw(); };
+        <div class="q2-track">${tr?'◉ Tracking on your screen · tap to hide':'○ Tap to track'}</div>`;
+      c.onclick=()=>{ G.track=tr?'none':q.id; sfx('blip'); toast(tr?'Quest tracker hidden':'Tracking: '+q.title); questHud(); save(true); draw(); };
       sc.body.appendChild(c); });
     if(done.length){ const h=el('div','bagsec'+(BAG_FOLD.qdone!==false?' fold':''),`<span>Completed</span><b>${done.length}</b>`); sc.body.appendChild(h);
       const box=el('div',''); box.style.display=BAG_FOLD.qdone!==false?'none':'block'; sc.body.appendChild(box);
@@ -9906,7 +9907,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207234847';   // stamped with a new id on every release
+const BUILD='20261207235609';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
