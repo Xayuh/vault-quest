@@ -5307,7 +5307,7 @@ function drawBuilding(c,b,s,over){
 function buildStatic(){
   const m=curMap(), key=G.map+'|'+TS+'|'+regSig(m)+'|'+G.house+'|'+tilesReady()+'|'+bldReady()+'|'+dReady()+'|'+(MTILE.complete&&MTILE.naturalWidth>0)+'|'+(DIRTEDGE.complete&&DIRTEDGE.naturalWidth>0)+'|'+(SHORE.complete&&SHORE.naturalWidth>0)+'|'+(ITILE.complete&&ITILE.naturalWidth>0)+'|'+(MSHORE.complete&&MSHORE.naturalWidth>0)+'|'+(COBBLE.complete&&COBBLE.naturalWidth>0)+'|'+(m.rugs||[]).filter(r=>rugImg(r[6])).length;
   if(STATIC.key===key) return STATIC.canvas;
-  const W=m.tiles[0].length, H=m.tiles.length, pad=2;
+  const W=m.tiles[0].length, H=m.tiles.length, pad=3;
   const oc=document.createElement('canvas'); oc.width=(W)*TS; oc.height=(H+pad)*TS;
   const c=oc.getContext('2d'); c.translate(0,pad*TS);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++) drawTile(c,m.tiles[y][x],x,y,TS,m);
@@ -5417,7 +5417,7 @@ function render(t){
   ensureNodes(m); (m.nodes||[]).forEach(n=>ents.push({y:n.y,d:()=>drawNode(c,n,ox+n.x*s,oy+n.y*s,s,t)}));
   if(ANIMAL_POOL[G.map]) drawAnimals(ents,c,m,ox,oy,s,performance.now());
   (m.chests||[]).forEach(ch=>ents.push({y:ch.y,d:()=>{ const op=G.flags['chest_'+ch.id], RD=regImg(m,'dun'); if(RD){ const T=RD.naturalWidth/4, i=op?15:14; c.drawImage(RD,(i%4)*T,Math.floor(i/4)*T,T,T,ox+ch.x*s,oy+ch.y*s,s+.5,s+.5); } else if(dReady()) drawD(c, op?17:16, ox+ch.x*s, oy+ch.y*s, s); else drawChest(c,ox+ch.x*s,oy+ch.y*s,s,op); }}));
-  (m.npcs||[]).forEach(n=>{ if(!npcVisible(n)) return; const [nx,ny]=npcPos(n); ents.push({y:ny,d:()=>{
+  (m.npcs||[]).forEach(n=>{ if(!npcVisible(n) || n.invis) return; const [nx,ny]=npcPos(n); ents.push({y:ny,d:()=>{
     const cx=ox+nx*s+s/2, by=oy+ny*s+s*.95;
     if(n.big){ drawShadow(c,cx,by-s*.05,s*2); if(n.walk && walkImg(n.walk)) drawPx(c,{walk:n.walk,walkH:n.walkH||2.3},n._dir||n.dir||'down',0,cx,by+s*.1,s); else drawPxMon(c,n.sp,cx,by+s*.2,s*2.4); }
     else { drawShadow(c,cx,by-s*.05,s); drawPx(c,npcPx(n,m),n._dir||'down',0,cx,by,s); }
@@ -7876,15 +7876,16 @@ Object.assign(MAPS, {
       'T~~~~~~...==...~~~~~~T',
       'TTTTTTTTTT==TTTTTTTTTT',
     ],
+    buildings:[ { kind:'house', art:'bld_sy_gate', artW:5.6, x:9, y:0, w:6, h:3, door:[-9,-9] } ],
     warps:[ {x:0,y:6,to:'silverroad2',tx:20,ty:6}, {x:10,y:12,to:'weir',tx:10,ty:1,req:'nell_met',reqMsg:["The path drops toward the Spill, where the falls come down off the cliff.","Sune: \"Not yet. We wait for the lantern-keeper. Hang the signal first.\""]}, {x:11,y:12,to:'weir',tx:11,ty:1,req:'nell_met',reqMsg:["The path drops toward the Spill, where the falls come down off the cliff."]} ],
     npcs:[
-      { id:'sg_stone', x:11, y:1, sp:['M2',3], name:'Warding Stone', hideIf:g=>false, onTalk:()=>say(["A pale warding stone is set in the gate arch.","As a demi-human family steps under it, it flares red. Guards pull them out of line.","Every gate into Sylvaris has one. You wouldn't make it three steps."]) },
-      { id:'sg_guard', x:12, y:3, sp:['R',1], vest:'#2a4a8a', name:'Gate Guard', portrait:'npc_soldier', walk:'soldier', dir:'down',
+      { id:'sg_stone', x:14, y:3, sp:['M2',3], invis:1, name:'Warding Stone', hideIf:g=>false, onTalk:()=>say(["A pale warding stone is set in the gate arch.","As a demi-human family steps under it, it flares red. Guards pull them out of line.","Every gate into Sylvaris has one. You wouldn't make it three steps."]) },
+      { id:'sg_guard', x:10, y:3, sp:['R',1], vest:'#2a4a8a', name:'Gate Guard', portrait:'npc_soldier', walk:'soldier', dir:'down',
         talk:["Festival of the two moons. Papers, purpose, and keep your hood down if you've got ears worth hiding.","…Move along. The line's long."] },
       { id:'sg_nell', x:10, y:10, sp:['R',6], vest:'#3a5a6a', name:'Nell Quickfoot', portrait:'npc_nell', walk:'nell', hideIf:g=>!g.flags.sy_mark || g.flags.nell_met, onTalk:n=>nellScene(n) },
       { id:'sg_kid', x:5, y:8, sp:['Y',10], walk:'tavi', walkH:1.3, name:'Festival Kid', talk:["I've got a paper wolf! They float up when the moons are full. Five more days!","Mama says real wolves don't come to Sylvaris. Not anymore."] },
     ],
-    signs:[ { x:9, y:1, text:'SYLVARIS — The White City. By order of the crown: all non-citizens to be inspected at the Warding Stone.' },
+    signs:[ { x:8, y:3, text:'SYLVARIS — The White City. By order of the crown: all non-citizens to be inspected at the Warding Stone.' },
             { x:15, y:7, text:'A crude lantern is scratched into the post, low down where only someone looking would see it. A mark of the Weir.' },
             { x:9, y:9, text:'DOWN — The Spill, beneath the falls.' } ],
     deco:[ ['statue',4,1],['statue',18,1] ],
@@ -7943,8 +7944,10 @@ Object.assign(MAPS, {
       'TTTTTTTTTTTTTTTTTTTTTT',
     ],
     buildings:[
-      { kind:'tower', x:3, y:1, w:3, h:4, door:[4,4], label:'The Athenaeum', color:'#c9a24a', onEnter:b=>athenaeumDoor(b) },
-      { kind:'tower', x:15, y:0, w:4, h:5, door:[16,4], label:'The Moonspire', color:'#9ab4e8', onEnter:b=>moonspireDoor(b) },
+      { kind:'tower', art:'bld_sy_athenaeum', artW:3.6, x:3, y:1, w:3, h:4, door:[4,4], label:'The Athenaeum', color:'#c9a24a', onEnter:b=>athenaeumDoor(b) },
+      { kind:'house', art:'bld_sy_house', artW:3.1, x:7, y:2, w:3, h:3, door:[-9,-9] },
+      { kind:'house', art:'bld_sy_house2', artW:2.9, x:11, y:2, w:3, h:3, door:[-9,-9] },
+      { kind:'tower', art:'bld_sy_moonspire', artW:3.2, x:15, y:0, w:3, h:5, door:[16,4], label:'The Moonspire', color:'#9ab4e8', onEnter:b=>moonspireDoor(b) },
     ],
     warps:[],
     npcs:[
@@ -9330,7 +9333,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207141046';   // stamped with a new id on every release
+const BUILD='20261207141739';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
