@@ -156,6 +156,21 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 .bagsec::after{content:'▾';margin-left:8px;color:#d8b47a;transition:transform .2s}.bagsec.fold::after{transform:rotate(-90deg)}
 .bagsec b{margin-left:auto;font-size:11px;color:#2a1206;background:#d9a64e;border-radius:9px;padding:0 7px;font-family:system-ui}
 .eqtag{font-size:9px;font-weight:900;letter-spacing:1px;background:#c9953e;color:#2a1206;border-radius:6px;padding:1px 5px;align-self:flex-start}
+.tcpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tcp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:2px solid #5a3a1a;background:#1a0a07;cursor:pointer;font-size:10.5px;color:var(--c);font-weight:700}
+.tcp.on{border-color:var(--c);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--c) 35%,#1a0a07),#1a0a07);box-shadow:0 0 12px color-mix(in srgb,var(--c) 60%,transparent)}
+.tci{display:inline-flex;align-items:center;justify-content:center}
+.tcm{margin-top:10px;padding:10px;border-radius:14px;border:2px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#1a0a07),#140806 60%);box-shadow:0 6px 16px #000a}
+.tcm-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}.tcm-h b{font-family:Georgia,serif;font-size:20px;color:var(--c);text-shadow:0 2px 0 #000}
+.tcm-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tcm-s{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#e8c98a;margin-bottom:4px;font-weight:800}
+.tcm-row{padding:5px 6px;border-radius:8px;margin-bottom:5px;background:#0006}
+.tcm-row.up{border-left:3px solid #5fd35f}.tcm-row.dn{border-left:3px solid #e05050}
+.tcm-l{display:block;font-size:11px;color:#d8c4a0;margin-bottom:3px}.tcm-ic{display:flex;flex-wrap:wrap;gap:3px}.tcm-ic i{font-size:11px;opacity:.6}
+.tcwrap{overflow-x:auto;border-radius:12px;border:2px solid #8a6430;background:#120705}
+.tc2{border-collapse:collapse;width:100%}.tc2 th,.tc2 td{padding:3px;text-align:center;border:1px solid #3a2414;min-width:26px;height:28px}
+.tc2 th{background:#2a120c}.tc2 .hl{background:#5a3a1a55}.tc2 tr.hl td,.tc2 tr.hl th{background:#5a3a1a66}
+.tc2 b.up,.tcl.up{color:#7dff8a;text-shadow:0 0 6px #3fbf3f}.tc2 b.dn,.tcl.dn{color:#ff7a7a;text-shadow:0 0 6px #bf3f3f}
 .menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .menutile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px 8px!important;min-height:132px;border-radius:16px!important;
   background:radial-gradient(circle at 50% 30%,#5a2418,#2a0f0a 75%)!important;border:2px solid #d9a64e!important;box-shadow:0 6px 16px #000a, inset 0 1px 0 #ffe3a655}
@@ -253,6 +268,20 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 #qhud .qh-ready{color:#9fe39f;animation:qpulse 1.2s infinite}
 @keyframes qpulse{50%{opacity:.35}}
 .qcard{margin-bottom:10px;border:1px solid rgba(201,149,62,.3)}
+.q2{position:relative;border-width:2px!important;border-radius:14px!important;padding:10px 12px 10px 14px!important;background:linear-gradient(160deg,#3a170f,#1a0907 70%)!important;box-shadow:0 6px 16px #000a;overflow:hidden;cursor:pointer}
+.q2::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:#c9953e}
+.q2.side::before{background:#d9883a}.q2.main::before{background:#9a7ad8}.q2.tag::before{background:#4fbf8f}
+.q2.ready{border-color:#9fe39f!important;box-shadow:0 0 0 1px #9fe39f55,0 0 18px #6fdc6f44,0 6px 16px #000a}
+.q2-h{display:flex;align-items:center;gap:10px}
+.q2-por{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid #c9953e;background:#2a120c top center/160% no-repeat;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:inset 0 0 8px #000}
+.q2-blurb{margin:7px 0 6px;opacity:.9}
+.q2-rw{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.rwc{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px 2px 4px;border-radius:10px;background:#0008;border:1px solid #c9953e88;color:#ffe3a6}
+.rwc.sk{color:#d7c2ff;border-color:#9a7ad8}.rwc .coin,.coin{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c0,#f0c040 45%,#a8740e);box-shadow:0 0 0 1px #6b4a0a}
+.q2-ready{margin-top:8px;padding:5px 8px;border-radius:8px;background:#1f4a2a;color:#b8ffb8;font-weight:800;font-size:12.5px;text-align:center;animation:qready 1.6s ease-in-out infinite alternate}
+.q2-track{margin-top:7px;font-size:11px;color:#d8b47a;opacity:.85}
+.q2.tracked .q2-track{color:#ffe27a;opacity:1}
+.qcard.daily{border:2px solid #4fbf8f88!important;border-radius:14px!important;background:linear-gradient(160deg,#173a2c,#0e1a14 70%)!important;box-shadow:0 6px 16px #000a}
 .qcard.tracked{border-color:#f3c86b;box-shadow:0 0 0 1px #f3c86b55,0 0 14px #f3c86b22}
 .qc-t{font-family:Georgia,serif;font-weight:700;font-size:16px;color:#f3c86b}
 .qc-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:9px;text-transform:uppercase;letter-spacing:.5px}
@@ -360,6 +389,14 @@ body.land #ftcard{top:calc(max(10px,env(safe-area-inset-top)) + 92px);right:max(
 .tn-cost{font-size:10.5px;opacity:.7;margin-top:4px}
 .tree-trunk .tn:first-child .tn-orb{margin-top:-4px}
 .tree{padding-top:16px}
+.tree.up{display:flex;flex-direction:column-reverse}
+.tree.up .tree-trunk,.tree.up .tree-path{flex-direction:column-reverse}
+.tree.up .tree-trunk .tn+.tn{margin-top:0;margin-bottom:14px}
+.tree.up .tree-trunk .tn+.tn:before,.tree.up .tree-path .tn+.tn:before{top:auto;bottom:-16px}
+.tree.up .tree-fork svg{transform:scaleY(-1)}
+.tree.up .tree-path .tp-h{margin-top:2px}
+.ttfoot{flex:none;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:2px solid #c9953e;background:linear-gradient(#2a0f0a,#160806);box-shadow:0 -6px 14px #0008}
+.ttfoot .tt-tabs{margin:0}
 .rkb{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:10px;font-family:Georgia,serif;font-weight:900;color:#1a0b06;background:radial-gradient(circle at 35% 30%,#fff8,var(--c) 55%);border:2px solid #fff6;box-shadow:0 0 10px var(--c)}
 .bounty{margin-bottom:8px}
 .bk{font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:8px;background:#5a3a1a;color:#ffd59a;letter-spacing:.5px}
@@ -2771,8 +2808,8 @@ function openTrees(tab){
     const head=el('div','card row',`<div style="flex:1"><b>${G.name}</b><div class="small">${RACE_N[raceIdx()]} · Lv ${hero()?hero().lvl:1} · Style: ${STYLE[heroStyle()].n}</div></div><div style="text-align:right"><div style="font-weight:900;font-size:22px;color:${pts>0?'#ffd36a':'#c9b9a0'}">${ui2(8,24,'vertical-align:-4px;margin-right:4px')}${pts}</div><div class="small">skill points</div></div>`);
     head.style.marginBottom='8px'; sc.body.appendChild(head);
     const tabs=el('div','tt-tabs');
-    [['race','Race'],['style','Weapon'],['skill','Skills'],['moves','Moves']].forEach(([k,n])=>{ const b=el('div','tt-tab'+(cur===k?' on':''),n); b.onclick=()=>{ cur=k; draw(); }; tabs.appendChild(b); });
-    sc.body.appendChild(tabs);
+    [['race','Race'],['style','Weapon'],['skill','Skills'],['moves','Moves']].forEach(([k,n])=>{ const b=el('div','tt-tab'+(cur===k?' on':''),n); b.onclick=()=>{ cur=k; draw(); sc.body.scrollTop=cur==='moves'?0:sc.body.scrollHeight; }; tabs.appendChild(b); });
+    let foot=sc.s.querySelector(':scope > .ttfoot'); if(!foot){ foot=el('div','ttfoot'); sc.s.appendChild(foot); } foot.innerHTML=''; foot.appendChild(tabs);
     if(cur==='race'){ const R=RACE_TREES[raceIdx()]; sc.body.appendChild(el('div','tt-title',R.n)); drawTree('race',raceIdx(),true,'race_'+['elf','wolf','dragon','cat','fairy'][raceIdx()]); }
     if(cur==='style'){
       const row=el('div','tt-styles');
@@ -2799,7 +2836,7 @@ function openTrees(tab){
   // a real tree: trunk at the bottom-up feel, then the fork into two paths
   const drawTree=(kind,key,active,art)=>{
     const S=treeState(kind,key), sh=treeShape(kind,key), pts=treePoints();
-    const wrap=el('div','tree'+(active?'':' off')); if(TREE_ART.has(art)) wrap.style.setProperty('--art',`url(art/tree_${art}.webp?v=3)`);
+    const wrap=el('div','tree up'+(active?'':' off')); if(TREE_ART.has(art)) wrap.style.setProperty('--art',`url(art/tree_${art}.webp?v=3)`);
     const node=(nd,state,cost,onBuy,i)=>{
       const big=nd.mv||nd.tech;
       const c=el('div',`tn ${state}${big?' big':''}`);
@@ -2844,7 +2881,7 @@ function openTrees(tab){
     const W=MOVES[heroWeaponMove()], SP=heroSpell();
     sc.body.appendChild(el('div','card small',`Weapon move: <b>${W.n}</b> · Power ${W.p} · ${TYPE_NAME(mvType(h,W))}${SP?`<br>Weapon spell: <b>${MOVES[SP].n}</b> · ${MOVES[SP].p?'Power '+MOVES[SP].p:'Support'}`:''}`)).style.marginTop='8px';
   };
-  draw();
+  draw(); setTimeout(()=>{ if(cur!=='moves') sc.body.scrollTop=sc.body.scrollHeight; },0);
 }
 
 // ===================== CRAFTING: the Forge and the Apothecary =====================
@@ -3354,25 +3391,35 @@ function questHud(){
 }
 
 // ---------- Quests screen ----------
+// quest giver portraits, looked up from whoever on the maps carries that name
+let GIVER_POR=null;
+function giverPortrait(name){ if(!GIVER_POR){ GIVER_POR={}; Object.values(MAPS).forEach(m=>(m.npcs||[]).forEach(n=>{ if(n.portrait && n.name && !GIVER_POR[n.name]) GIVER_POR[n.name]=n.portrait; })); }
+  if(!name) return null; if(GIVER_POR[name]) return GIVER_POR[name]; const k=Object.keys(GIVER_POR).find(x=>x.endsWith(' '+name)||name.endsWith(' '+x)||x.split(' ').pop()===name.split(' ').pop()); return k?GIVER_POR[k]:null; }
 function openQuests(){
   const sc=screen('Quests');
   const draw=()=>{ sc.body.innerHTML='';
     const act=qActive(), done=QUESTS.filter(q=>qState(q.id)&&qState(q.id).s==='done');
     { const dc=dailyCard(draw); if(dc) sc.body.appendChild(dc); }
     if(!act.length) sc.body.appendChild(el('div','card small','No active quests. People around the kingdom need help; talk to them and they\'ll tell you what they need. Skills are earned by helping the people who teach them.'));
-    act.forEach(q=>{ const tr=G.track===q.id, ready=qReady(q);
-      const c=el('div','card qcard'+(tr?' tracked':''));
-      c.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="qc-t">${q.title}</div><div class="small">${q.giver} · ${q.where}</div></div>
-        <div class="qc-tag ${q.side?'side':'main'}">${q.tag?q.tag:q.side?'Bounty':'Skill'}</div></div>
-        <div class="small" style="margin:6px 0 8px">${q.blurb}</div>
+    act.sort((a,b)=>(b.id===G.track)-(a.id===G.track)||(qReady(b)-qReady(a)));
+    act.forEach(q=>{ const tr=G.track===q.id, ready=qReady(q), por=giverPortrait(q.giver), kind=q.tag?'tag':q.side?'side':'main';
+      const c=el('div','card qcard q2 '+kind+(tr?' tracked':'')+(ready?' ready':''));
+      const rw=[q.reward.gold?`<span class="rwc"><i class="coin"></i>${q.reward.gold.toLocaleString()} g</span>`:'', q.reward.skill?`<span class="rwc sk">✦ ${SKILL[q.reward.skill].n} skill</span>`:'',
+        ...(q.reward.items||[]).map(([k,n])=>`<span class="rwc">${itemIcon(k,18)}${n}× ${ITEMS[k].n}</span>`), q.reward.gp?`<span class="rwc">🛡 ${q.reward.gp} GP</span>`:'', q.reward.rep?`<span class="rwc">★ ${q.reward.rep} rep</span>`:''].filter(Boolean).join('');
+      c.innerHTML=`<div class="q2-h"><div class="q2-por"${por?` style="background-image:url(art/${por}.webp)"`:''}>${por?'':'📜'}</div>
+          <div style="flex:1;min-width:0"><div class="qc-t">${q.title}</div><div class="small">${q.giver} · ${q.where}</div></div>
+          <div class="qc-tag ${q.side?'side':'main'}">${q.tag?q.tag:q.side?'Bounty':'Skill'}</div></div>
+        <div class="small q2-blurb">${q.blurb}</div>
         ${q.obj.map((o,i)=>{ const p=qProg(q,i), f=p>=o.n; return `<div class="qc-o${f?' done':''}"><span>${f?'✔':'◇'} ${qLabel(o)}</span><b>${p}/${o.n}</b></div><div class="qbar"><i style="width:${Math.round(p/o.n*100)}%"></i></div>`; }).join('')}
-        <div class="small qc-r">Reward: ${q.reward.skill?`<b>${SKILL[q.reward.skill].n}</b> skill`:''}${q.reward.gold?`<b class="gold">${q.reward.gold} g</b> `:''}${(q.reward.items||[]).map(([k,n])=>`${n}× ${ITEMS[k].n}`).join(', ')}${q.reward.gp?` · <b>${q.reward.gp} Guild Points</b>`:''}${q.reward.rep?` · <b>${q.reward.rep} reputation</b>`:''}${q.reward.cgp?` · <b>${q.reward.cgp} guild marks</b>`:''}</div>
-        ${ready?`<div class="small" style="color:#9fe39f;margin-top:4px">Ready! Return to ${q.giver}.</div>`:''}
-        <div class="small" style="margin-top:6px;opacity:.7">${tr?'◉ Tracking':'Tap to track'}</div>`;
+        <div class="q2-rw">${rw}</div>
+        ${ready?`<div class="q2-ready">✦ Ready! Return to ${q.giver}</div>`:''}
+        <div class="q2-track">${tr?'◉ Tracking on your screen':'○ Tap to track'}</div>`;
       c.onclick=()=>{ G.track=q.id; questHud(); draw(); };
       sc.body.appendChild(c); });
-    if(done.length){ sc.body.appendChild(el('div','tt-title','Completed'));
-      done.forEach(q=>sc.body.appendChild(el('div','card small qdone',`✔ <b>${q.title}</b> · ${q.giver}`))); }
+    if(done.length){ const h=el('div','bagsec'+(BAG_FOLD.qdone!==false?' fold':''),`<span>Completed</span><b>${done.length}</b>`); sc.body.appendChild(h);
+      const box=el('div',''); box.style.display=BAG_FOLD.qdone!==false?'none':'block'; sc.body.appendChild(box);
+      h.onclick=()=>{ BAG_FOLD.qdone=BAG_FOLD.qdone===false; h.classList.toggle('fold'); box.style.display=BAG_FOLD.qdone===false?'block':'none'; };
+      done.forEach(q=>box.appendChild(el('div','card small qdone',`✔ <b>${q.title}</b> · ${q.giver}`))); }
   };
   draw();
 }
@@ -4871,9 +4918,24 @@ function openWorldMap(){
 function openTypeChart(){
   const sc=screen('Type Chart');
   const ts=Object.keys(TYPES).filter(t=>t!=='Neutral');
-  let h='<p class="small">Row = attacking move type, column = defending monster. 2 = super effective, ½ = not very effective.</p><table class="typechart"><tr><th></th>'+ts.map(t=>`<th style="color:${TYPES[t].c}">${TYPES[t].icon}</th>`).join('')+'</tr>';
-  ts.forEach(a=>{ h+=`<tr><th style="color:${TYPES[a].c};text-align:left">${a}</th>`+ts.map(d=>{ const v=typeMult(a,d); return `<td style="background:${v>1?'#2f7a2f':v<1?'#7a2f2f':'transparent'}">${v>1?'2':v<1?'½':''}</td>`; }).join('')+'</tr>'; });
-  sc.body.innerHTML=h+'</table>';
+  let sel=(hero()&&ts.includes(SPECIES[hero().sp].t))?SPECIES[hero().sp].t:ts[0];
+  const tI=(t,px)=>TYPE_IC[t]!=null?uiIcon(TYPE_IC[t],px):(t==='Blood'||t==='Void')&&typeof t2Icon==='function'?t2Icon(t==='Blood'?0:1,px):TYPES[t].icon;
+  const ic=(t,cls)=>`<span class="tci ${cls||''}" style="--c:${TYPES[t].c}">${tI(t,cls==='lg'?52:cls==='sm'?20:24)}</span>`;
+  const draw=()=>{
+    const strong=ts.filter(d=>typeMult(sel,d)>1), weakA=ts.filter(d=>typeMult(sel,d)<1), weakD=ts.filter(a=>typeMult(a,sel)>1), resist=ts.filter(a=>typeMult(a,sel)<1);
+    const row=(lab,list,cl)=>`<div class="tcm-row ${cl}"><span class="tcm-l">${lab}</span><span class="tcm-ic">${list.length?list.map(t=>ic(t,'sm')).join(''):'<i>none</i>'}</span></div>`;
+    let h=`<div class="tcpick">${ts.map(t=>`<div class="tcp${t===sel?' on':''}" data-t="${t}" style="--c:${TYPES[t].c}">${tI(t,30)}<span>${t}</span></div>`).join('')}</div>
+      <div class="tcm" style="--c:${TYPES[sel].c}"><div class="tcm-h">${ic(sel,'lg')}<div><b>${sel}</b><div class="small">Tap any type above to compare</div></div></div>
+        <div class="tcm-g"><div><div class="tcm-s">⚔ Attacking with ${sel}</div>${row('Super effective vs',strong,'up')}${row('Weak against',weakA,'dn')}</div>
+        <div><div class="tcm-s">🛡 Defending as ${sel}</div>${row('Takes extra from',weakD,'dn')}${row('Resists',resist,'up')}</div></div></div>
+      <div class="tcm-s" style="margin:14px 2px 6px">Full chart · rows attack, columns defend</div>
+      <div class="tcwrap"><table class="tc2"><tr><th></th>${ts.map(t=>`<th class="${t===sel?'hl':''}">${ic(t,'sm')}</th>`).join('')}</tr>`;
+    ts.forEach(a=>{ h+=`<tr class="${a===sel?'hl':''}"><th>${ic(a,'sm')}</th>`+ts.map(d=>{ const v=typeMult(a,d); return `<td class="${d===sel?'hl':''}">${v>1?'<b class="up">▲</b>':v<1?'<b class="dn">▼</b>':''}</td>`; }).join('')+'</tr>'; });
+    h+=`</table></div><div class="small" style="margin-top:6px;opacity:.85"><b class="tcl up">▲</b> double damage &nbsp; <b class="tcl dn">▼</b> half damage &nbsp; blank = normal</div>`;
+    sc.body.innerHTML=h;
+    sc.body.querySelectorAll('.tcp').forEach(b=>b.onclick=()=>{ sel=b.dataset.t; sfx('blip'); draw(); });
+  };
+  draw();
 }
 
 // ---------- shops ----------
@@ -9450,7 +9512,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207152643';   // stamped with a new id on every release
+const BUILD='20261207153217';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
