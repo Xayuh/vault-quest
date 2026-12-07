@@ -1396,12 +1396,15 @@ function audInit(){
   AUD.echo=ac.createGain(); AUD.echo.connect(comp); AUD.delay.connect(dl); dl.connect(fb); fb.connect(AUD.delay); dl.connect(AUD.echo); AUD.dsend=ac.createGain(); AUD.dsend.gain.value=0; AUD.dsend.connect(AUD.delay);
   // shared noise buffer
   const nb=ac.createBuffer(1, ac.sampleRate*1.5, ac.sampleRate), d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; AUD.noise=nb;
+  // concert-hall reverb for the music bus
+  AUD.rev=ac.createConvolver(); { const sec=3.4, len=ac.sampleRate*sec|0, b=ac.createBuffer(2,len,ac.sampleRate); for(let c=0;c<2;c++){ const x=b.getChannelData(c); let lp=0; for(let i=0;i<len;i++){ lp=lp*.55+(Math.random()*2-1)*.45; x[i]=lp*Math.pow(1-i/len,3.2); } } AUD.rev.buffer=b; }
+  AUD.revOut=ac.createGain(); AUD.revOut.gain.value=.5; AUD.rev.connect(AUD.revOut); AUD.revOut.connect(comp);
   audApply();
   if(AUD.want) playMusic(AUD.want, true);
   if(RAIN_LV) setRain(RAIN_LV);
 }
 function audApply(){ if(!AUD.ac) return; const t=AUD.ac.currentTime, m=AUD.opt.mute?0:1;
-  const mv=.5*AUD.opt.music*AUD.opt.music*m; AUD.mus.gain.setTargetAtTime(mv, t, .05); AUD.echo.gain.setTargetAtTime(mv, t, .05); AUD.sfx.gain.setTargetAtTime(.7*AUD.opt.sfx*AUD.opt.sfx*m, t, .05); }
+  const mv=.5*AUD.opt.music*AUD.opt.music*m*((AUD.track&&AUD.track.gain)||1); AUD.mus.gain.setTargetAtTime(mv, t, .05); AUD.echo.gain.setTargetAtTime(mv, t, .05); AUD.sfx.gain.setTargetAtTime(.7*AUD.opt.sfx*AUD.opt.sfx*m, t, .05); }
 document.addEventListener('click',e=>{ if(e.target.closest && e.target.closest('.btn,.mv,#bact > div')) sfx('click'); }, true);
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev, audInit, { passive:true }));
 document.addEventListener('visibilitychange',()=>{ if(!AUD.ac) return; if(document.hidden) AUD.ac.suspend(); else AUD.ac.resume(); });
@@ -1438,67 +1441,136 @@ const DRUM={
   c:(t,d,v=1)=>{ noise(t,.09,.22*v,d,{type:'bandpass',f:1400,q:2}); noise(t+.012,.09,.18*v,d,{type:'bandpass',f:1500,q:2}); },
 };
 
-// ---------- tracks ----------
-// lead/lead2: one string per bar (steps per bar = div*4); chords: one name per bar; drums: one pattern per instrument (repeats every bar)
-const TRACKS={
-  town:{ bpm:92, div:4, wave:'triangle', lead2wave:'square', vib:1, send:.25, lvol:.32, pad:.05, bass:'walk', bvol:.3,
-    chords:['F','Am','Bb','C','F','Dm','Bb','C'],
-    lead:['A4 - - - C5 - - - F5 - E5 - D5 - C5 -','E5 - - - - - D5 - C5 - - - A4 - - -','D5 - - - F5 - - - Bb5 - A5 - G5 - F5 -','G5 - - - - - - - E5 - - - C5 - - -',
-          'A4 - C5 - F5 - - - G5 - A5 - - - F5 -','D5 - - - F5 - - - A5 - G5 - F5 - E5 -','D5 - - - - - F5 - E5 - D5 - C5 - Bb4 -','C5 - - - - - - - - - - - . . . .'],
-    drums:{ k:'x . . . . . . . x . . . . . . .', h:'. . x . . . x . . . x . . . x .' }, dvol:.5 },
-  dusk:{ bpm:72, div:4, wave:'triangle', vib:1, send:.4, lvol:.3, pad:.06, bass:'long', bvol:.28,
-    chords:['Dm','Bb','Gm','A','Dm','F','Gm','A'],
-    lead:['A4 - - - - - D5 - F5 - - - E5 - D5 -','D5 - - - - - - - . . . . . . . .','Bb4 - - - D5 - - - G5 - - - F5 - E5 -','E5 - - - - - - - C#5 - - - . . . .',
-          'F5 - - - E5 - D5 - A4 - - - - - . .','C5 - - - F5 - - - A5 - - - G5 - F5 -','G5 - - - F5 - E5 - D5 - - - Bb4 - - -','A4 - - - - - - - - - - - . . . .'],
-    drums:{ k:'x . . . . . . . . . . . . . . .', h:'. . . . . . . . x . . . . . . .' }, dvol:.35 },
-  field:{ bpm:120, div:4, wave:'square', lp:2600, send:.18, lvol:.2, pad:.04, bass:'drive', bvol:.3,
-    chords:['Dm','C','Bb','C','Dm','C','Bb','A'],
-    lead:['D5 - - - A4 - D5 - E5 - F5 - - - E5 -','E5 - - - C5 - - - G4 - C5 - E5 - - -','F5 - - - D5 - Bb4 - D5 - F5 - G5 - F5 -','E5 - - - - - - - G5 - - - E5 - - -',
-          'A5 - - - G5 - F5 - E5 - D5 - - - A4 -','C5 - - - E5 - G5 - - - E5 - C5 - - -','D5 - F5 - Bb5 - - - A5 - G5 - F5 - D5 -','E5 - - - C#5 - - - A4 - - - . . . .'],
-    drums:{ k:'x . . . . . . . x . x . . . . .', s:'. . . . x . . . . . . . x . . .', h:'x . x . x . x . x . x . x . x .' }, dvol:.6 },
-  dungeon:{ bpm:70, div:4, wave:'triangle', send:.5, lvol:.3, pad:.07, bass:'long', bvol:.34,
-    chords:['Am','F','Am','E','Am','F','Dm','E'],
-    lead:['A4 - - - - - - - C5 - - - B4 - - -','A4 - - - - - - - F4 - - - - - - -','E5 - - - - - D5 - C5 - - - B4 - - -','G#4 - - - - - - - - - - - . . . .',
-          'C5 - - - B4 - - - A4 - - - E5 - - -','F5 - - - - - E5 - C5 - - - - - - -','D5 - - - F5 - - - A5 - - - G#5 - - -','E5 - - - - - - - - - - - . . . .'],
-    drums:{ k:'x . . . . . . . . . . . . . . .', t:'. . . . . . . . . . . . x . . .' }, dvol:.45 },
-  guild:{ bpm:112, div:3, wave:'square', lp:3200, send:.12, lvol:.17, pad:.035, bass:'jig', bvol:.3,
-    chords:['G','C','D','G','Em','C','D','G'],
-    lead:['G4 - B4 D5 - B4 G5 - D5 B4 - D5','E5 - C5 G4 - C5 E5 - G5 E5 - C5','F#5 - D5 A4 - D5 F#5 - A5 G5 - F#5','G5 - - D5 - - G4 - - . . .',
-          'B4 - E5 G5 - E5 B5 - G5 E5 - B4','C5 - E5 G5 - E5 C6 - G5 E5 - C5','D5 - F#5 A5 - F#5 D5 - C5 B4 - A4','G4 - - B4 - - G4 - - . . .'],
-    drums:{ k:'x . . . . . x . . . . .', c:'. . . x . . . . . x . .', h:'. . x . . x . . x . . x' }, dvol:.5 },
-  battle:{ bpm:150, div:4, wave:'square', lp:3400, send:.1, lvol:.2, pad:.035, bass:'pump', bvol:.34,
-    chords:['Em','C','D','B','Em','C','Am','B'],
-    lead:['E5 - - E5 - - G5 - - - F#5 - E5 - D5 -','E5 - - - - - - - G4 - A4 - B4 - C5 -','D5 - - D5 - - F#5 - - - E5 - D5 - C5 -','B4 - - - - - - - D#5 - F#5 - B5 - - -',
-          'G5 - - G5 - - B5 - - - A5 - G5 - F#5 -','G5 - - - E5 - - - C5 - E5 - G5 - - -','A5 - - - G5 - - - F#5 - E5 - D5 - C5 -','B4 - - - D#5 - - - F#5 - - - B5 - - -'],
-    drums:{ k:'x . . x . . . . x . . x . . . .', s:'. . . . x . . . . . . . x . . x', h:'x . x . x . x . x . x . x . x .' }, dvol:.7 },
-  boss:{ bpm:160, div:4, wave:'sawtooth', lp:2400, send:.12, lvol:.17, pad:.045, bass:'pump', bvol:.38,
-    chords:['Cm','Ab','Bb','G','Cm','Ab','F','G'],
-    lead:['C5 - G4 - C5 - D5 - Eb5 - - - D5 - C5 -','Eb5 - - - - - C5 - Ab4 - - - C5 - Eb5 -','D5 - Bb4 - D5 - Eb5 - F5 - - - Eb5 - D5 -','B4 - - - - - D5 - G5 - - - F5 - D5 -',
-          'G5 - - - Eb5 - - - C6 - - - B5 - G5 -','Ab5 - - - G5 - - - Eb5 - - - C5 - - -','F5 - - - Ab5 - - - G5 - F5 - Eb5 - D5 -','D5 - - - B4 - - - G4 - - - . . . .'],
-    drums:{ k:'x . x . . . . . x . x . . . x .', s:'. . . . x . . . . . . . x . . .', h:'x x x x x x x x x x x x x x x x' }, dvol:.75 },
+// ---------- tracks: ambient orchestral synthesis (strings, choir, harp, celesta, flute, low brass, taiko) ----------
+// Bright places get modal, airy music (Lydian/Dorian, harp, choir, flute). Dark places get drones, low strings, bells and distant drums.
+const QUAL={'':[0,4,7],m:[0,3,7],dim:[0,3,6],'5':[0,7,12],sus2:[0,2,7],sus4:[0,5,7],add9:[0,4,7,14],maj7:[0,4,7,11],m7:[0,3,7,10],'7':[0,4,7,10],m9:[0,3,7,10,14],maj9:[0,4,7,11,14],madd9:[0,3,7,14]};
+const CHF={};
+function chordF(name, oct){ const k=name+oct; if(CHF[k]) return CHF[k]; const m=/^([A-G][#b]?)(.*)$/.exec(name), r=nfreq(m[1]+oct); return CHF[k]=(QUAL[m[2]]||QUAL['']).map(s=>r*Math.pow(2,s/12)); }
+function envG(g,t,a,peak,len,rel){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+a); g.gain.setValueAtTime(peak,t+Math.max(a,len)); g.gain.setTargetAtTime(0,t+Math.max(a,len),rel/3); }
+function partials(list,f,t,v,d){ const ac=AUD.ac; list.forEach(([m,a,dec,ty])=>{ const s=ac.createOscillator(), g=ac.createGain(); s.type=ty||'sine'; s.frequency.value=f*m; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v*a,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+dec); s.connect(g); g.connect(d); s.start(t); s.stop(t+dec+.05); }); }
+function sawStack(f,t,len,v,d,o,detunes){ const ac=AUD.ac, g=ac.createGain(), lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=o.q||.5; lp.frequency.setValueAtTime(o.lp||1100,t);
+  if(o.sweep){ lp.frequency.setValueAtTime(o.lp*.5,t); lp.frequency.linearRampToValueAtTime(o.lp,t+(o.a||.9)); }
+  lp.connect(g); g.connect(d); let vib=null;
+  if(o.vib){ vib=ac.createOscillator(); const lg=ac.createGain(); vib.frequency.value=o.vib; lg.gain.value=f*.005; vib.connect(lg); vib.start(t); vib.stop(t+len+(o.r||1)+.2); vib._g=lg; }
+  detunes.forEach(c=>{ const s=ac.createOscillator(); s.type=o.wave||'sawtooth'; s.frequency.value=f; s.detune.value=c+(Math.random()*4-2); if(vib) vib._g.connect(s.frequency); s.connect(lp); s.start(t); s.stop(t+len+(o.r||1)+.2); });
+  envG(g,t,o.a||.9,v/Math.sqrt(detunes.length),len,o.r||1); }
+const VOX={
+  strings:(f,t,len,v,d,o={})=>sawStack(f,t,len,v,d,{lp:1100,a:.9,r:1.4,sweep:1,...o},[-8,0,8]),
+  cello:(f,t,len,v,d,o={})=>sawStack(f,t,len,v,d,{lp:650,a:.3,r:.7,vib:4.8,...o},[-5,5]),
+  darkpad:(f,t,len,v,d,o={})=>sawStack(f,t,len,v*2.2,d,{lp:520,a:2,r:2.5,sweep:1,...o},[-10,0,10]),
+  choir:(f,t,len,v,d,o={})=>{ const ac=AUD.ac, bus=ac.createGain(), b1=ac.createBiquadFilter(), b2=ac.createBiquadFilter(), out=ac.createGain();
+    b1.type=b2.type='bandpass'; b1.frequency.value=o.vf||720; b2.frequency.value=(o.vf||720)*1.6; b1.Q.value=1.1; b2.Q.value=1.4; bus.connect(b1); bus.connect(b2); b1.connect(out); b2.connect(out); out.gain.value=1.15; out.connect(d);
+    sawStack(f,t,len,v,bus,{lp:3000,a:1.3,r:2,vib:4.6,...o},[-11,0,9]); },
+  harp:(f,t,len,v,d)=>partials([[1,1,2.4,'triangle'],[2,.3,1.2],[3,.1,.6]],f,t,v*1.3,d),
+  celesta:(f,t,len,v,d)=>partials([[1,1,1.5],[4,.2,.45],[7.1,.06,.22]],f,t,v*1.3,d),
+  bell:(f,t,len,v,d)=>partials([[1,1,4.2],[2.01,.45,2.6],[2.76,.32,1.8],[5.4,.13,.9],[8.93,.05,.45]],f,t,v,d),
+  pluck:(f,t,len,v,d)=>{ v*=1.8; const ac=AUD.ac, s=ac.createOscillator(), lp=ac.createBiquadFilter(), g=ac.createGain(); s.type='sawtooth'; s.frequency.value=f; lp.type='lowpass'; lp.Q.value=1.5;
+    lp.frequency.setValueAtTime(Math.min(9000,f*7),t); lp.frequency.exponentialRampToValueAtTime(f*1.3,t+.3); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.003); g.gain.exponentialRampToValueAtTime(.0001,t+1.2);
+    s.connect(lp); lp.connect(g); g.connect(d); s.start(t); s.stop(t+1.3); },
+  flute:(f,t,len,v,d)=>{ v*=.7; const ac=AUD.ac, g=ac.createGain(), s=ac.createOscillator(), s2=ac.createOscillator(), g2=ac.createGain(), l=ac.createOscillator(), lg=ac.createGain();
+    s.type='sine'; s2.type='triangle'; s.frequency.value=s2.frequency.value=f; g2.gain.value=.22; s2.connect(g2); g2.connect(g); s.connect(g);
+    l.frequency.value=5.2; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(f*.007,t+.45); l.connect(lg); lg.connect(s.frequency); lg.connect(s2.frequency);
+    envG(g,t,.1,v,len,.4); g.connect(d); [s,s2,l].forEach(x=>{ x.start(t); x.stop(t+len+.6); }); noise(t,.14,v*.18,d,{type:'bandpass',f:Math.min(8000,f*2.5),q:3}); },
+  brass:(f,t,len,v,d)=>{ const ac=AUD.ac, g=ac.createGain(), lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=1.2; lp.frequency.setValueAtTime(250,t); lp.frequency.linearRampToValueAtTime(2300,t+.09); lp.frequency.setTargetAtTime(1200,t+.12,.25);
+    lp.connect(g); g.connect(d); [-7,7].forEach(c=>{ const s=ac.createOscillator(); s.type='sawtooth'; s.frequency.value=f; s.detune.value=c; s.connect(lp); s.start(t); s.stop(t+len+.7); }); envG(g,t,.06,v/1.4,len,.45); },
+  stac:(f,t,len,v,d)=>{ const ac=AUD.ac, g=ac.createGain(), lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1300; lp.connect(g); g.connect(d);
+    [-6,6].forEach(c=>{ const s=ac.createOscillator(); s.type='sawtooth'; s.frequency.value=f; s.detune.value=c; s.connect(lp); s.start(t); s.stop(t+.35); });
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.12,len)+.12); },
+  drone:(f,t,len,v,d)=>{ v*=2.5; sawStack(f,t,len,v,d,{lp:380,a:2.5,r:3,wave:'triangle'},[-4,4]); sawStack(f*1.5,t,len,v*.35,d,{lp:500,a:3,r:3,wave:'sine'},[0]); },
 };
-for(const T of Object.values(TRACKS)){ T.L=T.lead.map(parseLine); T.D=Object.entries(T.drums).map(([k,p])=>[k,p.trim().split(/\s+/).map(c=>c==='x')]); T.spb=T.div*4; T.sd=60/T.bpm/T.div; }
-
-function bassNotes(T, ch, i){ // [freq,len] at step i of bar, or null
-  const r=chordNotes(ch,2)[0], f5=chordNotes(ch,2)[2], n=T.spb;
-  if(T.bass==='long') return i===0?[r,n]:null;
-  if(T.bass==='walk') return i===0?[r,4]:i===6?[f5,2]:i===8?[r,4]:i===14?[f5*2,2]:null;
-  if(T.bass==='drive') return i%2===0?[i%4===0?r:r*2,1.6]:null;
-  if(T.bass==='pump') return i%2===0?[(i===6||i===14)?f5:r,1.4]:null;
-  if(T.bass==='jig') return i===0?[r,3]:i===6?[f5,3]:null;
-  return null;
+const PERC={
+  taiko:(t,d,v)=>{ osc('sine',92,t,.55,.95*v,d,{slide:40,slideT:.4,sus:.5,dec:.18,r:.35}); noise(t,.3,.45*v,d,{type:'lowpass',f:350}); },
+  frame:(t,d,v)=>{ osc('sine',185,t,.14,.35*v,d,{slide:115,slideT:.12,sus:.3,dec:.05,r:.1}); noise(t,.1,.16*v,d,{type:'bandpass',f:1000,q:.9}); },
+  shaker:(t,d,v)=>noise(t,.07,.07*v,d,{type:'highpass',f:6500}),
+  rim:(t,d,v)=>noise(t,.05,.14*v,d,{type:'bandpass',f:2600,q:3}),
+  swell:(t,d,v)=>{ const ac=AUD.ac, s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); s.buffer=AUD.noise; f.type='highpass'; f.frequency.value=4000;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.12*v,t+1.4); g.gain.linearRampToValueAtTime(0,t+1.5); s.connect(f); f.connect(g); g.connect(d); s.start(t); s.stop(t+1.55); },
+};
+// ambience: continuous beds (wind, water) and random events (drips, crickets, birds)
+function startAmb(kinds, bus){ const ac=AUD.ac, srcs=[];
+  (kinds||'').split(',').forEach(k=>{ if(k!=='wind' && k!=='water') return;
+    const s=ac.createBufferSource(); s.buffer=AUD.noise; s.loop=true; const f=ac.createBiquadFilter(), g=ac.createGain();
+    if(k==='wind'){ f.type='bandpass'; f.frequency.value=450; f.Q.value=.9; g.gain.value=.05; const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=.06; lg.gain.value=260; l.connect(lg); lg.connect(f.frequency); const l2=ac.createOscillator(), lg2=ac.createGain(); l2.frequency.value=.13; lg2.gain.value=.035; l2.connect(lg2); lg2.connect(g.gain); l.start(); l2.start(); srcs.push(l,l2); }
+    else { f.type='lowpass'; f.frequency.value=900; g.gain.value=.035; }
+    s.connect(f); f.connect(g); g.connect(bus); s.start(); srcs.push(s); });
+  return srcs; }
+function ambStep(kinds, t, d){ if(!kinds) return; const r=Math.random();
+  if(kinds.includes('drips') && r<.025){ const f=900+Math.random()*900; osc('sine',f,t,.06,.07,d,{slide:f*.6,slideT:.06,sus:.2,dec:.02,r:.04}); }
+  if(kinds.includes('night') && r>.97){ for(let k=0;k<3;k++) osc('sine',4200+Math.random()*300,t+k*.06,.03,.012,d,{sus:.5,r:.02}); }
+  if(kinds.includes('birds') && r>.988){ const b=2400+Math.random()*900; for(let k=0;k<2+Math.floor(Math.random()*3);k++) osc('sine',b,t+k*.11,.07,.02,d,{slide:b*1.25,slideT:.07,sus:.4,r:.03}); }
 }
+const TRACKS={
+  title:{ gain:1.6, bpm:60, div:4, chords:['Dm9','Bbmaj7','Fmaj7','Csus4','Dm9','Gm7','Bbmaj7','A'], pad:{ins:'choir',v:.07,oct:3}, bass:{ins:'cello',v:.09,oct:2},
+    arp:{ins:'harp',v:.09,oct:4,step:2,pat:[0,2,3,4,5,4,3,2]}, bells:{p:.35,v:.04,oct:5},
+    mel:{ins:'flute',v:.11,when:'alt',alt:'celesta',lines:['A5 - - - - - G5 - F5 - - - E5 - D5 -','D5 - - - - - - - . . . . . . . .','F5 - - - E5 - - - C5 - - - A4 - - -','G5 - - - - - - - . . . . . . . .',
+      'A5 - - - C6 - - - D6 - - - C6 - A5 -','Bb5 - - - - - A5 - G5 - - - F5 - - -','F5 - - - E5 - - - D5 - - - F5 - - -','E5 - - - - - - - C#5 - - - . . . .']}, amb:'wind' },
+  town:{ gain:1.7, bpm:76, div:4, chords:['Dmaj7','Bm7','Gmaj7','Asus4','Dmaj7','F#m7','Gmaj7','A'], pad:{ins:'strings',v:.06,oct:3}, bass:{ins:'cello',v:.08,oct:2},
+    arp:{ins:'harp',v:.08,oct:4,step:2,pat:[0,2,3,4,5,4,3,2]}, perc:{v:.5,from:1,frame:'x . . . . . . . x . . x . . . .',shaker:'. . x . . . x . . . x . . . x .'},
+    mel:{ins:'flute',v:.1,when:'alt',alt:'celesta',lines:['F#5 - - - - - E5 - A5 - - - - - - -','F#5 - - - D5 - - - B4 - - - - - - -','G5 - - - F#5 - G5 - B5 - - - A5 - - -','A5 - - - - - - - E5 - - - - - . .',
+      'F#5 - - - A5 - - - D6 - - - C#6 - - -','C#6 - - - A5 - - - F#5 - - - E5 - - -','D5 - - - E5 - - - F#5 - - - G5 - B5 -','A5 - - - - - - - - - - - . . . .']}, amb:'birds' },
+  townNight:{ gain:2, bpm:60, div:4, chords:['Am9','Fmaj7','Cmaj7','G','Am9','Fmaj7','Dm9','Esus4'], pad:{ins:'choir',v:.06,oct:3}, bass:{ins:'cello',v:.07,oct:2},
+    arp:{ins:'celesta',v:.06,oct:5,step:4,pat:[0,2,4,3]}, bells:{p:.25,v:.03,oct:5},
+    mel:{ins:'flute',v:.08,when:'alt',lines:['E5 - - - - - - - C5 - - - B4 - - -','A4 - - - - - - - . . . . . . . .','G5 - - - - - E5 - D5 - - - C5 - - -','B4 - - - - - - - . . . . . . . .',
+      'C5 - - - E5 - - - A5 - - - G5 - - -','F5 - - - - - E5 - C5 - - - - - - -','D5 - - - F5 - - - E5 - - - D5 - - -','B4 - - - - - - - . . . . . . . .']}, amb:'night' },
+  field:{ gain:1.7, bpm:88, div:4, chords:['Em9','A','Em9','D','Cmaj7','G','Am7','Bsus4'], pad:{ins:'strings',v:.055,oct:3}, bass:{ins:'cello',v:.08,oct:2},
+    arp:{ins:'pluck',v:.06,oct:3,step:2,pat:[0,2,4,2,1,2,4,2]}, perc:{v:.55,from:1,frame:'x . . . . . x . . . x . . . . .',shaker:'x . x . x . x . x . x . x . x .'},
+    mel:{ins:'flute',v:.1,when:'alt',alt:'harp',lines:['B4 - - - E5 - - - F#5 - G5 - - - - -','A5 - - - - - G5 - F#5 - - - E5 - - -','D5 - - - E5 - - - B4 - - - - - - -','F#5 - - - - - E5 - D5 - - - . . . .',
+      'E5 - - - G5 - - - B5 - - - A5 - G5 -','D5 - - - - - B4 - D5 - - - G5 - - -','A5 - - - G5 - - - E5 - - - C5 - - -','D#5 - - - - - - - F#5 - - - . . . .']}, amb:'wind,birds' },
+  fieldNight:{ gain:0.85, bpm:56, div:4, chords:['Dm','Bbmaj7','Gm7','A','Dm','Bbmaj7','Ebmaj7','A'], pad:{ins:'darkpad',v:.07,oct:3}, drone:{n:'D2',v:.09,every:4},
+    bells:{p:.4,v:.035,oct:5}, perc:{v:.35,taiko:'x . . . . . . . . . . . . . . .'},
+    mel:{ins:'cello',v:.09,when:'alt',lines:['A3 - - - - - - - D4 - - - C4 - - -','D4 - - - - - - - . . . . . . . .','Bb3 - - - - - A3 - G3 - - - - - - -','C#4 - - - - - - - E4 - - - . . . .',
+      'F4 - - - - - E4 - D4 - - - A3 - - -','D4 - - - F4 - - - E4 - - - D4 - - -','Eb4 - - - - - D4 - Bb3 - - - G3 - - -','A3 - - - - - - - - - - - . . . .']}, amb:'wind,night' },
+  sylvaris:{ gain:1.8, bpm:66, div:4, chords:['Fmaj7','G','Fmaj7','G','Am7','G','Fmaj7','Csus2'], pad:{ins:'choir',v:.065,oct:3}, bass:{ins:'cello',v:.07,oct:2},
+    arp:{ins:'celesta',v:.065,oct:5,step:2,pat:[0,1,2,3,2,1,3,2]}, bells:{p:.2,v:.03,oct:6},
+    mel:{ins:'flute',v:.1,when:'alt',alt:'harp',lines:['C5 - - - F5 - - - A5 - - - G5 - - -','B5 - - - - - - - G5 - - - D5 - - -','E5 - - - F5 - - - A5 - - - C6 - - -','D6 - - - - - - - B5 - - - G5 - - -',
+      'A5 - - - - - G5 - E5 - - - C5 - - -','D5 - - - - - B4 - D5 - - - G5 - - -','A5 - - - G5 - - - F5 - - - E5 - C5 -','G5 - - - - - - - - - - - . . . .']}, amb:'water' },
+  dusk:{ gain:1.8, bpm:64, div:4, chords:['Dm9','Bbmaj7','Fmaj7','C','Dm9','Gm9','Bbmaj7','A'], pad:{ins:'choir',v:.06,oct:3}, bass:{ins:'cello',v:.08,oct:2},
+    arp:{ins:'harp',v:.075,oct:4,step:2,pat:[0,2,4,5,4,2,1,2]}, bells:{p:.2,v:.03,oct:5},
+    mel:{ins:'flute',v:.09,when:'alt',alt:'celesta',lines:['A4 - - - - - D5 - F5 - - - E5 - D5 -','D5 - - - - - - - . . . . . . . .','C5 - - - F5 - - - A5 - - - G5 - F5 -','E5 - - - - - - - . . . . . . . .',
+      'F5 - - - E5 - D5 - A4 - - - - - . .','Bb4 - - - D5 - - - G5 - - - F5 - D5 -','D5 - - - F5 - - - E5 - D5 - C5 - Bb4 -','A4 - - - - - - - C#5 - - - . . . .']}, amb:'water,drips' },
+  dungeon:{ gain:0.75, bpm:54, div:4, chords:['Cm','Db','Cm','Bbm','Cm','Db','Abmaj7','G'], pad:{ins:'darkpad',v:.08,oct:3}, drone:{n:'C2',v:.1,every:4},
+    bells:{p:.45,v:.04,oct:5}, perc:{v:.45,from:1,taiko:'x . . . . . . . . . . . x . . .'},
+    mel:{ins:'cello',v:.1,when:'alt',lines:['G3 - - - - - - - Ab3 - - - - - - -','G3 - - - - - - - . . . . . . . .','Eb3 - - - - - F3 - G3 - - - - - - -','F3 - - - - - - - Db3 - - - . . . .',
+      'C4 - - - - - Bb3 - Ab3 - - - G3 - - -','Ab3 - - - - - - - F3 - - - . . . .','Eb3 - - - F3 - - - G3 - - - Ab3 - - -','B3 - - - - - - - G3 - - - . . . .']}, amb:'wind,drips' },
+  ruin:{ gain:1.3, bpm:50, div:4, chords:['Am','F','Dm','E','Am','C','Dm','E'], pad:{ins:'choir',v:.06,oct:3,vf:600}, drone:{n:'A1',v:.1,every:4},
+    bells:{p:.5,v:.04,oct:5}, mel:{ins:'cello',v:.09,when:'alt',lines:['E4 - - - - - - - C4 - - - B3 - - -','A3 - - - - - - - . . . . . . . .','F4 - - - - - E4 - D4 - - - - - - -','G#3 - - - - - - - B3 - - - . . . .',
+      'C4 - - - E4 - - - A4 - - - G4 - - -','G4 - - - - - E4 - C4 - - - - - - -','D4 - - - F4 - - - E4 - - - D4 - - -','B3 - - - - - - - G#3 - - - . . . .']}, amb:'wind' },
+  guild:{ gain:1.7, bpm:92, div:3, chords:['D','C','G','D','Bm','C','G','A'], pad:{ins:'strings',v:.045,oct:3}, bass:{ins:'cello',v:.08,oct:2},
+    arp:{ins:'pluck',v:.07,oct:3,step:1,pat:[0,1,2,3,2,1,0,1,2,4,2,1]}, perc:{v:.55,frame:'x . . x . . x . . x . x',shaker:'. . x . . x . . x . . x'},
+    mel:{ins:'flute',v:.09,when:'alt',alt:'harp',lines:['A4 - D5 F#5 - E5 D5 - A4 - . .','G4 - C5 E5 - D5 C5 - G4 - . .','B4 - D5 G5 - F#5 E5 - D5 - B4 -','A4 - - - - - F#4 - - . . .',
+      'B4 - D5 F#5 - D5 B4 - F#4 - . .','C5 - E5 G5 - E5 C5 - G4 - . .','B4 - D5 G5 - A5 B5 - A5 G5 - F#5','E5 - - C#5 - - A4 - - . . .']} },
+  battle:{ gain:1, bpm:128, div:4, chords:['Em','C','D','Bm','Em','C','Am','B'], pad:{ins:'strings',v:.05,oct:3,a:.3}, ost:{ins:'stac',v:.09,oct:2,pat:[0,0,2,0,0,0,2,0,0,0,2,0,3,2,1,0]},
+    perc:{v:.8,taiko:'x . . . . . x . x . . . . . . .',frame:'. . . . x . . . . . . . x . . x',shaker:'x . x . x . x . x . x . x . x .'},
+    mel:{ins:'brass',v:.1,when:'after',lines:['B4 - - - - - - - E5 - - - D5 - B4 -','C5 - - - - - - - G4 - - - - - - -','A4 - - - D5 - - - F#5 - - - E5 - D5 -','F#5 - - - - - - - D#5 - - - B4 - - -',
+      'E5 - - - G5 - - - B5 - - - A5 - G5 -','G5 - - - - - E5 - C5 - - - E5 - - -','A5 - - - - - G5 - F#5 - E5 - D5 - C5 -','B4 - - - D#5 - - - F#5 - - - B5 - - -']} },
+  boss:{ gain:0.65, bpm:138, div:4, chords:['Cm','Ab','Fm','G','Cm','Db','Ab','G'], pad:{ins:'choir',v:.07,oct:3,a:.4}, ost:{ins:'stac',v:.11,oct:2,pat:[0,0,0,2,0,0,0,2,0,0,0,2,3,2,1,0]},
+    bells:{p:.5,v:.04,oct:5}, perc:{v:.9,taiko:'x . . x . . x . x . . x . . x .',frame:'. . . . x . . . . . . . x . . .',swell:'. . . . . . . . . . . . . . . .'},
+    mel:{ins:'brass',v:.11,when:'after',lines:['C5 - - - - - G4 - Eb5 - - - D5 - C5 -','Eb5 - - - - - - - Ab4 - - - C5 - Eb5 -','F5 - - - - - Eb5 - C5 - - - Ab4 - - -','G4 - - - B4 - - - D5 - - - F5 - - -',
+      'G5 - - - - - Eb5 - C6 - - - B5 - G5 -','Ab5 - - - - - F5 - Db5 - - - F5 - - -','Eb5 - - - - - C5 - Ab4 - - - C5 - Eb5 -','D5 - - - B4 - - - G4 - - - . . . .']} },
+};
+for(const T of Object.values(TRACKS)){ T.spb=T.div*4; T.sd=60/T.bpm/T.div; T.L=T.mel?T.mel.lines.map(parseLine):[];
+  T.P=T.perc?Object.entries(T.perc).filter(([k])=>PERC[k]).map(([k,p])=>[k,p.trim().split(/\s+/).map(c=>c==='x'||c==='X'?c:null)]):[]; }
+function melOn(w,c){ return w==='always' || (w==='alt' && c%2===1) || (w==='after' && c>=1); }
 function schedStep(T, s, t){
-  const bars=T.L.length, b=Math.floor(s/T.spb)%bars, i=s%T.spb, d=AUD.mus, sd=T.sd;
-  for(const [st,n,len] of T.L[b]) if(st===i) osc(T.wave, nfreq(n), t, len*sd*.92, T.lvol, d, { lp:T.lp, vib:T.vib, send:T.send, sus:.75, r:.12 });
-  const ch=T.chords[b];
-  if(i===0 && T.pad) chordNotes(ch,4).forEach(f=>osc('sine', f, t, T.spb*sd*.98, T.pad, d, { a:.15, sus:.9, r:.3 }));
-  const bn=bassNotes(T,ch,i); if(bn) osc('triangle', bn[0], t, bn[1]*sd*.9, T.bvol, d, { sus:.8, r:.06 });
-  for(const [k,pat] of T.D) if(pat[i]) DRUM[k](t, d, T.dvol*(k==='h'&&i%4?0.7:1));
+  const spb=T.spb, bars=T.chords.length, b=Math.floor(s/spb)%bars, i=s%spb, cyc=Math.floor(s/(spb*bars)), d=AUD.mus, sd=T.sd, bar=spb*sd, ch=T.chords[b];
+  if(i===0){
+    if(T.pad) chordF(ch,T.pad.oct||3).forEach(f=>VOX[T.pad.ins](f,t,bar*1.02,T.pad.v,d,T.pad));
+    if(T.bass) VOX[T.bass.ins](chordF(ch,T.bass.oct||2)[0],t,bar*.98,T.bass.v,d);
+    if(T.drone && b%T.drone.every===0) VOX.drone(nfreq(T.drone.n),t,bar*T.drone.every,T.drone.v,d);
+    if(T.bells && Math.random()<T.bells.p){ const fs=chordF(ch,T.bells.oct||5); VOX.bell(fs[Math.floor(Math.random()*fs.length)], t+sd*T.div*Math.floor(Math.random()*4), 2, T.bells.v, d); }
+  }
+  if(T.arp && i%(T.arp.step||2)===0){ const k=i/(T.arp.step||2), idx=T.arp.pat[k%T.arp.pat.length], fs=chordF(ch,T.arp.oct||4), tones=fs.concat(fs.map(f=>f*2),fs.map(f=>f*4));
+    if(idx!=null) VOX[T.arp.ins](tones[idx%tones.length], t, (T.arp.step||2)*sd, T.arp.v*(k%4===0?1:.8), d); }
+  if(T.ost){ const p=T.ost.pat[i]; if(p!=null){ const fs=chordF(ch,T.ost.oct||2), tones=fs.concat(fs.map(f=>f*2)); VOX[T.ost.ins](tones[p%tones.length], t, sd*.9, T.ost.v*(i%4===0?1.15:1), d); } }
+  if(T.mel){ const on=melOn(T.mel.when,cyc), alt=!on && T.mel.alt && cyc>0 && cyc%4===2;
+    if(on||alt) for(const [st,n,len] of T.L[b]) if(st===i) VOX[alt?T.mel.alt:T.mel.ins](nfreq(n)*(alt?2:1), t, len*sd*.95, alt?T.mel.v*.75:T.mel.v, d); }
+  if(T.perc && (!T.perc.from || cyc>=T.perc.from)) for(const [k,pat] of T.P) if(pat[i]) PERC[k](t, d, T.perc.v*(pat[i]==='X'?1.3:1));
+  if(T.perc && T.perc.swell!=null && b%4===3 && i===0) PERC.swell(t+bar-1.5>t?t+bar-1.5:t, d, 1);
+  if(T.amb) ambStep(T.amb, t, d);
 }
 function tick(){
   const T=AUD.track; if(!T || !AUD.ac) return;
-  while(AUD.next < AUD.ac.currentTime+.15){ schedStep(T, AUD.step, AUD.next); AUD.step++; AUD.next+=T.sd; }
+  while(AUD.next < AUD.ac.currentTime+.2){ schedStep(T, AUD.step, AUD.next); AUD.step++; AUD.next+=T.sd; }
 }
 function playMusic(name, force){
   AUD.want=name;
@@ -1506,27 +1578,34 @@ function playMusic(name, force){
   if(!force && AUD.cur===name) return;
   AUD.cur=name; const T=TRACKS[name]; const ac=AUD.ac, t=ac.currentTime;
   clearInterval(AUD.timer); AUD.track=null;
-  // swap: quick fade on the bus, then start the new loop on a fresh bus so old tails die
-  const old=AUD.mus; old.gain.setTargetAtTime(0,t,.08); setTimeout(()=>{ try{ old.disconnect(); }catch(e){} }, 600);
-  const nb=ac.createGain(); nb.gain.value=0; nb.connect(AUD.comp); AUD.mus=nb;
+  // swap: slow fade on the old bus (reverb tails ring out), then start the new piece on a fresh bus
+  const old=AUD.mus, oldAmb=AUD.ambSrc||[]; old.gain.setTargetAtTime(0,t,.35); setTimeout(()=>{ oldAmb.forEach(s=>{ try{ s.stop(); }catch(e){} }); try{ old.disconnect(); }catch(e){} }, 2500);
+  const nb=ac.createGain(); nb.gain.value=0; nb.connect(AUD.comp); if(AUD.rev) nb.connect(AUD.rev); AUD.mus=nb; AUD.ambSrc=[];
   if(!T){ audApply(); return; }
-  AUD.track=T; AUD.step=0; AUD.next=t+.12; audApply();
-  AUD.timer=setInterval(tick, 30); tick();
+  AUD.track=T; AUD.step=0; AUD.next=t+.3; audApply(); AUD.ambSrc=startAmb(T.amb, nb);
+  AUD.timer=setInterval(tick, 40); tick();
 }
 function stopMusic(){ playMusic(null); AUD.cur=null; }
 function musicForMap(){
   const m=curMap ? curMap() : null; if(!m) return null;
+  const night=typeof isNight==='function' && G && G.tAbs!=null && isNight();
   if(m.room==='guild') return 'guild';
-  if(G.map==='dusk') return 'dusk';
-  if(['dungeon','tower','cave'].includes(m.kind)) return 'dungeon';
-  if(m.kind==='route') return 'field';
-  return 'town';
+  if(m.region==='sylvaris') return 'sylvaris';
+  if(m.region==='weir' || G.map==='dusk') return 'dusk';
+  if(m.region==='ashen' || /waste|crypt|grave/.test(G.map)) return 'ruin';
+  if(['dungeon','tower','cave'].includes(m.kind) || m.region==='cistern' || m.region==='bramble') return 'dungeon';
+  if(m.kind==='route') return night?'fieldNight':'field';
+  if(m.kind==='interior' || m.room) return night?'townNight':'town';
+  return night?'townNight':'town';
 }
 function mapMusic(){ if(typeof G!=='undefined' && G && !B) playMusic(musicForMap()); }
 
 // ---------- jingles ----------
 function jingle(notes, sd, wave='square', vol=.22){ if(!AUD.ac) return 0; const t=AUD.ac.currentTime+.03;
-  let at=0; for(const [n,len] of notes){ if(n!=='.'){ (Array.isArray(n)?n:[n]).forEach((x,j)=>osc(j?'triangle':wave, nfreq(x), t+at*sd, len*sd*.9, j?vol*.6:vol, AUD.sfx, { lp:3000, sus:.8, r:.15 })); } at+=len; }
+  // fanfares: harp + soft strings, with hall reverb (no chiptune squares)
+  const out=AUD.ac.createGain(); out.gain.value=1.6; out.connect(AUD.sfx); if(AUD.rev){ const w=AUD.ac.createGain(); w.gain.value=.5; out.connect(w); w.connect(AUD.rev); }
+  let at=0; for(const [n,len] of notes){ if(n!=='.'){ (Array.isArray(n)?n:[n]).forEach((x,j)=>{ const f=nfreq(x), tt=t+at*sd, L=len*sd;
+    VOX.harp(f, tt, L, vol*(j?.5:.8), out); VOX.strings(f, tt, L*.9, vol*(j?.35:.55), out, {a:.05, r:.5, lp:2200}); }); } at+=len; }
   return at*sd*1000;
 }
 const JINGLE={
@@ -6279,6 +6358,7 @@ function skyTick(t){
 }
 setTimeout(()=>{ const f=$('#fsbtn'); if(f && !(document.fullscreenEnabled||document.webkitFullscreenEnabled)) f.style.display='none'; },0);
 function skyHud(){
+  try{ if(!B && !$('#title')) mapMusic(); }catch(e){}
   let c=$('#clock'); if(!c){ const loc=$('#loc'); if(!loc) return; c=el('div','chip'); c.id='clock'; c.style.marginLeft='6px'; c.onclick=skyInfo; loc.parentNode.insertBefore(c, loc.nextSibling); const wrap=el('div','row'); wrap.style.gap='0'; loc.parentNode.insertBefore(wrap,loc); wrap.appendChild(loc); wrap.appendChild(c); }
   const out=outdoorMap(curMap());
   c.innerHTML=`${ui(isNight()?'moon':'sun',18)}${clockStr()}${out&&wxNow()!=='clear'?ui(WX[wxNow()].ic,18):''}`;
@@ -8624,7 +8704,7 @@ function titleScreen(){
     <img class="logo" src="art/logo.webp" alt="Vault Quest: A New World">
     <div class="small" style="max-width:320px;color:#e8cfa0;font-style:italic">Form contracts with monsters, explore dungeons, conquer towers, and find your place in a new world.</div>`;
   const col=el('div',''); col.id='titlecol'; col.style.cssText='display:flex;flex-direction:column;gap:9px;width:min(340px,90vw);margin-top:4px';
-  t.appendChild(col); $('#view').appendChild(t); playMusic('dusk');
+  t.appendChild(col); $('#view').appendChild(t); playMusic('title');
   drawSlots();
 }
 // the three save slots: play, delete, or start a new game in an empty one
@@ -9640,7 +9720,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207193810';   // stamped with a new id on every release
+const BUILD='20261207194906';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
