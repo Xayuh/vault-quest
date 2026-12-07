@@ -103,4 +103,4 @@ Everything below is already wired into the game. Until the art exists, the game 
 | ✅ worldmap2.webp | Unlabeled world map including Act II places (Silver Road, Sylvaris, the Weir falls, Bramble Deeps); names are drawn by the game |
 | ✅ icons_buildings.webp | 4x3 town-map icon sheet: shrine, shop, guild, blacksmith, alchemist, jeweler, decor, home, tower, dungeon, inn/tavern, exit |
 | ✅ icons_menu.webp | Journal, Party, Settings menu icons |
-| ✅ fx_w_<weapon>.webp ×11 (all done) · ✅ fx_r_<rune>.webp ×10 | Attack effects without characters: one swing/strike per weapon, one burst per rune element, combined in code for all 110 rune×weapon pairs |
+| ✅ fx_w_<weapon>.webp ×11 (all done) · ✅ fx_r_<rune>.webp ×10 · ✅ fx_lw_<rune>.webp ×10 | Attack effects without characters: one swing/strike per weapon, one burst per rune element, combined in code for all 110 rune×weapon pairs |
