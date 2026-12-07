@@ -1994,7 +1994,7 @@ function openSlotPicker(slot, after){
 function openTamer(){ return openHollowborn(); }
 function openHollowborn(){
   gearInit();
-  const sc=screen('Hollowborn', ()=>save(true));
+  const sc=screen('Gear', ()=>save(true));
   const draw=()=>{
     sc.body.innerHTML='';
     const eq=G.gear.equip, b=gearBonus();
@@ -4825,7 +4825,7 @@ function menuIc(i,fallback){ return MENU_ICON_ART.complete&&MENU_ICON_ART.natura
 function menuGroups(){
   const qd=dailyClaimable();
   return [
-    { k:'party', t:'Party', ic:menuIc(1,uiIcon(0,52)), sub:'Team · Hollowborn · Skills', tabs:[['Team',openTeam],['Hollowborn',openHollowborn],['Skill Tree',()=>openTrees()],['Skills',openSkills]] },
+    { k:'party', t:'Hollowborn', ic:uiIcon(0,52), sub:'Gear · Skills · Team', tabs:[['Gear',openHollowborn],['Skill Tree',()=>openTrees()],['Skills',openSkills],['Team',openTeam]] },
     { k:'bag', t:'Bag', ic:uiIcon(1,52), sub:'Items · Gear · Materials'+(hasSkill('cook')?' · Cooking':''), tabs:[['Bag',()=>openBag()]].concat(hasSkill('cook')?[['Cooking',openCooking]]:[]) },
     { k:'journal', t:'Journal'+(qd?' <b class="dq-dot">'+qd+'</b>':''), ic:menuIc(0,'<span class="uic" style="width:52px;height:52px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>'), sub:'Quests · Monsters · Crests · Types', tabs:[['Quests',openQuests],['Monster Log',openDex],['Crests',openCrests],['Type Chart',openTypeChart]] },
     { k:'map', t:'World Map', ic:'<span class="uic" style="width:52px;height:52px;border-radius:10px;background:url(art/worldmap2.webp) 30% 70%/200px auto;border:2px solid #c9953e"></span>', sub:'Routes and towns', tabs:[['World Map',openWorldMap]] },
@@ -9724,7 +9724,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207210733';   // stamped with a new id on every release
+const BUILD='20261207213339';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
