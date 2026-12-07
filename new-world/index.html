@@ -244,6 +244,27 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 .card.locked{opacity:.5}
 .card.forged{display:flex;gap:10px;align-items:center;border-color:#ffd36a;box-shadow:0 0 16px #ffd36a50;margin-bottom:10px}
 .pet-tag{font-size:10px;font-weight:900;padding:1px 6px;border-radius:6px;background:#3a9a5a;color:#fff;vertical-align:2px;letter-spacing:.5px}
+.wmv{position:relative;height:min(62vh,520px);border-radius:14px;overflow:hidden;border:2px solid #c9953e;background:#120705;touch-action:none;box-shadow:inset 0 0 30px #000}
+.wmc{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;--iz:1}.wmc>img{display:block;width:100%;user-select:none;pointer-events:none}
+.wm-roads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wm-roads .rd{fill:none;stroke:#00000088;stroke-width:.45;stroke-dasharray:.6 .8;stroke-linecap:round;vector-effect:none}
+.wm-roads .rd.open{stroke:#e8d6a8cc;stroke-width:.5}
+.wm-roads .rd.walked{stroke:#ffd36a;stroke-width:.7;stroke-dasharray:1.4 .7;filter:drop-shadow(0 0 .4px #000);animation:rdmove 2s linear infinite}
+@keyframes rdmove{to{stroke-dashoffset:-4.2}}
+.wm-lbl{position:absolute;transform:translate(-50%,calc(-100% - 10px)) scale(var(--iz));transform-origin:50% 100%;white-space:nowrap;cursor:pointer;font-family:Georgia,serif;font-weight:700;font-size:12px;color:#3a1f0e;
+  padding:2px 9px;border-radius:4px;background:linear-gradient(#f6e6bf,#d9bb80);border:1px solid #7a5a2a;box-shadow:0 2px 4px #000a}
+.wm-lbl.here{background:linear-gradient(#ffe7a8,#e0b25a);border-color:#fff3c0;box-shadow:0 0 10px #ffd36a,0 2px 4px #000a}
+.wm-lbl.unvisited{filter:brightness(.7) saturate(.6)}.wm-lbl.unbuilt{background:linear-gradient(#e8b8b0,#b07070);color:#3a0a0a}
+.wmc .wm-pin{transform:scale(var(--iz))}
+.wm-zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:3}.wm-zoom .btn{width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+.wm-info{margin-top:8px}.wm-n{font-family:Georgia,serif;font-size:17px;color:#ffd98a}
+.wm-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;opacity:.85}.wm-legend i.lg{display:inline-block;width:18px;height:0;border-top:3px dotted #0008;margin-right:4px;vertical-align:middle}.wm-legend i.lg.open{border-color:#e8d6a8}.wm-legend i.lg.walked{border-top-style:dashed;border-color:#ffd36a}
+.tmap{position:relative;width:100%;border-radius:12px;overflow:hidden;border:2px solid #c9953e;background:#120705;margin-top:4px}
+.tmap-img{position:absolute;inset:0;width:100%;height:100%;filter:saturate(.85) brightness(.9)}
+.tmap-pin{position:absolute;transform:translate(-50%,-50%);cursor:pointer;filter:drop-shadow(0 2px 3px #000)}.tmap-pin.sel{transform:translate(-50%,-50%) scale(1.3)}
+.tmap-me{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ffd36a;border:2px solid #fff;box-shadow:0 0 0 4px #ffd36a88;animation:wmPulse 1.4s infinite}
+.bic{display:inline-block;flex:none}.bic.emo{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6a3a1a,#2a120c);border:2px solid #e0b25a;color:#ffe3a6;box-shadow:0 0 0 1px #000}
+.tmap-legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.tl{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:9px;background:#1a0a07;border:1px solid #6a4a20;font-size:12px;cursor:pointer}.tl.sel{border-color:#ffd36a;background:#3a1a0c}
 .wm-pin{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#e8e0d0;border:2px solid #3a2a1a;cursor:pointer;opacity:.8}
 .wm-pin.built{background:#ffd36a;opacity:1}
 .wm-pin.here{box-shadow:0 0 0 4px #ffd36a88;animation:wmPulse 1.4s infinite}
@@ -4892,27 +4913,91 @@ const WORLD = [
   { id:'mistfen',    n:'Mistfen Marsh',   x:55, y:86, built:1, d:'Sunken bogs between Hearthvale and Duskmoor.' },
   { id:'duskmoor',   n:'Duskmoor',        x:82, y:79, built:1, d:'Lakeside town. Home of Stormcrown Tower and the Sunken Crypt.' },
   { id:'thornwood',  n:'Thornwood Depths',x:45, y:76, d:'The deep ancient forest. Something old sleeps at its heart.' },
-  { id:'lumenhold',  n:'Sylvaris',       x:53, y:39, d:'The elven capital. Your classmates were crowned heroes here.' },
+  { id:'lumenhold',  n:'Sylvaris',       x:53, y:39, built:1, d:'The white elven city, built in terraces over the falls. The Weir hides behind the water below it.' },
+  { id:'silverroad', n:'Silver Road',     x:46, y:29, built:1, d:'Birch hills between Brookhollow and Sylvaris. The Gilded Hunt rides here, and the Bramble Deeps lie off the road.' },
   { id:'saltmere',   n:'Saltmere',        x:13, y:46, d:'A port town on the western sea.' },
-  { id:'brookhollow',n:'Brookhollow',     x:37, y:22, d:'A farming village in the northern hills. Demons have been seen nearby.' },
+  { id:'brookhollow',n:'Brookhollow',     x:37, y:22, built:1, d:'A farming village in the northern hills. Demons have been seen nearby.' },
   { id:'ironpeak',   n:'Ironpeak',        x:84, y:17, d:'A dwarven hold carved into the snowy mountains.' },
   { id:'mistwood',   n:'Mistwood',        x:89, y:41, built:1, d:'A forest wrapped in mist. A lone tower stands inside it.' },
   { id:'wastes',     n:'Demon Wastes',    x:18, y:11, d:'The blighted lands beyond the northern border.' },
 ];
-function worldHere(){ const m=G.map||''; if(/^mistwood|^luna/.test(m)) return 'mistwood'; if(/^dusk|^storm|^crypt/.test(m)) return 'duskmoor'; if(m==='mistfen') return 'mistfen'; if(/^route1|^gloom|^spire/.test(m)) return 'whisperwood'; return 'hearthvale'; }
+function worldHere(){ const m=G.map||''; if(/^brook/.test(m)) return 'brookhollow'; if(/^silverroad|^bramble/.test(m)) return 'silverroad'; if(/^sylvaris|^weir|^oldcistern|^sy_|^wren_study/.test(m)) return 'lumenhold'; if(/^salt|^tide|^grotto/.test(m)) return 'saltmere'; if(/^mistwood|^luna/.test(m)) return 'mistwood'; if(/^dusk|^storm|^crypt/.test(m)) return 'duskmoor'; if(m==='mistfen') return 'mistfen'; if(/^route1|^gloom|^spire/.test(m)) return 'whisperwood'; return 'hearthvale'; }
+// roads between places on the world map (drawn as paths; bright once you've walked both ends)
+const ROUTES=[['hearthvale','saltmere','Salt Road'],['hearthvale','whisperwood','Whisperwood Trail'],['whisperwood','mistfen','Marsh path'],['mistfen','duskmoor','Bog road'],['duskmoor','mistwood','Misted path'],
+  ['whisperwood','brookhollow','Northern Hill Road'],['brookhollow','silverroad','Silver Road'],['silverroad','lumenhold','Silver Road'],['whisperwood','thornwood',''],['brookhollow','wastes',''],['mistwood','ironpeak','']];
+// town maps reachable from a place on the world map
+const TOWN_MAPS={ hearthvale:['hearth'], duskmoor:['dusk'], saltmere:['saltmere'], mistwood:['mistwood'], brookhollow:['brookhollow'], lumenhold:['sylvaris','sylvaris_gate','weir'] };
+const BICON_ART=loadImg('art/icons_buildings.webp');
+const BICON={ heal:[0,'✚','Healing Shrine'], mart:[1,'🛒','Shop'], guild:[2,'⚔','Guild'], hall:[2,'⚔','Guild Hall'], forge:[3,'⚒','Blacksmith'], alch:[4,'⚗','Alchemist'], jewel:[5,'💎','Jeweler'], decor:[6,'🛋','Decor Shop'], house:[7,'🏠','Home'], tower:[8,'🗼','Tower'], cave:[9,'🕳','Dungeon'], tavern:[10,'🍺','Tavern'], exit:[11,'➜','Road'] };
+function bIcon(k,px){ const b=BICON[k]||BICON.house; if(BICON_ART.complete&&BICON_ART.naturalWidth) return `<span class="bic" style="width:${px}px;height:${px}px;background:url(art/icons_buildings.webp) ${(b[0]%4)*100/3}% ${Math.floor(b[0]/4)*50}%/400% 300% no-repeat"></span>`;
+  return `<span class="bic emo" style="width:${px}px;height:${px}px;font-size:${px*.55}px">${b[1]}</span>`; }
 function openWorldMap(){
   const sc=screen('World Map'); const here=worldHere(); G.visited=G.visited||{}; G.visited[here]=1;
-  const wrap=el('div',''); wrap.style.cssText='position:relative;border-radius:12px;overflow:hidden;border:2px solid #8a6a3a';
-  wrap.innerHTML='<img src="art/worldmap.webp" style="display:block;width:100%" alt="">';
-  const info=el('div','card small','Tap a place to read about it.'); info.style.marginTop='8px';
+  const byId=Object.fromEntries(WORLD.map(w=>[w.id,w]));
+  const view=el('div','wmv'); const cv=el('div','wmc'); view.appendChild(cv);
+  cv.innerHTML=`<img src="art/${loadImg('art/worldmap2.webp').naturalWidth?'worldmap2':'worldmap'}.webp" alt="" draggable="false">`;
+  // roads
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 100 66.67'); svg.setAttribute('preserveAspectRatio','none'); svg.classList.add('wm-roads');
+  ROUTES.forEach(([a,b,n])=>{ const A=byId[a], B=byId[b]; if(!A||!B) return; const k=A.y*.6667, K=B.y*.6667, mx=(A.x+B.x)/2+(K-k)*.12, my=(k+K)/2-(B.x-A.x)*.12*.6667;
+    const open=A.built&&B.built, walked=(G.visited[a]||a===here)&&(G.visited[b]||b===here);
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('d',`M${A.x} ${k} Q${mx} ${my} ${B.x} ${K}`); p.setAttribute('class','rd'+(walked?' walked':open?' open':''));
+    svg.appendChild(p); });
+  cv.appendChild(svg);
+  const info=el('div','card wm-info','Pinch or use + / − to zoom. Tap a place to read about it.');
   WORLD.forEach(w=>{ const st=!w.built?' unbuilt':(G.visited[w.id]||w.id===here)?'':' unvisited';
-    if(st){ const f=el('div','wm-fog'+st); f.style.left=w.x+'%'; f.style.top=w.y+'%'; wrap.appendChild(f); } const b=el('div','wm-pin'+(w.built?' built':'')+(w.id===here?' here':'')+st,''); b.style.left=w.x+'%'; b.style.top=w.y+'%';
-    b.onclick=()=>{ wrap.querySelectorAll('.wm-pin').forEach(p=>p.classList.remove('sel')); b.classList.add('sel'); info.innerHTML=`<b>${w.n}</b>${w.id===here?' <span class="gold">· You are here</span>':!w.built?' <span style="color:#d06a6a">· Not yet reachable</span>':!G.visited[w.id]?' <span style="color:#c9b9a0">· Not visited yet</span>':''}<div style="margin-top:3px">${w.d}</div>`; };
-    wrap.appendChild(b);
-    const i=WORLD.indexOf(w), bn=el('div','wm-ban'+st);
-    bn.style.cssText=`left:${w.x+(w.bx||0)}%;top:${w.y+(w.by||0)}%;background-position:${(i%3)*50}% ${Math.floor(i/3)*100/3}%`;
-    bn.onclick=b.onclick; wrap.appendChild(bn); });
-  sc.body.appendChild(wrap); sc.body.appendChild(info);
+    const b=el('div','wm-pin'+(w.built?' built':'')+(w.id===here?' here':'')+st,''); b.style.left=w.x+'%'; b.style.top=w.y+'%';
+    const lb=el('div','wm-lbl'+st+(w.id===here?' here':''),w.n); lb.style.left=w.x+'%'; lb.style.top=w.y+'%';
+    const pick=()=>{ cv.querySelectorAll('.wm-pin').forEach(p=>p.classList.remove('sel')); b.classList.add('sel');
+      const tm=TOWN_MAPS[w.id] && w.built && (G.visited[w.id]||w.id===here);
+      info.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><b class="wm-n">${w.n}</b>${w.id===here?' <span class="gold">· You are here</span>':!w.built?' <span style="color:#d06a6a">· Not yet reachable</span>':!G.visited[w.id]?' <span style="color:#c9b9a0">· Not visited yet</span>':''}
+        <div style="margin-top:3px" class="small">${w.d}</div>${(()=>{ const rs=ROUTES.filter(r=>(r[0]===w.id||r[1]===w.id)&&r[2]); return rs.length?`<div class="small" style="margin-top:4px;color:#d8b47a">Roads: ${rs.map(r=>`${r[2]} → ${byId[r[0]===w.id?r[1]:r[0]].n}`).join(' · ')}</div>`:''; })()}</div></div>`;
+      if(tm){ const tb=el('div','btn sm gold','🗺 Town map'); tb.style.marginTop='8px'; tb.onclick=()=>openTownMap(w); info.appendChild(tb); } };
+    b.onclick=pick; lb.onclick=pick; cv.appendChild(b); cv.appendChild(lb); });
+  // zoom & pan
+  const zb=el('div','wm-zoom','<div class="btn sm" data-z="1">＋</div><div class="btn sm" data-z="-1">－</div><div class="btn sm" data-z="0">⌂</div>'); view.appendChild(zb);
+  let z=1, tx=0, ty=0; const pts=new Map(); let pinch=null, last=null;
+  const clampT=()=>{ const W=view.clientWidth, H=view.clientHeight, cw=W*z, ch=W*z*2/3; tx=Math.min(0,Math.max(W-cw,tx)); ty=ch<H?(H-ch)/2:Math.min(0,Math.max(H-ch,ty)); };
+  const apply=()=>{ clampT(); cv.style.transform=`translate(${tx}px,${ty}px) scale(${z})`; cv.style.setProperty('--iz',1/z); };
+  const zoomAt=(nz,cx,cy)=>{ nz=Math.max(1,Math.min(4,nz)); tx=cx-(cx-tx)*nz/z; ty=cy-(cy-ty)*nz/z; z=nz; apply(); };
+  zb.onclick=e=>{ const d=e.target.closest('[data-z]'); if(!d) return; const k=+d.dataset.z; const W=view.clientWidth/2, H=view.clientHeight/2; if(!k){ z=1; tx=0; ty=0; apply(); return; } zoomAt(z*(k>0?1.5:1/1.5),W,H); };
+  view.addEventListener('wheel',e=>{ e.preventDefault(); const r=view.getBoundingClientRect(); zoomAt(z*(e.deltaY<0?1.2:1/1.2),e.clientX-r.left,e.clientY-r.top); },{passive:false});
+  view.addEventListener('pointerdown',e=>{ if(e.target.closest('.wm-zoom')) return; pts.set(e.pointerId,[e.clientX,e.clientY]); last=[e.clientX,e.clientY]; if(pts.size===2){ const [a,b]=[...pts.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z}; } });
+  view.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,[e.clientX,e.clientY]); const r=view.getBoundingClientRect();
+    if(pts.size===2&&pinch){ const [a,b]=[...pts.values()]; const d=Math.hypot(a[0]-b[0],a[1]-b[1]); zoomAt(pinch.z*d/pinch.d,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top); }
+    else if(pts.size===1&&last){ tx+=e.clientX-last[0]; ty+=e.clientY-last[1]; last=[e.clientX,e.clientY]; apply(); } });
+  const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; last=pts.size?[...pts.values()][0]:null; };
+  view.addEventListener('pointerup',up); view.addEventListener('pointercancel',up);
+  sc.body.appendChild(view); sc.body.appendChild(info);
+  const legend=el('div','small wm-legend','<span><i class="lg walked"></i>Roads you\'ve travelled</span><span><i class="lg open"></i>Open roads</span><span><i class="lg"></i>Not yet reachable</span>'); sc.body.appendChild(legend);
+  requestAnimationFrame(()=>{ const hw=byId[here]; if(hw){ z=2; const W=view.clientWidth; tx=view.clientWidth/2-hw.x/100*W*z; ty=view.clientHeight/2-hw.y/100*W*2/3*z; } apply(); });
+}
+// a town's layout from its real map, with an icon on every building and road out
+function mapSnapshot(id, maxW){
+  const keep=G.map, keepS=STATIC; let out=null;
+  try{ G.map=id; STATIC={key:''}; const c=buildStatic(), pad=STATIC.pad||0, m=MAPS[id], W=m.tiles[0].length, H=m.tiles.length;
+    const k=Math.min(1,maxW/c.width), o=document.createElement('canvas'); o.width=Math.round(W*TS*k); o.height=Math.round(H*TS*k);
+    o.getContext('2d').drawImage(c,0,pad*TS,W*TS,H*TS,0,0,o.width,o.height); out=o; }
+  catch(e){ nwLogErr&&nwLogErr(e); }
+  finally{ G.map=keep; STATIC=keepS; STATIC.key=''; }
+  return out;
+}
+function openTownMap(w){
+  const ids=TOWN_MAPS[w.id]||[]; const sc=screen(w.n); let cur=0;
+  const draw=()=>{ sc.body.innerHTML=''; const id=ids[cur], m=MAPS[id]; if(!m) return;
+    if(ids.length>1){ const t=el('div','tt-tabs'); ids.forEach((x,i)=>{ const b=el('div','tt-tab'+(i===cur?' on':''),(MAPS[x].name||x).replace(/^.*— /,'')); b.onclick=()=>{ cur=i; draw(); }; t.appendChild(b); }); sc.body.appendChild(t); }
+    const W=m.tiles[0].length, H=m.tiles.length, box=el('div','tmap'); box.style.aspectRatio=`${W}/${H}`;
+    const snap=mapSnapshot(id, Math.min(900, sc.body.clientWidth*2||800)); if(snap){ snap.className='tmap-img'; box.appendChild(snap); }
+    const items=[];
+    (m.buildings||[]).forEach(b=>{ if(!b.door||b.door[0]<0) return; const k=BICON[b.kind]?b.kind:b.to&&/heal/.test(b.to)?'heal':b.to&&/mart/.test(b.to)?'mart':'house';
+      items.push({k, n:b.label||BICON[k][2], x:b.door[0]+.5, y:b.door[1]+.2}); });
+    const exits={}; (m.warps||[]).forEach(wp=>{ if(wp.stairs||MAPS[wp.to]&&MAPS[wp.to].kind==='interior') return; const e=exits[wp.to]=exits[wp.to]||{xs:[],ys:[]}; e.xs.push(wp.x); e.ys.push(wp.y); });
+    Object.entries(exits).forEach(([to,e])=>{ const mp=MAPS[to]; if(!mp) return; items.push({k:'exit', n:'To '+mp.name, x:e.xs.reduce((a,b)=>a+b)/e.xs.length+.5, y:e.ys.reduce((a,b)=>a+b)/e.ys.length+.5}); });
+    if(G.map===id){ const me=el('div','tmap-me'); me.style.left=(G.x+.5)/W*100+'%'; me.style.top=(G.y+.5)/H*100+'%'; box.appendChild(me); }
+    items.forEach((it,i)=>{ const p=el('div','tmap-pin',bIcon(it.k,30)); p.style.left=Math.max(4,Math.min(96,it.x/W*100))+'%'; p.style.top=Math.max(5,Math.min(95,it.y/H*100))+'%'; p.title=it.n; p.onclick=()=>{ box.querySelectorAll('.tmap-pin').forEach(x=>x.classList.remove('sel')); p.classList.add('sel'); lg.querySelectorAll('.tl').forEach((x,j)=>x.classList.toggle('sel',j===i)); }; box.appendChild(p); });
+    sc.body.appendChild(box);
+    const lg=el('div','tmap-legend'); items.forEach((it,i)=>{ const r=el('div','tl',`${bIcon(it.k,26)}<span>${it.n}</span>`); r.onclick=()=>box.querySelectorAll('.tmap-pin')[i].click(); lg.appendChild(r); }); sc.body.appendChild(lg);
+  };
+  draw();
 }
 
 function openTypeChart(){
@@ -9512,7 +9597,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207153217';   // stamped with a new id on every release
+const BUILD='20261207153430';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
