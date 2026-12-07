@@ -1167,7 +1167,7 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 
 const IMG = {};
 function loadImg(src){ if(IMG[src]) return IMG[src]; const i=new Image(); i.src=src; IMG[src]=i; return i; }
-['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
+['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf','mon_whitewolf_back'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
 Object.values(SHEETS).forEach(s=>loadImg(s.src));
 
 // CSS background for a sheet cell, fit to element box
@@ -6135,7 +6135,7 @@ function setBSprite(side, m){ const d=$(spSel(side)); d.classList.remove('ally')
   if(m.coop){ d.classList.remove('mir','hero','person'); d.classList.add('ally'); d.style.cssText=sprCss(['lk_'+(m.coop.rune||'base'), (m.coop.look||['R',0])[1]]); return; }
   if(m.person){ d.classList.remove('mir','hero'); d.classList.add('person'); d.style.cssText=`background:url(art/${m.person}.webp) center bottom/contain no-repeat`; return; }
   d.classList.remove('person');
-  if(m.hero && B && B.wolf>0){ d.classList.remove('hero'); d.classList.remove('mir'); d.style.cssText=(WOLF_ART.ok?sprCss(['mon_whitewolf',0])+';filter:drop-shadow(0 0 12px #7a3aff)':sprCss(monSpr('lunarfang'))+';filter:grayscale(1) brightness(1.85) drop-shadow(0 0 12px #7a3aff)')+';scale:-1.2 1.2;transform-origin:50% 100%'; return; }
+  if(m.hero && B && B.wolf>0){ d.classList.remove('hero'); d.classList.remove('mir'); d.style.cssText=sprCss(['mon_whitewolf_back',0])+';filter:drop-shadow(0 0 12px #7a3aff);scale:1.25;transform-origin:50% 100%'; return; }
   if(m.hero){ d.style.cssText=sprCss(['lk_'+(G.rune||'base'), G.look[1]]); d.classList.remove('mir'); d.classList.add('hero'); return; }
   d.classList.remove('hero'); const mine=side==='p'||side==='c', back=mine&&BACKS[m.sp]; d.style.cssText=sprCss(back?BACKS[m.sp]:monSpr(m.sp))+`;scale:${bSize(m.sp)};transform-origin:50% 100%`; d.classList.toggle('mir', mine&&!back); }
 async function animEnter(side){ const d=$(spSel(side)); d.classList.remove('faint'); d.classList.add('enter'); await sleep(30); d.classList.remove('enter'); await sleep(260); }
@@ -7642,15 +7642,17 @@ async function stonehideScene(n){
 // ---------- Beast Form: the White Wolf ----------
 // The White Wolf gave you the choice of its five children's cores. When your core breaks loose, you become what it was.
 const WOLF_TURNS = 4;
-const WOLF_ART = { ok:false }; { const im=new Image(); im.onload=()=>WOLF_ART.ok=true; im.src='art/mon_whitewolf.webp'; }
 async function wolfStart(forced){
   const h=P(); if(!h || !h.hero) return;
   B.wolf=WOLF_TURNS; B.wolfUsed=1;
   const fl=el('div','flash'); $('#view').appendChild(fl); fl.style.background='#1a0830'; fl.style.opacity=.9; await sleep(160); fl.style.opacity=0; setTimeout(()=>fl.remove(),400);
-  setBSprite('p',h);
   const add=Math.min(stats(h).hp-h.hp, Math.ceil(stats(h).hp*(forced?1:.3))); if(add>0){ h.hp+=add; }
   bRefresh();
   if(forced) await bMsg(`Your core screams. Something old and silver-white answers it…`,1500);
+  { const sp=el('div',''); sp.style.cssText='position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#2a0f4acc,#000c);opacity:0;transition:opacity .4s;pointer-events:none';
+    sp.innerHTML='<img src="art/npc_whitewolf.webp" style="max-height:82%;max-width:92%;filter:drop-shadow(0 0 24px #9a4aff)" alt="">'; $('#view').appendChild(sp);
+    requestAnimationFrame(()=>sp.style.opacity=1); await sleep(forced?1900:1100); sp.style.opacity=0; setTimeout(()=>sp.remove(),450); }
+  setBSprite('p',h); bRefresh();
   await bMsg(`${G.name} becomes the White Wolf! Dark flame runs along its mane.`,1500);
   if(!G.flags.wolf_form){ G.flags.wolf_form=1; await bMsg(`(New: Wolf Form. Once a battle, when you're below half health, take the White Wolf's shape for ${WOLF_TURNS} turns: stronger, faster and tougher, and you recover some health.)`,2200); }
 }
@@ -7677,7 +7679,7 @@ async function halvardScene(n){
     boss:{ lose:'*Halvard steps back, one hand on the new crack in his mask. He is laughing.*', gold:4500, drop:['maxpotion',3] } });
   if(r!=='win') return;
   G.flags.wolf_form=1;
-  await say(["*The White Wolf stands over Nyle, the size of a horse, dark flame running down its mane.*","*Halvard leaves the field laughing. \"Come north when you're tired of them, pup.\"*"]);
+  await say(["*The White Wolf stands over Nyle, the size of a horse, dark flame running down its mane.*","*Halvard leaves the field laughing. \"Come north when you're tired of them, pup.\"*"],'The White Wolf','npc_whitewolf');
   await N(["The wolf drives the demons off Ember's squad. It turns toward the Hunt's rise, and your core screams: HUNT THEM.","You don't. You turn away.","Dorne closes his ledger and retreats. Corvin Hale watches the dark flame for a long time, then slips away alone."]);
   await say(["*You come back to Sune's voice. Human. Shaking. Starving.*","*Nyle throws his coat over your shoulders without a word.*"]);
   await say(["*Ember Von Ashford stands over you with a thin silver collar in her hand. The quiet collar. The crown's order: bring him in.*","…You drove them off my squad. Sergeant Holm would be dead."],'Ember Von Ashford','npc_ember');
@@ -7770,10 +7772,11 @@ async function partyAssist(){
 }
 
 // ---- the Team screen shows who's travelling with you ----
-(function(){ const _ot=openTeam; openTeam=function(){ _ot(); const sc=[...document.querySelectorAll('.screen')].pop(); if(!sc) return; const pt=partyNow(); if(!pt.length) return;
+(function(){ const _ot=openTeam; openTeam=function(){ _ot(); const sc=[...document.querySelectorAll('.screen')].pop(); if(!sc) return; const pt=partyNow(); if(!pt.length && !G.flags.wolf_form) return;
   const body=sc.querySelector('.body'), box=el('div',''); box.appendChild(el('div','tt-title','Travelling with you'));
   pt.forEach(p=>box.appendChild(el('div','card row',`<img src="art/${p.portrait}.webp?v=16" style="width:56px;height:72px;object-fit:cover;object-position:top;border-radius:8px" alt=""><div style="flex:1"><b>${p.name}</b><div class="small">${p.assist}</div></div>`)));
-  box.appendChild(el('div','small','Companions follow you on the road and step into battles to help. They can\'t be knocked out.')); box.style.marginBottom='10px';
+  if(G.flags.wolf_form) box.appendChild(el('div','card row',`<img src="art/npc_whitewolf.webp" style="width:72px;height:72px;object-fit:contain" alt=""><div style="flex:1"><b>Wolf Form</b><div class="small">Once a battle, below half health: become the White Wolf for ${WOLF_TURNS} turns. Stronger, faster, tougher, and you recover some health.</div></div>`));
+  if(pt.length) box.appendChild(el('div','small','Companions follow you on the road and step into battles to help. They can\'t be knocked out.')); box.style.marginBottom='10px';
   body.insertBefore(box, body.firstChild); }; })();
 
 setTimeout(()=>{ try{ if(G && G.story==='done') storyCheck(); }catch(e){} }, 4000);
@@ -8852,7 +8855,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207003929';   // stamped with a new id on every release
+const BUILD='20261207011147';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
