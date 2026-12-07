@@ -1060,7 +1060,7 @@ function genDungeon(id, seed, opts){
   // make sure start isn't the stair itself
   if(map.start[0]===A.cx && map.start[1]===A.cy){ map.start=[A.cx, A.cy-1]; }
   if(opts.down){ g[Z.cy][Z.cx]='d'; map.tiles=g.map(row=>row.join('')); map.warps.push({x:Z.cx,y:Z.cy,to:opts.down,tx:null,ty:null,stairs:1}); }
-  if(opts.boss){ map.npcs.push({ id:opts.boss.id, x:Z.cx, y:Z.cy, sp:opts.boss.sp, big:1, walk:opts.boss.walk, name:SPECIES[opts.boss.species].n, boss:opts.boss }); }
+  if(opts.boss){ map.npcs.push({ id:opts.boss.id, x:Z.cx, y:Z.cy, sp:opts.boss.sp, big:1, walk:opts.boss.walk, walkH:opts.boss.walkH, name:SPECIES[opts.boss.species].n, boss:opts.boss }); }
   // chests in middle rooms
   rooms.slice(1,-1).forEach((m,i)=>{ if(i<opts.chests.length){ const c=opts.chests[i]; map.chests.push({ id:id+'_c'+i, x:m.x, y:m.y, item:c[0], qty:c[1], mimic:c[2] }); } });
   return map;
@@ -1121,7 +1121,7 @@ function buildProcedural(){
   MAPS.crypt2 = genDungeon('crypt2', 9001, { name:'Sunken Crypt B2', bg:'bgx_crypt', up:['crypt1',null,null],
     enc:{ rate:.11, list:[['bonejack',20,23,28],['ghoulie',20,23,25],['howlfang',21,23,20],['oculus',21,24,12],['goldem',22,24,5],['gloomlamp',22,24,4],['mimix',22,24,4],['mimicore',23,24,2]] },
     chests:[['revive',2],['greatorb',4],['maxpotion',2,1],['rs_void',1]],
-    boss:{ id:'boss_morwen', species:'morwen', level:26, sp:['M2',21], walk:'morwen', gold:2200, drop:['maxpotion',3],
+    boss:{ id:'boss_morwen', species:'morwen', level:26, sp:['M2',21], walk:'morwen', walkH:2.0, gold:2200, drop:['maxpotion',3],
       intro:["*Cold water swirls up from the cracked floor...*","MORWEN: You disturb the drowned halls. Then drown with them."], lose:"MORWEN: The tide... recedes..." } });
   // fix stairs targets (arrive next to the stairs)
   const link=(from,to,ch)=>{ const w=MAPS[from].warps.find(w=>w.to===to); const t=MAPS[to]; const tw=t.warps.find(w=>w.to===from);
@@ -7245,7 +7245,7 @@ Object.assign(MAPS, {
     warps:[ {x:10,y:12,to:'brookroad',tx:10,ty:1}, {x:11,y:12,to:'brookroad',tx:11,ty:1} ],
     npcs:[
       { id:'bh_nyle', x:10, y:3, sp:['R',3], vest:'#6a7a3a', name:'Nyle', portrait:'npc_nyle', walk:'nyle', onTalk:n=>nyleScene(n) },
-      { id:'bh_demon', x:10, y:1, sp:['M2',20], big:1, walk:'vorgath', name:'Vorgath', hideIf:g=>!g.flags.nyle_friend||g.flags['beat_bh_demon'],
+      { id:'bh_demon', x:10, y:1, sp:['M2',20], big:1, walk:'vorgath', walkH:2.05, name:'Vorgath', hideIf:g=>!g.flags.nyle_friend||g.flags['beat_bh_demon'],
         boss:{ id:'bh_demon', species:'demonlord', level:50, sp:['M2',20], gold:4000, drop:['greatorb',4], out:['brookhollow',10,6],
           intro:["*A horned figure steps out of the ash of the old chapel. The air goes cold.*","*Through your core you feel it: not hunger. Not rage. A plan. Pride. Malice, wearing patience like a cloak.*","…So the White Wolf's forest finally sent us a pup.","Yes, little Hollowborn. I speak. Your crown burned every book that would have warned you."],
           lose:"Hah… hah. Run home and tell your princess. Tell her the Demon King's captains have learned to talk." } },
@@ -7581,7 +7581,7 @@ Object.assign(MAPS, {
     npcs:[
       { id:'sr_hunt3', x:4, y:9, sp:['R',3], vest:'#8a6a1a', portrait:'npc_hunter', name:'Gilded Tracker', walk:'hunter', dir:'right', trainer:{ team:[['gargant',50],['howlfang',50]], gold:2600,
         intro:["Dorne said the demons and the Hollowborn would wear each other down. He didn't say I'd have to watch.","Let's speed it up."], lose:"Fine. Let the demons have you." } },
-      { id:'halvard', x:10, y:4, sp:['mon_halvard',0], big:1, walk:'halvard', name:'Masked Demon', onTalk:n=>halvardScene(n), hideIf:g=>g.flags.halvard_done || !g.flags.beat_br_haruto },
+      { id:'halvard', x:10, y:4, sp:['mon_halvard',0], big:1, walk:'halvard', walkH:2.05, name:'Masked Demon', onTalk:n=>halvardScene(n), hideIf:g=>g.flags.halvard_done || !g.flags.beat_br_haruto },
       { id:'sr_ember', x:15, y:4, sp:['R',7], vest:'#8a2a2a', name:'Ember Von Ashford', portrait:'npc_ember', walk:'ember', dir:'left', hideIf:g=>!g.flags.halvard_done,
         onTalk:n=>say(G.flags.ember_debt?["A debt is a debt. That's all this is.","Next time we meet, I'll have the collar again. Don't make me use it."]:["…"],n.name,n.portrait) },
     ],
@@ -7609,7 +7609,7 @@ MAPS.brookhollow.signs.push({ x:20, y:7, text:'EAST — The Silver Road to Sylva
   // the chained beast waits in the last room; Haruto stands beside it once it's free
   const g=MAPS.bramble2, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
   let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
-  g.npcs.push({ id:'stonehide', x:bx, y:by, sp:SPECIES.stonehide.sp, big:1, walk:'stonehide', name:'A Chained Beast', onTalk:n=>stonehideScene(n), hideIf:g=>g.flags.stonehide_done });
+  g.npcs.push({ id:'stonehide', x:bx, y:by, sp:SPECIES.stonehide.sp, big:1, walk:'stonehide', walkH:2.1, name:'A Chained Beast', onTalk:n=>stonehideScene(n), hideIf:g=>g.flags.stonehide_done });
   const hx=[[bx-1,by],[bx,by-1],[bx,by+1],[bx-2,by]].find(([x,y])=>open(x,y))||[bx-1,by];
   g.npcs.push({ id:'br_haruto', x:hx[0], y:hx[1], sp:['R',2], vest:'#e8e0c8', name:'Haruto', portrait:'npc_haruto', walk:'haruto', hideIf:g=>!g.flags.stonehide_done,
     trainer:{ team:[['howlfang',50],['lunarfang',51],['gargant',50]], gold:3400,
@@ -9274,7 +9274,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207020436';   // stamped with a new id on every release
+const BUILD='20261207021335';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
