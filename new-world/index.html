@@ -7913,8 +7913,8 @@ Object.assign(MAPS, {
       { id:'sy_lift', x:10, y:12, sp:['R',6], vest:'#3a5a6a', name:'Lift Rope', walk:'nell', onTalk:()=>terraceDown() },
       { id:'sy_stall', x:7, y:7, sp:['R',8], vest:'#b0503a', name:'Paper Wolf Seller', walk:'pell', talk:g=>g.flags.festival_done?["They say the paper wolves had crystals for eyes. Crystals! In MY wolves! I'm suing the crown."]:["Paper wolves! Two coppers! Light the candle inside and up she floats, to the two moons!","…Funny. The crown's buying them by the crate this year. Never did that before."] },
       { id:'sy_noble', x:13, y:7, sp:['R',0], vest:'#5a4a8a', name:'Silverbough Noble', walk:'seraphine', talk:["The Hero of Light rides through the terraces on the last night. Simply everyone will be there.","They say he's a dear. So patient with the servants."] },
-      { id:'sy_wren', x:4, y:6, sp:['R',9], vest:'#7a6a3a', name:'Master Aldous Wren', portrait:'npc_aldous', walk:'vael', hideIf:g=>!g.flags.kenta_met || g.flags.wren_done || g.flags.sy_path!=='heist', onTalk:n=>wrenLecture(n) },
-      { id:'sy_kaito', x:17, y:10, sp:['R',2], vest:'#2a2a3a', name:'Kaito', portrait:'npc_kaito', walk:'sho', hideIf:g=>!g.flags.kenta_met || g.flags.kaito_done, onTalk:n=>kaitoScene(n) },
+      { id:'sy_wren', x:4, y:6, sp:['R',9], vest:'#7a6a3a', name:'Master Aldous Wren', portrait:'npc_aldous', walk:'aldous', hideIf:g=>!g.flags.kenta_met || g.flags.wren_done || g.flags.sy_path!=='heist', onTalk:n=>wrenLecture(n) },
+      { id:'sy_kaito', x:17, y:10, sp:['R',2], vest:'#2a2a3a', name:'Kaito', portrait:'npc_kaito', walk:'kaito', hideIf:g=>!g.flags.kenta_met || g.flags.kaito_done, onTalk:n=>kaitoScene(n) },
     ],
     signs:[ { x:11, y:6, text:'THE LOWER TERRACES — Festival of the Two Moons. Lanterns rise on the last night.' }, { x:14, y:5, text:'THE MOONSPIRE — By the crown\'s order, no entry without a palace token.' } ],
     deco:[ ['statue',2,11],['statue',19,11],['well',10,11] ],
@@ -7925,7 +7925,7 @@ mkRoom('weir_heal','Bell Cistern Shrine',['weir',4,5],{ room:'heal', props:MAPS.
 mkRoom('weir_mart','Weir Market',['weir',17,5],{ room:'mart', props:MAPS.dusk_mart.props,
   keeper:{ id:'wk_mart', sp:['R',6], vest:'#3a5a3a', name:'Trader Osk', walk:'corwin', onTalk:n=>shopTalk(n,'mart') } });
 mkRoom('wren_study','Master Wren\'s Study',['sylvaris',4,5],{ room:'alch', props:(MAPS.hearth_alch||{}).props||null,
-  keeper:{ id:'ws_wren', sp:['R',9], vest:'#7a6a3a', name:'Master Aldous Wren', portrait:'npc_aldous', walk:'vael', hideIf:g=>g.flags.wren_done, onTalk:n=>wrenStudy(n) } });
+  keeper:{ id:'ws_wren', sp:['R',9], vest:'#7a6a3a', name:'Master Aldous Wren', portrait:'npc_aldous', walk:'aldous', hideIf:g=>g.flags.wren_done, onTalk:n=>wrenStudy(n) } });
 mkRoom('sy_vault','The Royal Vault',['sylvaris',16,5],{ room:'jewel',
   keeper:{ id:'sv_aria', sp:['R',0], vest:'#e8e0f0', name:'Princess Aria', portrait:'npc_aria', walk:'aria', hideIf:g=>g.flags.hatched, onTalk:n=>vaultScene(n) } });
 MAPS.sy_vault.warps=[]; // no way out but up
@@ -9289,7 +9289,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207040127';   // stamped with a new id on every release
+const BUILD='20261207040718';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
