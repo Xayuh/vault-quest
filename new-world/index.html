@@ -5401,7 +5401,7 @@ function render(t){
       const fcx=ox+fx*s+s/2, fby=oy+fy*s+s*.95-(MOVE?Math.abs(Math.sin(k*Math.PI))*s*.08:Math.sin(t/300)*s*.02), up=(FOL.dir==='up');
       const wim=TAME_WALK.has(fm.sp)?walkImg('t_'+fm.sp):null, wf=MOVE&&k<.8?(G.steps%2?1:2):0;
       ents.push({y:fy-.01,d:()=>{ drawShadow(c,fcx,fby-s*.05,s*.8);
-        if(wim){ const cw=wim.naturalWidth/3, ch=wim.naturalHeight/4, h=s*[.95,1.15,1.4][formIdx(fm)], w=h*cw/ch; c.imageSmoothingEnabled=false; c.drawImage(wim, WALK_COL[wf]*cw, (WALK_ROW[FOL.dir||'down']||0)*ch, cw, ch, Math.round(fcx-w/2), Math.round(fby-h+s*.04), Math.round(w), Math.round(h)); c.imageSmoothingEnabled=true; }
+        if(wim){ const cw=wim.naturalWidth/3, ch=wim.naturalHeight/4, h=s*(SPECIES[fm.sp].walkH||[.95,1.15,1.4][formIdx(fm)]), w=h*cw/ch; c.imageSmoothingEnabled=false; c.drawImage(wim, WALK_COL[wf]*cw, (WALK_ROW[FOL.dir||'down']||0)*ch, cw, ch, Math.round(fcx-w/2), Math.round(fby-h+s*.04), Math.round(w), Math.round(h)); c.imageSmoothingEnabled=true; }
         else drawPxMon(c, up&&BACKS[fm.sp]?BACKS[fm.sp]:monSpr(fm.sp), fcx, fby, s*.85); }}); } }
   drawParty(ents,c,ox,oy,s,t);
   const pcx=ox+px*s+s/2, pby=oy+py*s+s*.95;
@@ -7805,7 +7805,7 @@ SHEETS.mon_hatchling={ src:'art/mon_hatchling.webp', c:1, r:1 }; loadImg(SHEETS.
 { // the dragon line: Dragon Hatchling -> Dragon -> Elder Dragon. Awakens at a Tame Altar with a Shadow Runestone, like any Tamable.
   const fam=['hatchling','gildwyrm','aurumnox'], base={hp:72,atk:74,def:62,spd:68}, L=[[1,'ember'],[1,'shadowclaw'],[1,'firefang'],[1,'darkflame'],[62,'flamethrower'],[78,'inferno']];
   const info=[['Dragon Hatchling','mon_hatchling'],['Dragon','mon_gildwyrm'],['Elder Dragon','mon_aurumnox']];
-  fam.forEach((id,i)=>{ SPECIES[id]={ n:info[i][0], t:'Shadow', sp:['mon_hatchling',0], b:sc3(base,[1,1.4,1.8][i]), cr:0, xp:[64,150,250][i], L, fam, rune:'shadow', dragon:1,
+  fam.forEach((id,i)=>{ SPECIES[id]={ n:info[i][0], t:'Shadow', sp:['mon_hatchling',0], b:sc3(base,[1,1.4,1.8][i]), cr:0, xp:[64,150,250][i], L, fam, rune:'shadow', dragon:1, walkH:[1.1,1.7,2.2][i],
     evo: i<2 ? [[60,75][i], fam[i+1], 'shadow'] : undefined }; TAME_WALK.add(id); });
   [['gildwyrm','mon_gildwyrm'],['aurumnox','mon_aurumnox']].forEach(([id,f])=>{ const im=new Image(); im.onload=()=>{ SHEETS[f]={ src:`art/${f}.webp`, c:1, r:1 }; SPECIES[id].sp=[f,0]; }; im.src=`art/${f}.webp`; });
   [['hatchling','mon_hatchling_back'],['gildwyrm','mon_gildwyrm_back'],['aurumnox','mon_aurumnox_back']].forEach(([id,f])=>{ const im=new Image(); im.onload=()=>{ SHEETS[f]={ src:`art/${f}.webp`, c:1, r:1 }; BACKS[id]=[f,0]; }; im.src=`art/${f}.webp`; });
@@ -9289,7 +9289,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207032931';   // stamped with a new id on every release
+const BUILD='20261207034256';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
