@@ -1060,7 +1060,7 @@ function genDungeon(id, seed, opts){
   // make sure start isn't the stair itself
   if(map.start[0]===A.cx && map.start[1]===A.cy){ map.start=[A.cx, A.cy-1]; }
   if(opts.down){ g[Z.cy][Z.cx]='d'; map.tiles=g.map(row=>row.join('')); map.warps.push({x:Z.cx,y:Z.cy,to:opts.down,tx:null,ty:null,stairs:1}); }
-  if(opts.boss){ map.npcs.push({ id:opts.boss.id, x:Z.cx, y:Z.cy, sp:opts.boss.sp, big:1, name:SPECIES[opts.boss.species].n, boss:opts.boss }); }
+  if(opts.boss){ map.npcs.push({ id:opts.boss.id, x:Z.cx, y:Z.cy, sp:opts.boss.sp, big:1, walk:opts.boss.walk, name:SPECIES[opts.boss.species].n, boss:opts.boss }); }
   // chests in middle rooms
   rooms.slice(1,-1).forEach((m,i)=>{ if(i<opts.chests.length){ const c=opts.chests[i]; map.chests.push({ id:id+'_c'+i, x:m.x, y:m.y, item:c[0], qty:c[1], mimic:c[2] }); } });
   return map;
@@ -1113,7 +1113,7 @@ function buildProcedural(){
   MAPS.gloom2 = genDungeon('gloom2', 4242, { name:'Gloomroot Dungeon B2', bg:'bgx_gloomroot', up:['gloom1',null,null],
     enc:{ rate:.1, list:[['fangweb',8,11,30],['shiv',8,11,25],['brutus',9,11,20],['hexling',9,11,15],['pebblet',9,11,6],['batty',8,11,3],['goldem',10,11,1]] },
     chests:[['superpotion',2],['revive',1],['orb',4,1],['rs_shadow',1]],
-    boss:{ id:'boss_grubnak', species:'grubnak', level:13, sp:['M2',19], gold:900, drop:['greatorb',3],
+    boss:{ id:'boss_grubnak', species:'grubnak', level:13, sp:['M2',19], walk:'grubnak', gold:900, drop:['greatorb',3],
       intro:["*The ground shakes. A gilded goblin on a war-boar blocks the way!*","GRUBNAK: Mine! All the treasure is MINE!"], lose:"GRUBNAK: My gold... my beautiful gold..." } });
   MAPS.crypt1 = genDungeon('crypt1', 777, { name:'Sunken Crypt B1', bg:'bgx_crypt', up:['dusk',17,10], down:'crypt2',
     enc:{ rate:.1, list:[['bonejack',18,21,35],['ghoulie',18,21,30],['impish',19,22,20],['oculus',20,22,5],['lumora',18,21,5],['mimix',19,21,3],['goldem',20,22,2]] },
@@ -5382,7 +5382,7 @@ function render(t){
   (m.chests||[]).forEach(ch=>ents.push({y:ch.y,d:()=>{ const op=G.flags['chest_'+ch.id]; if(dReady()) drawD(c, op?17:16, ox+ch.x*s, oy+ch.y*s, s); else drawChest(c,ox+ch.x*s,oy+ch.y*s,s,op); }}));
   (m.npcs||[]).forEach(n=>{ if(!npcVisible(n)) return; const [nx,ny]=npcPos(n); ents.push({y:ny,d:()=>{
     const cx=ox+nx*s+s/2, by=oy+ny*s+s*.95;
-    if(n.big){ drawShadow(c,cx,by-s*.05,s*2); drawPxMon(c,n.sp,cx,by+s*.2,s*2.4); }
+    if(n.big){ drawShadow(c,cx,by-s*.05,s*2); if(n.walk && walkImg(n.walk)) drawPx(c,{walk:n.walk,walkH:n.walkH||2.3},n._dir||n.dir||'down',0,cx,by+s*.1,s); else drawPxMon(c,n.sp,cx,by+s*.2,s*2.4); }
     else { drawShadow(c,cx,by-s*.05,s); drawPx(c,npcPx(n,m),n._dir||'down',0,cx,by,s); }
     if(n.trainer && !G.flags['beat_'+n.id]) drawMarker(c,'mk_trainer2',cx,by-s*1.6+Math.sin(t/200)*3,s);
     else if(n.heal) drawMarker(c,'mk_heal2',cx,by-s*1.6+Math.sin(t/300)*2,s);
@@ -9273,7 +9273,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261207015332';   // stamped with a new id on every release
+const BUILD='20261207020113';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`A new version of the game is ready. <b>Tap to update</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
