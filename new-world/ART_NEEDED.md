@@ -95,3 +95,12 @@ Everything below is already wired into the game. Until the art exists, the game 
 | ✅ bld_sy_gate · ✅ bld_sy_athenaeum · ✅ bld_sy_moonspire · ✅ bld_sy_house · ✅ bld_sy_house2 | Sylvaris buildings |
 | ✅ bld_wr_shrine · ✅ bld_wr_market · ✅ bld_wr_cistern · ✅ bld_wr_lift | Weir buildings |
 | ✅ bld_bh_ruin · ✅ bld_bh_ruin2 · ✅ bld_bh_chapel | Brookhollow ruins and chapel |
+
+## QoL update (from the Dec 7 note sheet)
+| File | What |
+|---|---|
+| logo_newworld.webp · icon_app.png | New title logo (transparent) and square app icon matching the dark crimson-and-gold game style |
+| worldmap2.webp | Unlabeled world map including Act II places (Silver Road, Sylvaris, the Weir falls, Bramble Deeps); names are drawn by the game |
+| icons_buildings.webp | 4x3 town-map icon sheet: shrine, shop, guild, blacksmith, alchemist, jeweler, decor, home, tower, dungeon, inn/tavern, exit |
+| icons_menu.webp | Journal, Party, Settings menu icons |
+| fx_w_<weapon>.webp ×11 · fx_r_<rune>.webp ×10 | Attack effects without characters: one swing/strike per weapon, one burst per rune element, combined in code for all 110 rune×weapon pairs |
