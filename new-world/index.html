@@ -3212,7 +3212,7 @@ function rerollGear(g){
 function openForge(){
   if(!hasSkill('blacksmith')) return say(["The anvil is cold and heavy. You don't know how to work it yet.","Forgemaster Hadrik could teach you."]);
   const sc=screen('Forge', ()=>save(true));
-  let inlay=false, mode='forge', slot='weapon', style=heroStyle()==='brawler'?'greatsword':heroStyle(), focus='xp', metal=[...METALS].reverse().map(m=>m[0]).find(k=>(G.mats[k]||0)>=3)||'copper';
+  let inlay=false, inf=null, mode='forge', slot='weapon', style=heroStyle()==='brawler'?'greatsword':heroStyle(), focus='xp', metal=[...METALS].reverse().map(m=>m[0]).find(k=>(G.mats[k]||0)>=3)||'copper';
   const draw=()=>{
     const c=craftInit().smith; sc.body.innerHTML='';
     sc.body.appendChild(craftHeader('Smithing', c, ui2(9,26)));
@@ -3232,6 +3232,12 @@ function openForge(){
     { const r4=el('div','tt-styles'); const b=el('div','tt-chip'+(mith?' on':''),matIc('mithril',20)+(mithMetal?' Mythril metal: Epic &amp; Legendary unlocked':` Mythril inlay (+1): unlocks Epic &amp; Legendary <span class="small">(${G.mats.mithril||0})</span>`));
       b.onclick=()=>{ if(mithMetal) return; inlay=!inlay; draw(); }; r4.appendChild(b); sc.body.appendChild(r4); }
     if(inlay && !mithMetal) cost.mithril=(cost.mithril||0)+1;
+    { const own=Object.keys(INFUSE).filter(k=>(G.mats[k]||0)>0); if(inf && !own.includes(inf)) inf=null;
+      sc.body.appendChild(el('div','small','Infuse a monster part (adds a guaranteed bonus):')).style.margin='6px 2px';
+      const r5=el('div','tt-styles'); const n0=el('div','tt-chip'+(!inf?' on':''),'None'); n0.onclick=()=>{ inf=null; draw(); }; r5.appendChild(n0);
+      own.forEach(k=>{ const b=el('div','tt-chip'+(inf===k?' on':''),matIc(k,20)+` ${MATS[k].n} <span class="small">(${G.mats[k]}/${INFUSE[k][2]}) ${infuseText(k)}</span>`); b.onclick=()=>{ inf=inf===k?null:k; draw(); }; r5.appendChild(b); });
+      if(!own.length) r5.appendChild(el('div','small',' Butcher monster remains to get parts.'));
+      sc.body.appendChild(r5); if(inf) cost[inf]=(cost[inf]||0)+INFUSE[inf][2]; }
     const gold=forgeGold(), ok=hasMats(cost)&&G.gold>=gold, mt=metalOf(metal);
     const hlv=hero()?hero().lvl:5, best=craftMaxR(slot,hlv), cap=Math.min(mith?4:2,best);
     const floor=Math.min(cap, Math.min(4, Math.max(tb('forgeQ'), Math.floor((c.lv-1)/3)) + (base.ore?mt[1]:0)));
@@ -3240,7 +3246,7 @@ function openForge(){
     const b=el('div','btn gold'+(ok?'':' dis'),ui2(9,30,'margin-right:6px')+'Forge'); b.style.cssText+=';margin-top:10px;text-align:center';
     b.onclick=async()=>{ if(!ok) return;
       for(const [k,q] of Object.entries(cost)) addMat(k,-q); G.gold-=gold; updateHud();
-      const g=forgeGear(slot,style,focus,metal,mith); inlay=false; flashScreen();
+      const g=forgeGear(slot,style,focus,metal,mith); if(inf){ g.ex=(g.ex||[]).concat([infuseAffix(inf,g.lvl||5)]); g.inf=inf; g.name=`${MATS[inf].n.split(' ')[0]}-forged ${g.name}`; } inlay=false; inf=null; flashScreen();
       await craftXp('smith', 8+g.r*6);
       const msg=giveGear(g);
       toast(msg||`Forged: ${g.name}`); draw(); showForged(g); };
@@ -3297,6 +3303,14 @@ const RECIPES = [
   { id:'revive',      lv:6,  m:{moonpetal:1,essence:1,crystal:1}, g:150 },
   { id:'maxpotion',   lv:8,  m:{mistbloom:2,sunleaf:2,crystal:1}, g:200 },
   { id:'elixir',      lv:10, m:{moonpetal:2,mistbloom:2,essence:2,crystal:2}, g:400 },
+  // monster-part recipes: cheaper or bigger batches for hunters
+  { id:'superpotion', lv:2,  m:{slimejelly:2,herb:1},           g:40,  out:2, tag:'Slime Salve' },
+  { id:'remedy',      lv:2,  m:{boggland:1},                    g:20,  out:3, tag:'Bog Antidote' },
+  { id:'ward',        lv:4,  m:{carapace:1,aegisscute:1},       g:60,  out:2, tag:'Shell Tonic' },
+  { id:'greatorb',    lv:5,  m:{spidersilk:2,essence:1},        g:100, tag:'Silk-bound Contract' },
+  { id:'revive',      lv:6,  m:{ectoplasm:2,wispember:1},       g:120, tag:'Spirit Draught' },
+  { id:'maxpotion',   lv:7,  m:{pixiewing:1,slimejelly:2,sunleaf:1}, g:160, tag:'Fae Tincture' },
+  { id:'elixir',      lv:9,  m:{royalgel:1,moonplume:2,crystal:1}, g:300, out:2, tag:'Royal Elixir' },
 ];
 function openAlchemy(){
   if(!hasSkill('alchemist')) return say(["Bottles, burners and bubbling flasks. You have no idea where to start.","Apothecary Liora could teach you."]);
@@ -3308,11 +3322,11 @@ function openAlchemy(){
     RECIPES.forEach(r=>{ const it=ITEMS[r.id], open=eff>=r.lv, ok=open&&hasMats(r.m)&&G.gold>=r.g;
       const card=el('div','card row'+(open?'':' locked')); card.style.margin='8px 0';
       card.insertAdjacentHTML('beforeend',itemIcon(r.id,44));
-      card.appendChild(el('div','',`<b>${it.n}</b> <span class="small">(have ${G.bag[r.id]||0})</span><div class="small">${open?matLine(r.m,1)+` <span class="mat" style="--c:#ffd36a">${r.g} g</span>`:`Unlocks at Alchemy Lv ${r.lv}`}</div>`)).style.flex='1';
+      card.appendChild(el('div','',`<b>${r.tag?r.tag+' · '+it.n:it.n}</b>${r.out?` <span class="small" style="color:#7fe07f">×${r.out}</span>`:''} <span class="small">(have ${G.bag[r.id]||0})</span><div class="small">${open?matLine(r.m,1)+` <span class="mat" style="--c:#ffd36a">${r.g} g</span>`:`Unlocks at Alchemy Lv ${r.lv}`}</div>`)).style.flex='1';
       if(open){ const b=el('div','btn sm'+(ok?' gold':' dis'),'Brew'); b.onclick=async()=>{ if(!ok) return;
         for(const [k,q] of Object.entries(r.m)) addMat(k,-q); G.gold-=r.g; updateHud();
-        const n=1+(Math.random()*100<extra?1:0); addItem(r.id,n); await craftXp('alch', 5+r.lv*2);
-        toast(n>1?`Brewed 2× ${it.n}! A perfect batch.`:`Brewed ${it.n}`); draw(); }; card.appendChild(b); }
+        const n=(r.out||1)+(Math.random()*100<extra?1:0); addItem(r.id,n); await craftXp('alch', 5+r.lv*2);
+        toast(n>(r.out||1)?`Brewed ${n}× ${it.n}! A perfect batch.`:`Brewed ${n>1?n+'× ':''}${it.n}`); draw(); }; card.appendChild(b); }
       sc.body.appendChild(card); });
     // runestones
     const open=eff>=RS_LV;
@@ -3332,6 +3346,18 @@ function openAlchemy(){
   draw();
 }
 const RS_LV=6, RS_GOLD=300;
+// trophy charms at the Gem Atelier: built around a monster part, always carry its bonus
+const TROPHY_CHARMS = [
+  { n:'Moonlit Charm',    m:{moonplume:3,crystal:1},           g:300,  floor:1, tro:['moonplume'] },
+  { n:'Static Charm',     m:{staticfur:3,crystal:1},           g:300,  floor:1, tro:['staticfur'] },
+  { n:'Wisp Lantern Charm',m:{wispember:2,essence:2},          g:350,  floor:1, tro:['wispember'] },
+  { n:'Pixie Charm',      m:{pixiewing:2,crystal:2},           g:450,  floor:2, tro:['pixiewing'] },
+  { n:'Gazer Charm',      m:{gazerlens:2,crystal:2},           g:500,  floor:2, tro:['gazerlens'] },
+  { n:'Moon Hound Charm', m:{moonpelt:2,aegisscute:2,crystal:1}, g:600, floor:2, tro:['moonpelt','aegisscute'] },
+  { n:'Crimson Heart Charm',m:{crimsonvein:1,leatherwing:3,crystal:2}, g:1200, floor:2, tro:['crimsonvein','leatherwing'] },
+  { n:'Ember Heart Charm',m:{moltenheart:1,cinderscale:3,crystal:2}, g:1200, floor:2, tro:['moltenheart','cinderscale'] },
+  { n:'Dragonheart Charm',m:{dragonscale:2,mithril:1,crystal:3}, g:3000, floor:3, tro:['dragonscale','geodecore'] },
+];
 const RS_MAT={ ember:'emberroot', earth:'ore', storm:'silver', frost:'frostmint', blood:'bloodthorn', verdant:'sunleaf', tidal:'mistbloom', shadow:'essence', celestial:'moonpetal', void:'blackmetal', neutral:'hide' };
 function rsCost(r){ const m={crystal:2, essence:1}; m[RS_MAT[r]]=(m[RS_MAT[r]]||0)+2; return m; }
 
@@ -3914,11 +3940,13 @@ function openJewel(){
     const tiers=[ {n:'Simple charm', m:{crystal:1,essence:1}, g:150, floor:1}, {n:'Fine charm', m:{crystal:2,essence:2}, g:400, floor:2}, {n:'Masterwork charm', m:{crystal:4,essence:3,mithril:1}, g:1200, floor:3} ];
     let focus=G._charmFocus||'xp';
     const r2=el('div','tt-styles'); CHARM_FOCUS.forEach(([k,n])=>{ const b=el('div','tt-chip'+(focus===k?' on':''),n); b.onclick=()=>{ G._charmFocus=k; draw(); }; r2.appendChild(b); }); sc.body.appendChild(r2);
-    tiers.forEach(t=>{ const ok=hasMats(t.m)&&G.gold>=t.g;
+    const troph=TROPHY_CHARMS.filter(t=>Object.keys(t.m).some(k=>G.mats[k]!=null));
+    tiers.concat(troph).forEach((t,i)=>{ const ok=hasMats(t.m)&&G.gold>=t.g;
+      if(i===tiers.length) sc.body.appendChild(el('div','tt-title','Trophy charms'));
       const c=el('div','card'); c.style.margin='6px 0';
-      c.innerHTML=`<b>${t.n}</b> <span class="small">at least <b style="color:${GRAR[t.floor].c}">${GRAR[t.floor].n}</b>, with sockets</span><div style="margin:5px 0">${matLine(t.m,1)} <span class="mat" style="--c:#ffd36a">${t.g} g</span></div>`;
+      c.innerHTML=`<b>${t.n}</b> <span class="small">at least <b style="color:${GRAR[t.floor].c}">${GRAR[t.floor].n}</b>, with sockets${t.tro?` · always ${t.tro.map(p=>infuseText(p)).join(' · ')}`:''}</span><div style="margin:5px 0">${matLine(t.m,1)} <span class="mat" style="--c:#ffd36a">${t.g} g</span></div>`;
       const b=el('div','btn sm gold'+(ok?'':' dis'),'Craft'); b.onclick=()=>{ if(!ok) return; for(const [k,q] of Object.entries(t.m)) addMat(k,-q); G.gold-=t.g; updateHud();
-        const lv=hero()?hero().lvl:10; GEAR_MAXR = Math.min(t.m.mithril?4:2, craftMaxR('charm',lv)); let g; try{ g=makeGear(lv,Math.min(t.floor,GEAR_MAXR),'charm','craft'); } finally { GEAR_MAXR=4; } g.stat=focus; gearSockets(g); if(!g.sock.length) g.sock=[null];
+        const lv=hero()?hero().lvl:10; GEAR_MAXR = Math.min(t.m.mithril?4:2, craftMaxR('charm',lv)); let g; try{ g=makeGear(lv,Math.min(t.floor,GEAR_MAXR),'charm','craft'); } finally { GEAR_MAXR=4; } g.stat=focus; gearSockets(g); if(!g.sock.length) g.sock=[null]; if(t.tro){ g.ex=(g.ex||[]).concat(t.tro.map(p=>infuseAffix(p,g.lvl||lv))); g.name=t.n; }
         const msg=giveGear(g); flashScreen(); toast(msg||`Crafted: ${g.name}`); save(true); draw(); };
       c.appendChild(b); sc.body.appendChild(c); });
     sc.body.appendChild(matsCard());
@@ -4697,6 +4725,11 @@ Object.assign(MATS, {
   pixiewing:   { n:'Pixie Wing',     c:'#f0a0e8', emo:'🧚', v:75,  d:'A rainbow wing that sheds glittering dust.' },
   rimeplume:   { n:'Rime Plume',     c:'#9ad8ff', emo:'❄️', v:60,  d:'Frost-tipped feathers that never melt.' },
   dragonscale: { n:'Dragon Scale',   c:'#d8a040', emo:'🐲', v:500, d:'Hard as steel, warm as a hearth. Rare beyond price.' },
+  moonpelt:    { n:'Moon Pelt',      c:'#9aa0c8', emo:'🐺', v:70,  d:'Silver-grey wolf fur that bristles under a full moon.' },
+  aegisscute:  { n:'Aegis Scute',    c:'#c8b890', emo:'🛡️', v:55,  d:'A hard bony plate from a guard hound\'s shoulders.' },
+  gazerlens:   { n:'Gazer Lens',     c:'#e8d070', emo:'👁️', v:85,  d:'A clear, staring lens. It still seems to follow you.' },
+  brasscog:    { n:'Brass Cog',      c:'#c8963a', emo:'⚙️', v:60,  d:'A warm, ticking gear from a Cogsentry\'s chest.' },
+  imphorn:     { n:'Imp Horn',       c:'#a03a3a', emo:'😈', v:45,  d:'A little curled horn, hot to the touch and full of spite.' },
 });
 ['cinderscale','moltenheart','slimejelly','royalgel','boggland','moonplume','staticfur','galefeather','leatherwing','crimsonvein','goblintusk','spidersilk','carapace','wispember','geodecore','ectoplasm','mimictongue','pixiewing','rimeplume','dragonscale'].forEach((k,i)=>MATS[k].i3=i);
 Object.assign(MATS.horn,{v:25}); Object.assign(MATS.scale,{v:25}); Object.assign(MATS.fang,{v:20});
@@ -4711,7 +4744,9 @@ spParts(['hootle','lunowl','astravian'],[['moonplume',.9]]);
 spParts(['foxfire','stormtail','raijura'],[['staticfur',.9]]);
 spParts(['gale','tempestra','voltwing'],[['galefeather',1]]);
 spParts(['batty','bloodwing'],[['leatherwing',.9],['crimsonvein',.04]]); spParts(['crimsonyx'],[['leatherwing',1.2],['crimsonvein',.22]]);
-spParts(['gobbo','gobwarlord','shiv','brutus','warchief','impish'],[['goblintusk',.8]]);
+spParts(['gobbo','gobwarlord','shiv','brutus','warchief'],[['goblintusk',.8]]);
+spParts(['impish','hornfiend'],[['imphorn',.8]]); spParts(['howlfang','lunarfang'],[['moonpelt',.9]]); spParts(['pipup','bulwhound','aegishound'],[['aegisscute',.8]]);
+spParts(['oculus','gazer'],[['gazerlens',.8]],1); spParts(['cogsentry'],[['brasscog',1.2],['ore',.8]],1);
 spParts(['fangweb'],[['spidersilk',1.2]]); spParts(['clawcrab'],[['carapace',1]]);
 spParts(['lumora','gloomlamp','soulbeacon'],[['wispember',1]],1);
 spParts(['pebblet','crystagon','geolith','stonehide','gargant','goldem'],[['geodecore',.7],['ore',.6]],1);
@@ -4721,6 +4756,14 @@ spParts(['pixella','pixiara','faeloria'],[['pixiewing',.9]],1);
 spParts(['cindra','rimewing','solfowl'],[['rimeplume',.9]]);
 spParts(['hatchling'],[['dragonscale',.12],['cinderscale',.5]]); spParts(['gildwyrm'],[['dragonscale',.3]]); spParts(['aurumnox'],[['dragonscale',.6]]);
 const MON_MATS = Object.keys(MATS).filter(k=>MATS[k].v);
+// forge infusion: work a monster part into the metal for a guaranteed extra bonus [affix, strength, parts needed]
+const INFUSE = { cinderscale:['wpow',1,2], moltenheart:['wpow',2,1], slimejelly:['regen',1,3], royalgel:['regen',2,1], boggland:['bleed',1,2],
+  moonplume:['spow',1,2], staticfur:['combo',1,2], galefeather:['dodge',1,2], leatherwing:['res_Blood',1,2], crimsonvein:['critMul',2,1],
+  goblintusk:['crit',1,2], spidersilk:['slowCh',1,2], carapace:['ward',1,2], wispember:['spow',1.3,2], geodecore:['hp',1,2], ectoplasm:['res_Shadow',1,2],
+  mimictongue:['critMul',1.2,2], pixiewing:['dodge',1.3,2], rimeplume:['res_Frost',1,2], dragonscale:['ward',2,1], moonpelt:['hp',1.2,2],
+  aegisscute:['ward',1.3,2], gazerlens:['crit',1.3,2], brasscog:['combo',1.3,2], imphorn:['res_Ember',1,2], horn:['hp',.7,3], fang:['crit',.7,3], scale:['ward',.7,3] };
+function infuseAffix(part, lvl){ const [k,m]=INFUSE[part], A=AFFIX[k.startsWith('res_')?'res':k]; return [k, Math.max(1,Math.round((A.r[0]+A.r[1])/2*m*(1+lvl/90)))]; }
+const infuseText = part => affixText(infuseAffix(part, hero()?hero().lvl:5));
 const remainsFee = sp => sp.startsWith('an_') ? 6 : 10+((SPECIES[sp]&&SPECIES[sp].fam)?SPECIES[sp].fam.indexOf(sp)*6:0);
 const roll = e => Math.floor(e) + (Math.random()<e-Math.floor(e)?1:0);
 // dismantle n remains; self=true uses your skill, knife and tree
@@ -10090,7 +10133,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208050717';   // stamped with a new id on every release
+const BUILD='20261208051102';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
