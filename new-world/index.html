@@ -2407,7 +2407,7 @@ function tamerPortrait(box, runeId){
   box.innerHTML='';
   const id = runeId===undefined ? G.rune : runeId;
   const hd=sprDiv(['lk_'+(id||'base'), G.look[1]]);
-  hd.style.cssText+=';position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:1;transform:translateX(-50%);filter:drop-shadow(0 6px 10px #000a)';
+  const big=box.dataset.big; hd.style.cssText+=`;position:absolute;left:50%;bottom:${big?'-1%':'0'};height:${big?'114%':'100%'};aspect-ratio:1;transform:translateX(-50%);filter:drop-shadow(0 6px 10px #000a)`;
   box.appendChild(hd);
 }
 // animated attack preview: plays the 15-frame strip inside a cropping window
@@ -2434,7 +2434,7 @@ function openRuneShop(){
     const R=RUNES.find(r=>r.id===sel);
     // preview
     const pv=el('div','card'); pv.style.cssText=`padding:0;overflow:hidden;border-color:${R?R.c:'#c9953e'};background:radial-gradient(ellipse at 50% 85%,${R?R.c:'#c9953e'}44,#0000 55%),linear-gradient(#2b130f,#140806)`;
-    const stage=el('div',''); stage.style.cssText='position:relative;height:clamp(180px,30vh,280px);overflow:hidden'; pv.appendChild(stage);
+    const stage=el('div',''); stage.style.cssText='position:relative;height:clamp(200px,33vh,310px);overflow:hidden'; stage.dataset.big=1; pv.appendChild(stage);
     const info=el('div',''); info.style.cssText='padding:10px 12px;display:flex;align-items:center;gap:10px;border-top:1px solid #0006;background:#0004';
     if(R){
       info.innerHTML=`${runeIcon(R,48)}<div style="flex:1"><div style="font-weight:900;font-size:17px;color:${R.c}">${R.n}</div><div class="small">Awakens <b>${R.lw}</b>, ${R.wt}</div></div>`;
@@ -10284,7 +10284,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208165653';   // stamped with a new id on every release
+const BUILD='20261208172633';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
