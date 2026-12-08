@@ -1268,7 +1268,7 @@ mkRoom('dusk_mart','Vault Mart',['dusk',17,5],{ room:'mart', props:[['pr_mart_0'
 
 // ---------- Hearthvale: a small Guild Outpost (the main Guild Hall is in Lumenhold) and the tavern ----------
 mkRoom('hearth_outpost','Guild Outpost',['hearth',5,28],{ room:'hall', props:[['pr_hall_2',4.4,0,2.2],['pr_gdesk',3.5,3,4],['pr_hall_3',1,1,1.4,null,'board'],['pr_hall_3',8.6,1,1.4,null,'board'],['pr_hall_1',1,5,1.4],['pr_hall_7',9,5,1.1],['pr_hall_5',2.4,6,.8],['pr_hall_5',8.1,6,.8]],
-  keeper:{ id:'hk_outpost', sp:['R',8], vest:'#2e5a3a', name:'Receptionist Juniper', portrait:'npc_juniper', walk:'maren', onTalk:n=>advTalk(n) }, });
+  keeper:{ id:'hk_outpost', sp:['R',8], vest:'#2e5a3a', name:'Receptionist Juniper', portrait:'npc_juniper', walk:'juniper', onTalk:n=>advTalk(n) }, });
 mkRoom('hearth_tavern','The Hearth & Hound',['hearth',16,28],{ room:'guild', props:[['pr_gfire',1,1,2.3],['pr_decor_5',3.4,1,1.1],['pr_gbar',2.6,3,4.8],['pr_gtable',6.6,4.3,2.25],['pr_mart_7',9.1,4.2,1.3],['pr_hall_6',1,5,1.4,null,'gbank'],['pr_gdoor',8.88,0,1.24,0.02]],
   keeper:{ id:'tv_hask', x:7, y:3, sp:['R',5], vest:'#4a4a4a', name:'Veteran Hask', portrait:'npc_hask', walk:'hask',
     talk:g=>["The board pays fair. Elite marks pay better, if you live.","Climb to C-rank and the receptionist starts posting marks: named monsters, twice as mean as their packs.","The big Guild Hall's up in Lumenhold. This town only gets the outpost and the ale."] }, });
@@ -10277,7 +10277,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208145441';   // stamped with a new id on every release
+const BUILD='20261208145921';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
