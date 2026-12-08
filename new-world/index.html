@@ -649,6 +649,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .screen::before,.screen.stone::before{border:0;border-image:none;background:url(art/ui/tex_planks.webp?v=1) center top/480px auto repeat}
 .screen.stone::before{background:url(art/ui/tex_stone.webp?v=1) center top/476px auto repeat}
 #controls::before{top:-7px;height:14px;background:url(art/ui/beam.webp?v=1) 0 0/auto 100% repeat-x;box-shadow:0 3px 6px #000c,0 -1px 0 #000;filter:none}
+.dollstage>*{transform:translateX(-50%) scale(1.32)!important;transform-origin:50% 96%;filter:drop-shadow(0 6px 8px #000) drop-shadow(0 0 14px #000c)!important}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -2070,7 +2071,7 @@ function openHollowborn(){
     sc.body.innerHTML='';
     const eq=G.gear.equip, b=gearBonus();
     // paper doll
-    const doll=el('div','card'); doll.style.cssText='display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;align-items:center;padding:12px';
+    const doll=el('div','card'); doll.style.cssText='display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:6px;align-items:center;padding:12px';
     const col=(ids)=>{ const c=el('div',''); c.style.cssText='display:flex;flex-direction:column;gap:8px'; ids.forEach(id=>c.appendChild(slotBox(id))); return c; };
     const slotBox=(id)=>{ const g=eq[id], S=GSLOTS.find(s=>s.id===id), n=G.gear.bag.filter(x=>x.slot===id).length;
       const d=el('div','gslot'); d.style.cssText=`aspect-ratio:1;background:url(art/ui/slot_${g?['common','uncommon','rare','epic','legendary'][g.r]||'mythic':'empty'}.webp?v=1) center/100% 100% no-repeat;display:grid;place-items:center;position:relative;cursor:pointer;padding:14%;filter:drop-shadow(0 3px 4px #000a)${g&&g.r>=3?` drop-shadow(0 0 6px ${GRAR[g.r].c}88)`:''}`;
@@ -2078,7 +2079,7 @@ function openHollowborn(){
       d.onclick=()=>openSlotPicker(id, draw);
       return d; };
     const mid=el('div',''); mid.style.cssText='text-align:center';
-    const stage=el('div',''); stage.style.cssText='position:relative;width:100%;aspect-ratio:.62;background:radial-gradient(ellipse at 50% 92%,#c9953e55,#0000 45%),radial-gradient(circle at 50% 45%,#ffffff14,#0000 60%)';
+    const stage=el('div',''); stage.style.cssText='position:relative;width:100%;aspect-ratio:.6;background:radial-gradient(ellipse 46% 7% at 50% 95%,#000c,#0000),radial-gradient(ellipse 58% 52% at 50% 52%,#0a0402d0 0%,#0a0402a0 45%,#0a040200 75%)';stage.classList.add('dollstage');
     tamerPortrait(stage); mid.appendChild(stage); mid.appendChild(el('div','mname',G.name));
     const crests=crestCount();
     mid.appendChild(el('div','small',`Crests ${crests}/${CRESTS.length} · Contracts ${Object.keys(G.caught).length}`));
@@ -9926,7 +9927,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208000723';   // stamped with a new id on every release
+const BUILD='20261208010013';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
