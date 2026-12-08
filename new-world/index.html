@@ -665,6 +665,11 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .choices{margin-bottom:14px}
 
 .card,.panel,.dlg.panel,.btn,.btn.gold,.btn.dis,.btn:active,#hud .chip,.screen .top,.tt-title,.parch,#qhud,.card.menuhead{border-image-repeat:round!important}
+
+.tmap-label{position:absolute;transform:translate(-50%,calc(-100% - 30px));z-index:5;pointer-events:none;white-space:nowrap;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:14px;color:#fff1c8;text-shadow:0 2px 0 #3a0606;padding:5px 26px 7px;background:url(art/ui/banner.webp?v=1) center/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #000c)}
+.tmap-label.below{transform:translate(-50%,30px)}
+.tmap-label.pop{animation:tmapPop .18s ease-out}
+@keyframes tmapPop{from{opacity:0;margin-top:6px}to{opacity:1;margin-top:0}}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -5382,9 +5387,13 @@ function openTownMap(w){
     const exits={}; (m.warps||[]).forEach(wp=>{ if(wp.stairs||MAPS[wp.to]&&MAPS[wp.to].kind==='interior') return; const e=exits[wp.to]=exits[wp.to]||{xs:[],ys:[]}; e.xs.push(wp.x); e.ys.push(wp.y); });
     Object.entries(exits).forEach(([to,e])=>{ const mp=MAPS[to]; if(!mp) return; items.push({k:'exit', n:'To '+mp.name, x:e.xs.reduce((a,b)=>a+b)/e.xs.length+.5, y:e.ys.reduce((a,b)=>a+b)/e.ys.length+.5}); });
     if(G.map===id){ const me=el('div','tmap-me'); me.style.left=(G.x+.5)/W*100+'%'; me.style.top=(G.y+.5)/H*100+'%'; box.appendChild(me); }
-    items.forEach((it,i)=>{ const p=el('div','tmap-pin',bIcon(it.k,30)); p.style.left=Math.max(4,Math.min(96,it.x/W*100))+'%'; p.style.top=Math.max(5,Math.min(95,it.y/H*100))+'%'; p.title=it.n; p.onclick=()=>{ box.querySelectorAll('.tmap-pin').forEach(x=>x.classList.remove('sel')); p.classList.add('sel'); lg.querySelectorAll('.tl').forEach((x,j)=>x.classList.toggle('sel',j===i)); }; box.appendChild(p); });
+    items.forEach((it,i)=>{ const p=el('div','tmap-pin',bIcon(it.k,30)); p.style.left=Math.max(4,Math.min(96,it.x/W*100))+'%'; p.style.top=Math.max(5,Math.min(95,it.y/H*100))+'%'; p.title=it.n; p.onclick=()=>{ box.querySelectorAll('.tmap-pin').forEach(x=>x.classList.remove('sel')); p.classList.add('sel'); lg.querySelectorAll('.tl').forEach((x,j)=>x.classList.toggle('sel',j===i));
+      let lb=box.querySelector('.tmap-label'); if(!lb){ lb=el('div','tmap-label'); box.appendChild(lb); }
+      const px=parseFloat(p.style.left), py=parseFloat(p.style.top); lb.textContent=it.n; lb.style.left=Math.max(18,Math.min(82,px))+'%';
+      lb.style.top=py+'%'; lb.classList.toggle('below',py<14); lb.classList.remove('pop'); void lb.offsetWidth; lb.classList.add('pop'); sfx('blip'); }; box.appendChild(p); });
     sc.body.appendChild(box);
-    const lg=el('div','tmap-legend'); items.forEach((it,i)=>{ const r=el('div','tl',`${bIcon(it.k,26)}<span>${it.n}</span>`); r.onclick=()=>box.querySelectorAll('.tmap-pin')[i].click(); lg.appendChild(r); }); sc.body.appendChild(lg);
+    const lg=el('div','tmap-legend');
+    items.forEach((it,i)=>{ const r=el('div','tl',`${bIcon(it.k,26)}<span>${it.n}</span>`); r.onclick=()=>box.querySelectorAll('.tmap-pin')[i].click(); lg.appendChild(r); }); sc.body.appendChild(lg);
   };
   draw();
 }
@@ -10150,7 +10159,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208134111';   // stamped with a new id on every release
+const BUILD='20261208135139';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
