@@ -5445,7 +5445,7 @@ function openTownMap(w){
     const W=m.tiles[0].length, H=m.tiles.length, box=el('div','tmap'); box.style.aspectRatio=`${W}/${H}`;
     const snap=mapSnapshot(id, Math.min(900, sc.body.clientWidth*2||800)); if(snap){ snap.className='tmap-img'; box.appendChild(snap); }
     const items=[];
-    (m.buildings||[]).forEach(b=>{ if(b.kind==='stable'){ items.push({k:'stable', n:'Stables · carriage rides', x:b.x+b.w/2, y:b.y+b.h-.3}); return; } if(!b.door||b.door[0]<0) return; const k=BICON[b.kind]?b.kind:b.to&&/heal/.test(b.to)?'heal':b.to&&/mart/.test(b.to)?'mart':'house';
+    (m.buildings||[]).forEach(b=>{ if(b.kind==='stable'){ items.push({k:'stable', n:b.label==='Stables'?'Stables · carriage rides':b.label+' · ferry rides', x:b.x+b.w/2, y:b.y+b.h-.3}); return; } if(!b.door||b.door[0]<0) return; const k=BICON[b.kind]?b.kind:b.to&&/heal/.test(b.to)?'heal':b.to&&/mart/.test(b.to)?'mart':'house';
       items.push({k, n:b.label||BICON[k][2], x:b.door[0]+.5, y:b.door[1]+.2, nu:!!(b.to&&MAPS[b.to]&&!(G.rooms||{})[b.to])}); });
     const exits={}; (m.warps||[]).forEach(wp=>{ if(wp.stairs||MAPS[wp.to]&&MAPS[wp.to].kind==='interior') return; const e=exits[wp.to]=exits[wp.to]||{xs:[],ys:[]}; e.xs.push(wp.x); e.ys.push(wp.y); });
     if(false) Object.entries(exits).forEach(([to,e])=>{ const mp=MAPS[to]; if(!mp) return; items.push({k:'exit', n:'To '+mp.name, x:e.xs.reduce((a,b)=>a+b)/e.xs.length+.5, y:e.ys.reduce((a,b)=>a+b)/e.ys.length+.5}); });
@@ -9341,28 +9341,28 @@ const STABLES = {
   hearth:      { w:'hearthvale',  aw:4.6, b:[15,30,4,3], drv:[17,33], arrive:[16,33], name:'Coachman Dorran' },
   dusk:        { w:'duskmoor',    aw:4.3, b:[5,7,4,3], drv:[7,10], arrive:[6,10], name:'Coachman Varn' },
   saltmere:    { w:'saltmere',    b:[5,7,4,3],   drv:[7,10],  arrive:[6,10],  name:'Coachman Ferro' },
-  brookhollow: { w:'brookhollow', b:[5,6,4,3],   drv:[7,9],   arrive:[6,9],   name:'Coachman Hollis' },
-  weir:        { w:'lumenhold',   b:[4,6,4,3],   drv:[8,8],   arrive:[8,9],   name:'Coachwoman Isla' },
+  brookhollow: { w:'brookhollow', art:'bld_stable_bh', b:[5,6,4,3],   drv:[7,9],   arrive:[6,9],   name:'Coachman Hollis' },
+  weir:        { w:'lumenhold',   art:'bld_dock_wr', boat:1, label:'Boat Landing', b:[4,6,4,3],   drv:[8,8],   arrive:[8,9],   name:'Ferrywoman Isla' },
 };
 const WORLD_NAME = { hearthvale:'Hearthvale', duskmoor:'Duskmoor', saltmere:'Saltmere', brookhollow:'Brookhollow', lumenhold:'Lumenhold (The Weir)' };
 function roadHops(a,b){ if(a===b) return 0; const adj={}; ROUTES.forEach(([x,y])=>{ (adj[x]=adj[x]||[]).push(y); (adj[y]=adj[y]||[]).push(x); });
   const seen={[a]:0}, q=[a]; while(q.length){ const c=q.shift(); for(const n of adj[c]||[]) if(seen[n]==null){ seen[n]=seen[c]+1; if(n===b) return seen[n]; q.push(n); } } return 9; }
 const coachFee = hops => 40 + hops*45;
-BLD_IMG.bld_stable=loadImg('art/bld_stable.webp?v=1'); BLD_IMG.bld_outpost=loadImg('art/bld_outpost.webp?v=1'); BLD_IMG.bld_tavern=loadImg('art/bld_tavern.webp?v=1');
+BLD_IMG.bld_stable=loadImg('art/bld_stable.webp?v=1'); BLD_IMG.bld_stable_bh=loadImg('art/bld_stable_bh.webp?v=1'); BLD_IMG.bld_dock_wr=loadImg('art/bld_dock_wr.webp?v=1'); BLD_IMG.bld_outpost=loadImg('art/bld_outpost.webp?v=1'); BLD_IMG.bld_tavern=loadImg('art/bld_tavern.webp?v=1');
 if(MAPS.sylvaris){ MAPS.sylvaris.buildings.push({ kind:'guild', x:14, y:6, w:6, h:3, door:[16,8], label:"Adventurers' Guild Hall", to:'guild1', art:'bld_guild', artW:5.6 }); }
 Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; const [x,y,w,h]=S.b;
-  m.buildings=m.buildings||[]; m.buildings.push({ kind:'stable', x,y,w,h, door:[-9,-9], art:'bld_stable', label:'Stables', color:'#7a4a2a', artW:S.aw||null });
+  m.buildings=m.buildings||[]; m.buildings.push({ kind:'stable', x,y,w,h, door:[-9,-9], art:S.art||'bld_stable', label:S.label||'Stables', color:'#7a4a2a', artW:S.aw||null });
   m.npcs=m.npcs||[]; m.npcs.push({ id:'coach_'+mk, x:S.drv[0], y:S.drv[1], sp:['R',2], vest:'#3a5a8a', name:S.name, portrait:'npc_coachman', walk:'coachman', dir:'down',
     onTalk:async n=>{
       G.visited=G.visited||{}; G.visited[S.w]=1;
       const dests=Object.entries(STABLES).filter(([k,D])=>D.w!==S.w && G.visited[D.w] && MAPS[k]).map(([k,D])=>({k,D,h:roadHops(S.w,D.w)})).sort((a,b)=>a.h-b.h);
-      if(!dests.length) return say(["The carriage is hitched and the horses are fed.","I can take you to any town you've been to before. Once you've found another town on your own, come back and I'll drive you there."], n.name, n.portrait);
+      if(!dests.length) return say([S.boat?"The ferry's tied up and the lanterns are lit.":"The carriage is hitched and the horses are fed.","I can take you to any town you've been to before. Once you've found another town on your own, come back and I'll drive you there."], n.name, n.portrait);
       const opts=dests.map(d=>`${WORLD_NAME[d.D.w]} · ${coachFee(d.h)} g`).concat(['Not today']);
       const c=await choose(dests.length>1?"Where to? Nearest first. The farther the road, the higher the fare.":"Where to? I can take you there for a fare.", opts, n.name, n.portrait);
       if(c>=dests.length) return; const d=dests[c], fee=coachFee(d.h);
       if(G.gold<fee) return say([`That's ${fee} gold for the ride. Come back when your purse is heavier.`], n.name, n.portrait);
       G.gold-=fee; updateHud(); sfx('coin');
-      await say([`${fee} gold, thank you kindly. Climb aboard.`,"*the reins snap, and the carriage rattles off down the road*"], n.name, n.portrait);
+      await say([`${fee} gold, thank you kindly. Climb aboard.`,S.boat?"*the ferry pushes off into the lantern-lit tunnels, and a carriage meets you where the river comes up into daylight*":"*the reins snap, and the carriage rattles off down the road*"], n.name, n.portrait);
       sfx('stairs'); await warpTo(d.k, d.D.arrive[0], d.D.arrive[1]);
       toast(`The carriage drops you at ${WORLD_NAME[d.D.w]}.`);
     } });
@@ -10289,7 +10289,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208231213';   // stamped with a new id on every release
+const BUILD='20261208231838';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
