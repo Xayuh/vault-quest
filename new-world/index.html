@@ -5321,7 +5321,7 @@ const ROUTES=[['hearthvale','saltmere','Salt Road'],['hearthvale','whisperwood',
 // town maps reachable from a place on the world map
 const TOWN_MAPS={ hearthvale:['hearth'], duskmoor:['dusk'], saltmere:['saltmere'], mistwood:['mistwood'], brookhollow:['brookhollow'], lumenhold:['sylvaris','sylvaris_gate','weir'] };
 const BICON_ART=loadImg('art/icons_buildings.webp');
-const BICON={ heal:[0,'✚','Healing Shrine'], mart:[1,'🛒','Shop'], guild:[2,'⚔','Guild'], hall:[2,'⚔','Guild Hall'], forge:[3,'⚒','Blacksmith'], alch:[4,'⚗','Alchemist'], jewel:[5,'💎','Jeweler'], decor:[6,'🛋','Decor Shop'], house:[7,'🏠','Home'], tower:[8,'🗼','Tower'], cave:[9,'🕳','Dungeon'], tavern:[10,'🍺','Tavern'], exit:[11,'➜','Road'] };
+const BICON={ heal:[0,'✚','Healing Shrine'], mart:[1,'🛒','Shop'], guild:[2,'⚔','Guild'], hall:[2,'⚔','Guild Hall'], forge:[3,'⚒','Blacksmith'], alch:[4,'⚗','Alchemist'], jewel:[5,'💎','Jeweler'], decor:[6,'🛋','Decor Shop'], house:[7,'🏠','Home'], tower:[8,'🗼','Tower'], cave:[9,'🕳','Dungeon'], tavern:[10,'🍺','Tavern'], exit:[11,'➜','Road'], stable:[11,'🐴','Stables'] };
 function bIcon(k,px){ const b=BICON[k]||BICON.house; if(BICON_ART.complete&&BICON_ART.naturalWidth) return `<span class="bic" style="width:${px}px;height:${px}px;background:url(art/icons_buildings.webp) ${(b[0]%4)*100/3}% ${Math.floor(b[0]/4)*50}%/400% 300% no-repeat"></span>`;
   return `<span class="bic emo" style="width:${px}px;height:${px}px;font-size:${px*.55}px">${b[1]}</span>`; }
 function openWorldMap(){
@@ -5382,7 +5382,7 @@ function openTownMap(w){
     const W=m.tiles[0].length, H=m.tiles.length, box=el('div','tmap'); box.style.aspectRatio=`${W}/${H}`;
     const snap=mapSnapshot(id, Math.min(900, sc.body.clientWidth*2||800)); if(snap){ snap.className='tmap-img'; box.appendChild(snap); }
     const items=[];
-    (m.buildings||[]).forEach(b=>{ if(!b.door||b.door[0]<0) return; const k=BICON[b.kind]?b.kind:b.to&&/heal/.test(b.to)?'heal':b.to&&/mart/.test(b.to)?'mart':'house';
+    (m.buildings||[]).forEach(b=>{ if(b.kind==='stable'){ items.push({k:'stable', n:'Stables · carriage rides', x:b.x+b.w/2, y:b.y+b.h-.3}); return; } if(!b.door||b.door[0]<0) return; const k=BICON[b.kind]?b.kind:b.to&&/heal/.test(b.to)?'heal':b.to&&/mart/.test(b.to)?'mart':'house';
       items.push({k, n:b.label||BICON[k][2], x:b.door[0]+.5, y:b.door[1]+.2}); });
     const exits={}; (m.warps||[]).forEach(wp=>{ if(wp.stairs||MAPS[wp.to]&&MAPS[wp.to].kind==='interior') return; const e=exits[wp.to]=exits[wp.to]||{xs:[],ys:[]}; e.xs.push(wp.x); e.ys.push(wp.y); });
     Object.entries(exits).forEach(([to,e])=>{ const mp=MAPS[to]; if(!mp) return; items.push({k:'exit', n:'To '+mp.name, x:e.xs.reduce((a,b)=>a+b)/e.xs.length+.5, y:e.ys.reduce((a,b)=>a+b)/e.ys.length+.5}); });
@@ -5927,7 +5927,7 @@ function drawBuilding(c,b,s,over){
     c.fillStyle=b.dark?'#635f73':'#93806a'; c.beginPath(); c.ellipse(x+w*.3,y+s*.6,w*.18,s*.3,0,0,7); c.fill(); c.beginPath(); c.ellipse(x+w*.75,y+s*.9,w*.15,s*.3,0,0,7); c.fill();
     const dx=b.door[0]*s, dy=b.door[1]*s; c.fillStyle='#0a0606'; c.beginPath(); c.moveTo(dx-s*.15,dy+s); c.lineTo(dx-s*.15,dy+s*.4); c.arc(dx+s*.5,dy+s*.4,s*.65,Math.PI,0); c.lineTo(dx+s*1.15,dy+s); c.fill();
   } else {
-    const roof={heal:'#e0567a',mart:'#3a78d0',hall:'#8a5a2a',decor:'#3a9a5a',house:'#c0392b',forge:'#4a4a52',alch:'#7a4ab0'}[b.kind];
+    const roof={heal:'#e0567a',mart:'#3a78d0',hall:'#8a5a2a',decor:'#3a9a5a',house:'#c0392b',forge:'#4a4a52',alch:'#7a4ab0',stable:'#7a4a2a'}[b.kind];
     c.fillStyle='#00000040'; c.fillRect(x+s*.15,y+h-s*.1,w,s*.2);
     const wy=y+h*.42; c.fillStyle=b.kind==='house'?'#e9d2a8':'#f1e6d0'; c.fillRect(x+s*.1,wy,w-s*.2,h-(wy-y));
     c.fillStyle='#00000018'; c.fillRect(x+s*.1,wy,w-s*.2,s*.15);
@@ -5942,7 +5942,7 @@ function drawBuilding(c,b,s,over){
     // emblem
     const ex=x+w/2, ey=y+(wy-y)*.55; c.fillStyle='#fff'; c.beginPath(); c.arc(ex,ey,s*.32,0,7); c.fill();
     c.fillStyle=roof; c.font=`bold ${s*.38}px sans-serif`; c.textAlign='center'; c.textBaseline='middle';
-    c.fillText({heal:'✚',mart:'◈',hall:'✉',decor:'❦',house:'⌂',forge:'⚒',alch:'⚗'}[b.kind],ex,ey+1);
+    c.fillText({heal:'✚',mart:'◈',hall:'✉',decor:'❦',house:'⌂',forge:'⚒',alch:'⚗',stable:'♞'}[b.kind]||'',ex,ey+1);
     if(b.kind==='house' && !G.house){ c.fillStyle='#8a5a2a'; c.fillRect(x+w-s*.55,y+h-s*.75,s*.08,s*.6); c.fillStyle='#fff3d6'; c.fillRect(x+w-s*1.05,y+h-s*.95,s*1.0,s*.4); c.fillStyle='#c0392b'; c.font=`bold ${s*.2}px sans-serif`; c.fillText('FOR SALE',x+w-s*.55,y+h-s*.74); }
   }
   // label
@@ -9240,6 +9240,39 @@ async function startWorld(isNew){
 // Same Supabase project as Vault Quest, so one account works in both games. Rules live in supabase/new-world.sql.
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
+
+// ===================== STABLES & CARRIAGES =====================
+// Every town has a stable with a carriage. The coachman out front drives you to any town you've already
+// visited, nearest first, for a fee that grows with distance along the roads.
+const STABLES = {
+  hearth:      { w:'hearthvale',  b:[18,13,3,3], drv:[19,16], arrive:[18,16], name:'Coachman Tobin' },
+  dusk:        { w:'duskmoor',    b:[18,11,3,2], drv:[17,12], arrive:[16,12], name:'Coachman Varn' },
+  saltmere:    { w:'saltmere',    b:[5,7,4,3],   drv:[7,10],  arrive:[6,10],  name:'Coachman Ferro' },
+  brookhollow: { w:'brookhollow', b:[5,6,4,3],   drv:[7,9],   arrive:[6,9],   name:'Coachman Pell' },
+  weir:        { w:'lumenhold',   b:[4,6,4,3],   drv:[8,8],   arrive:[8,9],   name:'Coachwoman Isla' },
+};
+const WORLD_NAME = { hearthvale:'Hearthvale', duskmoor:'Duskmoor', saltmere:'Saltmere', brookhollow:'Brookhollow', lumenhold:'Lumenhold (The Weir)' };
+function roadHops(a,b){ if(a===b) return 0; const adj={}; ROUTES.forEach(([x,y])=>{ (adj[x]=adj[x]||[]).push(y); (adj[y]=adj[y]||[]).push(x); });
+  const seen={[a]:0}, q=[a]; while(q.length){ const c=q.shift(); for(const n of adj[c]||[]) if(seen[n]==null){ seen[n]=seen[c]+1; if(n===b) return seen[n]; q.push(n); } } return 9; }
+const coachFee = hops => 40 + hops*45;
+Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; const [x,y,w,h]=S.b;
+  m.buildings=m.buildings||[]; m.buildings.push({ kind:'stable', x,y,w,h, door:[-9,-9], art:'bld_stable', label:'Stables', color:'#7a4a2a' });
+  m.npcs=m.npcs||[]; m.npcs.push({ id:'coach_'+mk, x:S.drv[0], y:S.drv[1], sp:['R',2], vest:'#3a5a8a', name:S.name, portrait:'npc_coachman', walk:'coachman', dir:'down',
+    onTalk:async n=>{
+      G.visited=G.visited||{}; G.visited[S.w]=1;
+      const dests=Object.entries(STABLES).filter(([k,D])=>D.w!==S.w && G.visited[D.w] && MAPS[k]).map(([k,D])=>({k,D,h:roadHops(S.w,D.w)})).sort((a,b)=>a.h-b.h);
+      if(!dests.length) return say(["The carriage is hitched and the horses are fed.","I can take you to any town you've been to before. Once you've found another town on your own, come back and I'll drive you there."], n.name, n.portrait);
+      const opts=dests.map(d=>`${WORLD_NAME[d.D.w]} · ${coachFee(d.h)} g`).concat(['Not today']);
+      const c=await choose(dests.length>1?"Where to? Nearest first. The farther the road, the higher the fare.":"Where to? I can take you there for a fare.", opts, n.name, n.portrait);
+      if(c>=dests.length) return; const d=dests[c], fee=coachFee(d.h);
+      if(G.gold<fee) return say([`That's ${fee} gold for the ride. Come back when your purse is heavier.`], n.name, n.portrait);
+      G.gold-=fee; updateHud(); sfx('coin');
+      await say([`${fee} gold, thank you kindly. Climb aboard.`,"*the reins snap, and the carriage rattles off down the road*"], n.name, n.portrait);
+      sfx('stairs'); await warpTo(d.k, d.D.arrive[0], d.D.arrive[1]);
+      toast(`The carriage drops you at ${WORLD_NAME[d.D.w]}.`);
+    } });
+});
+
 const NEWS = [
   { id:'2026-12-08-butcher', date:'Dec 8, 2026', title:'Remains, the Butcher, and Mining',
     body:'• REMAINS: Wild monsters and hunted animals now leave Remains instead of dropping hides, bones and meat. Carry them to Butcher Gorran in the Adventurers\' Guild (Guild Hall).\n• BUTCHERING: Gorran dismantles remains for a small fee, or teaches you Butchering (400 g) so you can use his block yourself: better yields, a knife bonus and a new skill tree with targeted cuts or rare trophies.\n• 25 MONSTER PARTS: every monster family has its own part, from Slime Jelly to Dragon Scale. Infuse them at the forge for guaranteed bonuses, brew them into cheaper potions, craft Trophy Charms at the Gem Atelier, or sell them to Gorran.\n• MINING is now its own skill with its own skill tree. Hadrik teaches it in "Tools of the Trade". If you already had a pickaxe, you already know it.' },
@@ -10159,7 +10192,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208135139';   // stamped with a new id on every release
+const BUILD='20261208135445';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
