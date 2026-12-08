@@ -2408,17 +2408,20 @@ function tamerPortrait(box, runeId){
   const id = runeId===undefined ? G.rune : runeId;
   const hd=sprDiv(['lk_'+(id||'base'), G.look[1]]);
   const big=box.dataset.big; hd.style.cssText+=`;position:absolute;left:50%;bottom:${big?'-1%':'0'};height:${big?'114%':'100%'};aspect-ratio:1;transform:translateX(-50%);filter:drop-shadow(0 6px 10px #000a)`;
-  box.appendChild(hd);
+  if(big){ // ground shadow under the feet, and a soft dark silhouette cast behind the character
+    const gr=el('div',''); gr.style.cssText='position:absolute;left:50%;bottom:0;width:42%;height:11%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,#000e,#0009 55%,#0000);pointer-events:none'; box.appendChild(gr);
+    const bk=hd.cloneNode(); bk.classList.add('tp-back'); bk.style.filter='brightness(0) blur(6px)'; bk.style.opacity='.75'; bk.style.transform='translateX(-43%) translateY(-1%) scale(1.04)'; box.appendChild(bk); }
+  hd.classList.add('tp-hero'); box.appendChild(hd);
 }
 // animated attack preview: plays the 15-frame strip inside a cropping window
 function runeAttack(box, id){
   // demo the real in-battle attack: the rune's legendary-weapon effect, played over the hero like in combat
   if(box._atk) return; box._atk=1;
-  tamerPortrait(box,id); const hd=box.firstChild; if(hd){ hd.style.transition='transform .12s'; hd.style.transform='translateX(-62%)'; }
+  tamerPortrait(box,id); const hd=box.querySelector('.tp-hero'), bk=box.querySelector('.tp-back'); if(bk){ bk.style.transition='transform .12s'; bk.style.transform='translateX(-55%) translateY(-1%) scale(1.04)'; } if(hd){ hd.style.transition='transform .12s'; hd.style.transform='translateX(-62%)'; }
   const sz=Math.min(box.clientHeight*.95, box.clientWidth*.75), f=el('div','fx fx2');
   f.style.cssText=`width:${sz}px;height:${sz}px;left:${box.clientWidth*.58-sz/2}px;top:${(box.clientHeight-sz)/2}px;background-image:url(art/fx_lw_${id}.webp)`;
   box.appendChild(f); sfx(FX_SND.slash||'hit');
-  let fr=0; const iv=setInterval(()=>{ fr++; if(fr>5){ clearInterval(iv); f.remove(); if(hd) hd.style.transform='translateX(-50%)'; box._atk=0; return; } f.style.backgroundPosition=`${fr*20}% 0`; },85);
+  let fr=0; const iv=setInterval(()=>{ fr++; if(fr>5){ clearInterval(iv); f.remove(); if(hd) hd.style.transform='translateX(-50%)'; if(bk) bk.style.transform='translateX(-43%) translateY(-1%) scale(1.04)'; box._atk=0; return; } f.style.backgroundPosition=`${fr*20}% 0`; },85);
 }
 
 function openRuneShop(){
@@ -2434,7 +2437,7 @@ function openRuneShop(){
     const R=RUNES.find(r=>r.id===sel);
     // preview
     const pv=el('div','card'); pv.style.cssText=`padding:0;overflow:hidden;border-color:${R?R.c:'#c9953e'};background:radial-gradient(ellipse at 50% 85%,${R?R.c:'#c9953e'}44,#0000 55%),linear-gradient(#2b130f,#140806)`;
-    const stage=el('div',''); stage.style.cssText='position:relative;height:clamp(200px,33vh,310px);overflow:hidden'; stage.dataset.big=1; pv.appendChild(stage);
+    const stage=el('div',''); stage.style.cssText='position:relative;height:clamp(200px,33vh,310px);overflow:hidden;background:radial-gradient(ellipse 30% 7% at 50% 95%,#000 0%,#000c 45%,#0000 100%),radial-gradient(ellipse 52% 72% at 50% 52%,#000d 0%,#000a 38%,#0000 78%)'; stage.dataset.big=1; pv.appendChild(stage);
     const info=el('div',''); info.style.cssText='padding:10px 12px;display:flex;align-items:center;gap:10px;border-top:1px solid #0006;background:#0004';
     if(R){
       info.innerHTML=`${runeIcon(R,48)}<div style="flex:1"><div style="font-weight:900;font-size:17px;color:${R.c}">${R.n}</div><div class="small">Awakens <b>${R.lw}</b>, ${R.wt}</div></div>`;
@@ -10284,7 +10287,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208172633';   // stamped with a new id on every release
+const BUILD='20261208173138';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
