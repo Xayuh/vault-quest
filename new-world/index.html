@@ -635,6 +635,11 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .menutile .mt,.menutile .ms{position:relative;padding:0 6px;border-radius:10px;background:#0d0603b0;box-shadow:0 0 12px 8px #0d0603b0}
 .menutile .mt{color:#ffe9b8;text-shadow:0 2px 0 #000,0 0 6px #000}
 .menutile .ms{color:#f2dcb0;font-weight:600;text-shadow:0 1px 0 #000,0 0 4px #000}
+
+.screen .body.wmbody{display:flex;flex-direction:column;overflow:hidden;padding-bottom:8px}
+.wmbody .wmv{flex:1 1 auto;height:auto;min-height:180px}
+.wmbody .wm-info{flex:none;max-height:38%;overflow:auto;margin-top:8px}
+.wmbody .wm-legend{flex:none}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -5108,7 +5113,8 @@ function openWorldMap(){
       const tm=TOWN_MAPS[w.id] && w.built && (G.visited[w.id]||w.id===here);
       info.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><b class="wm-n">${w.n}</b>${w.id===here?' <span class="gold">· You are here</span>':!w.built?' <span style="color:#d06a6a">· Not yet reachable</span>':!G.visited[w.id]?' <span style="color:#c9b9a0">· Not visited yet</span>':''}
         <div style="margin-top:3px" class="small">${w.d}</div>${(()=>{ const rs=ROUTES.filter(r=>(r[0]===w.id||r[1]===w.id)&&r[2]); return rs.length?`<div class="small" style="margin-top:4px;color:#d8b47a">Roads: ${rs.map(r=>`${r[2]} → ${byId[r[0]===w.id?r[1]:r[0]].n}`).join(' · ')}</div>`:''; })()}</div></div>`;
-      if(tm){ const tb=el('div','btn sm gold','🗺 Town map'); tb.style.marginTop='8px'; tb.onclick=()=>openTownMap(w); info.appendChild(tb); } };
+      if(tm){ const tb=el('div','btn sm gold','🗺 Town map'); tb.style.flex='none'; tb.onclick=()=>openTownMap(w); info.querySelector('.row').appendChild(tb); } };
+    if(w.id===here) setTimeout(pick,0);
     b.onclick=pick; lb.onclick=pick; cv.appendChild(b); cv.appendChild(lb); });
   // zoom & pan
   const zb=el('div','wm-zoom','<div class="btn sm" data-z="1">＋</div><div class="btn sm" data-z="-1">－</div><div class="btn sm" data-z="0">⌂</div>'); view.appendChild(zb);
@@ -5124,7 +5130,7 @@ function openWorldMap(){
     else if(pts.size===1&&last){ tx+=e.clientX-last[0]; ty+=e.clientY-last[1]; last=[e.clientX,e.clientY]; apply(); } });
   const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; last=pts.size?[...pts.values()][0]:null; };
   view.addEventListener('pointerup',up); view.addEventListener('pointercancel',up);
-  sc.body.appendChild(view); sc.body.appendChild(info);
+  sc.body.classList.add('wmbody'); sc.body.appendChild(view); sc.body.appendChild(info);
   const legend=el('div','small wm-legend','<span><i class="lg walked"></i>Roads you\'ve travelled</span><span><i class="lg open"></i>Open roads</span><span><i class="lg"></i>Not yet reachable</span>'); sc.body.appendChild(legend);
   requestAnimationFrame(()=>{ const hw=byId[here]; if(hw){ z=2; const W=view.clientWidth; tx=view.clientWidth/2-hw.x/100*W*z; ty=view.clientHeight/2-hw.y/100*W*2/3*z; } apply(); });
 }
@@ -9911,7 +9917,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208000041';   // stamped with a new id on every release
+const BUILD='20261208000425';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
