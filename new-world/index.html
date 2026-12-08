@@ -3405,13 +3405,13 @@ const QUESTS = [
     pitch:["Hah! You pay sticker price every time, don't you? Breaks my heart.","Tell you what. Gobbos jumped my supply cart on Whisperwood Trail and shredded my ledger. Every debt I'm owed is on those pages!","Bring back three pages. Then sell me something you found out there, and I'll show you how a real merchant does business."],
     nag:["Gobbos stuff anything shiny in their pouches. Beat enough of them and the pages will turn up."],
     done:["My ledger! Ha, look, the Miller still owes me forty gold.","Alright, lesson one: never take the first price. Lesson two: never GIVE the first price. Lesson three..."] },
-  { id:'q_pick', title:'Tools of the Trade', giver:'Forgemaster Hadrik', where:'Hearthvale Forge',
+  { id:'q_pick', title:'Tools of the Trade', giver:'Forgemaster Hadrik', where:'Hearthvale Forge', skill:'miner',
     blurb:'You can\'t break ore out of rock with bare hands. Bring Hadrik the makings of a pickaxe and he\'ll forge you one.',
     obj:[ {t:'mat', k:'ore', n:3}, {t:'mat', k:'hide', n:2}, {t:'kill', type:'Earth', n:2, label:'Defeat Earth monsters'} ],
-    reward:{ pickaxe:1 },
+    reward:{ pickaxe:1, skill:'miner' },
     pitch:["Clawing at that rock with your fingernails? You'll get blood, not ore.","Every miner needs a proper pick. I'll forge you one, but I don't work for free and I don't work with nothing.","Bring me three Iron Ore for the head and two Beast Hide for the grip. Rock-hide beasts carry ore, furry ones carry hide.","And beat two Earth monsters while you're out there. I want to know you can swing something heavy."],
     nag:["Iron Ore drops from beasts of rock and storm. Hide from the furry ones. Earth monsters hide in the trail grass and the old dungeon."],
-    done:["Good iron. Good hide. Stand back.","*CLANG* ... *CLANG* ... *hiss*","There. Balanced, sharp, and stubborn, like its maker. Go find yourself some veins."] },
+    done:["Good iron. Good hide. Stand back.","*CLANG* ... *CLANG* ... *hiss*","There. Balanced, sharp, and stubborn, like its maker.","Now listen. Read the rock before you swing: follow the glitter, strike where the seam is thin. That's mining. Go find yourself some veins."] },
   { id:'q_hadrik', title:'Proof of Grit', giver:'Forgemaster Hadrik', where:'Hearthvale Forge', skill:'blacksmith',
     blurb:'Hadrik doesn\'t teach anyone who hasn\'t dug their own ore. Bring metal and hide, and the hearts of three Earth monsters.',
     obj:[ {t:'mat', k:'ore', n:8}, {t:'mat', k:'hide', n:4}, {t:'kill', type:'Earth', n:3, label:'Defeat Earth monsters'} ],
@@ -4820,6 +4820,13 @@ SKILLS.push({ id:'butcher', n:'Butchering', ic:'sk_butcher', emo:'🔪', cost:40
   how:"Butcher Gorran in the Adventurers' Guild (Guild Hall) teaches it for 400 g.",
   pitch:["You've hauled enough carcasses through my door to know the smell. Ever want to do it yourself?","Clean cuts, the right joint, the knife at the right angle. You'd waste less than half what I charge to waste.","400 gold and the block's yours whenever you need it."] });
 SKILL.butcher=SKILLS[SKILLS.length-1];
+SKILLS.push({ id:'miner', n:'Mining', ic:'sk_mining', emo:'⛏️', quest:'q_pick',
+  d:'Break ore veins on the trails and in dungeons with a pickaxe. Yields grow with your Mining level, your pickaxe and the Mining skill tree.',
+  how:"Forgemaster Hadrik at the Hearthvale Forge teaches it (quest: Tools of the Trade)." });
+SKILL.miner=SKILLS[SKILLS.length-1];
+SKILL_TREES.miner=[ {n:'Steady Swing',e:{mineY:15}}, {n:'Vein Reader',e:{mineY:10,oreUp:1}}, {n:'Keen Pick',e:{mineRare:5}}, {n:'Motherlode',e:{mineY:20,mineRegrow:30}}, {n:'Gemcutter',e:{mineRare:10,gem2:1}} ];
+Object.assign(TB_TXT, { mineY:v=>`+${v}% chance of extra ore when mining`, oreUp:()=>'Rich veins: sometimes find a piece of the next metal up', mineRare:v=>`+${v}% chance of Rough Gems when mining`,
+  mineRegrow:v=>`Veins refill ${v}% faster`, gem2:()=>'Every Rough Gem you find comes as a pair' });
 SKILL_TREES.butcher=[ {n:'Clean Cuts',e:{butchY:15}}, {n:'Steady Cleaver',e:{focus:1,butchY:5}}, {n:'Keen Eye',e:{butchRare:5}}, {n:'Master Butcher',e:{focusX:50,butchY:10}}, {n:'Trophy Hunter',e:{butchRare:10,trophy2:1}} ];
 Object.assign(TB_TXT, { butchY:v=>`+${v}% butchering yield`, focus:()=>'Targeted cuts: choose which material to favour when you butcher', focusX:v=>`Targeted cuts favour your choice even more (+${v}%)`,
   butchRare:v=>`+${v}% chance of Prime Pelts and rare trophies when butchering`, trophy2:()=>'Horns, scales, fangs and feathers yield 50% more' });
@@ -6324,6 +6331,7 @@ const NODE_POOL = {
 };
 function gathInit(){ G.gath=G.gath||{ mine:{lv:1,xp:0}, herb:{lv:1,xp:0} }; G.nodes=G.nodes||{}; G.gath.wood=G.gath.wood||{lv:1,xp:0}; G.gath.butch=G.gath.butch||{lv:1,xp:0};
   if(!G.flags.pickaxe && (G.gath.mine.lv>1 || G.gath.mine.xp>0)) G.flags.pickaxe=1;   // already mining before pickaxes existed
+  if(G.flags.pickaxe && G.skills && !G.skills.miner) G.skills.miner=1;   // mining became its own skill
   if(G.mats && !G.flags.metalMig){ G.flags.metalMig=1; if(G.mats.mithril){ G.mats.blackmetal=(G.mats.blackmetal||0)+G.mats.mithril; G.mats.mithril=0; } if(G.mats.starmetal){ G.mats.mithril=(G.mats.mithril||0)+G.mats.starmetal; delete G.mats.starmetal; } }
   return G.gath; }
 async function gathXp(kind, amt){
@@ -6393,7 +6401,7 @@ const TOOL_ROW = { pick:0, hatchet:1, rod:2, pan:3, knife:4 };
 const toolIc = (k,tier,px) => { px=px||40; const q=Math.round(px*.86), t=Math.max(0,tier);
   return `<span class="tic" style="--c:${tier>=0?TOOL_TIERS[tier].c:'#5a4a3a'};width:${px}px;height:${px}px"><span style="display:block;width:${q}px;height:${q}px;background:url(art/tool_icons.webp?v=1) ${-t*q}px ${-TOOL_ROW[k]*q}px/${q*6}px ${q*5}px no-repeat;${tier<0?'filter:grayscale(1) brightness(.45);opacity:.6':''}"></span></span>`; };
 function skLevel(sk){ return sk==='cook' ? cookInit().lv : sk==='fish' ? fishInit().lv : (gathInit()[sk]||{lv:1}).lv; }
-function toolHow(k){ return { hatchet:'Buy one at a Vault Mart to start woodcutting.', pick:'Hadrik\'s "Tools of the Trade" quest, or a Vault Mart.', rod:'Learn Fishing from Old Pike at the Hearthvale pond.', pan:'Learn Cooking from Cook Marta in the Guild Hall.', knife:'' }[k]; }
+function toolHow(k){ return { hatchet:'Buy one at a Vault Mart to start woodcutting.', pick:'Learn Mining from Hadrik ("Tools of the Trade"); it comes with a pickaxe.', rod:'Learn Fishing from Old Pike at the Hearthvale pond.', pan:'Learn Cooking from Cook Marta in the Guild Hall.', knife:'' }[k]; }
 function toolsCard(redraw){
   const t=toolsInit(), c=el('div','card toolcard'); c.appendChild(el('div','tt-title','Tools'));
   Object.entries(TOOL_KINDS).forEach(([k,K])=>{ const tr=t.eq[k]!=null?t.eq[k]:-1, T=tr>=0?TOOL_TIERS[tr]:null, n=(t.own[k]||[]).length;
@@ -6409,7 +6417,7 @@ function martToolsSection(host, redraw){
   Object.entries(TOOL_KINDS).forEach(([k,K])=>{ [1,2].forEach(tier=>{ if(toolBest(k)>=tier) return; const T=TOOL_TIERS[tier], pr=skillPrice(T.price);
     if(tier===2 && toolBest(k)<1) return;
     const c=el('div','card row'); c.style.margin='8px 0'; c.insertAdjacentHTML('beforeend',toolIc(k,tier,48));
-    const note = k==='rod'&&!hasSkill('fisher') ? ' · needs Fishing' : k==='pan'&&!hasSkill('cook') ? ' · needs Cooking' : '';
+    const note = k==='pick'&&!hasSkill('miner') ? ' · needs Mining' : k==='rod'&&!hasSkill('fisher') ? ' · needs Fishing' : k==='pan'&&!hasSkill('cook') ? ' · needs Cooking' : '';
     c.appendChild(el('div','',`<b style="color:${T.c}">${toolName(k,tier)}</b><div class="small">${toolFxLine(T)}${note}</div>`)).style.flex='1';
     const b=el('div','btn sm'+(G.gold<pr?' dis':''),`${pr.toLocaleString()}g`); b.onclick=()=>{ if(G.gold<pr) return; G.gold-=pr; giveTool(k,tier); sfx('coin'); updateHud(); save(true); redraw(); };
     c.appendChild(b); host.appendChild(c); }); }); }
@@ -6467,12 +6475,13 @@ function placeNodes(id){
 function ensureNodes(m){ if(m._np) return; m._np=1; addWoodNodes(); const id=Object.keys(MAPS).find(k=>MAPS[k]===m); if(id && NODE_POOL[id]) placeNodes(id); }
 function nodeAt(m,x,y){ ensureNodes(m); return (m.nodes||[]).find(n=>n.x===x&&n.y===y); }
 const nodeKey = (n) => G.map+':'+n.x+','+n.y;
-const regrowMs = n => (NODE_T[n.t].rg||5)*60000;
+const regrowMs = n => (NODE_T[n.t].rg||5)*60000*(NODE_T[n.t].k==='mine'&&typeof tb==='function'?Math.max(.4,1-tb('mineRegrow')/100):1);
 function nodeReady(n){ gathInit(); const t=G.nodes[nodeKey(n)]; return !t || Date.now()-t >= regrowMs(n); }
 
 // ---------- harvesting ----------
 async function harvestNode(n){
   const T=NODE_T[n.t], c=gathInit()[T.k], M=MATS[n.t];
+  if(T.k==='mine' && !hasSkill('miner')) return say(["A glittering vein of "+M.n+". You don't know how to read the rock or where to strike.", "Forgemaster Hadrik at the Hearthvale Forge teaches Mining (quest: Tools of the Trade)."]);
   if(T.k==='mine' && toolTier('pick')<0) return say(["The rock is too hard to break with your bare hands.", "Forgemaster Hadrik at the Hearthvale Forge could make you a pickaxe, or a Vault Mart can sell you one."]);
   if(T.k==='wood' && toolTier('hatchet')<0) return say(["A sturdy tree with good straight wood.", "You'd need a hatchet to fell it. Vault Marts sell them, and Forgemaster Hadrik makes better ones."]);
   const W=T.k==='wood';
@@ -6490,8 +6499,11 @@ async function harvestNode(n){
     sfx('break'); await gathXp(T.k, Math.ceil(T.xp/3)); save(true);
     return say([n.t==='mithril'?'The vein glimmers… then crumbles to worthless rock. Mythril never gives itself up easily.':`You chip away, but only rubble comes loose. No ${M.n} this time.`]); }
   const bm=T.bonus??1; let q=1; if(Math.random()<c.lv*.06*bm) q++; if(c.lv>=8 && Math.random()<.25*bm) q++; if(Math.random()<fx.y) q++;
+  const MN=T.k==='mine'; if(MN && Math.random()<tb('mineY')/100) q++;
   addMat(n.t,q);
-  playJingle('item'); toast(`+${q} ${M.n}`); await toolRare(T.k);
+  playJingle('item'); toast(`+${q} ${M.n}`);
+  const rare=await toolRare(T.k, MN?tb('mineRare')/100:0); if(rare && MN && tb('gem2')){ addMat(rare,1); toast(`Gemcutter: +1 ${MATS[rare].n}`); }
+  if(MN && tb('oreUp') && Math.random()<.08){ const up={copper:'ore',ore:'silver',silver:'blackmetal',blackmetal:'mithril'}[n.t]; if(up){ addMat(up,1); toast(`Rich vein! +1 ${MATS[up].n}`); } }
   await gathXp(T.k, T.xp); save(true);
   for(const t of questEvent('gather',{mat:n.t,q})) toast(t);
 }
@@ -9218,6 +9230,8 @@ async function startWorld(isNew){
 const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publishable_kiLFKaIhbua4xhoJXCq6tA_K6PBkIvp' };
 // Update notes shown in the Mailbox. Newest first; give each a new id so players get the "new" badge.
 const NEWS = [
+  { id:'2026-12-08-butcher', date:'Dec 8, 2026', title:'Remains, the Butcher, and Mining',
+    body:'• REMAINS: Wild monsters and hunted animals now leave Remains instead of dropping hides, bones and meat. Carry them to Butcher Gorran in the Adventurers\' Guild (Guild Hall).\n• BUTCHERING: Gorran dismantles remains for a small fee, or teaches you Butchering (400 g) so you can use his block yourself: better yields, a knife bonus and a new skill tree with targeted cuts or rare trophies.\n• 25 MONSTER PARTS: every monster family has its own part, from Slime Jelly to Dragon Scale. Infuse them at the forge for guaranteed bonuses, brew them into cheaper potions, craft Trophy Charms at the Gem Atelier, or sell them to Gorran.\n• MINING is now its own skill with its own skill tree. Hadrik teaches it in "Tools of the Trade". If you already had a pickaxe, you already know it.' },
   { id:'2026-12-07-tools', date:'Dec 7, 2026', title:'Tools, Woodcutting and Butchering',
     body:'Every gathering skill now has its own tool!\n\n• TOOLS: Pickaxes, Hatchets, Fishing Rods, Cookware and Butcher Knives each have a slot in the new Tools card on the Gear screen. Better tools give more yield, more rare finds and more skill XP.\n• TIERS: Worn → Copper → Iron → Silver → Black Metal → Mythril. Vault Marts sell Copper and Iron tools. Forgemaster Hadrik forges Iron and better: ask him to "Have tools made" at the Hearthvale Forge (no Smithing needed). Higher tiers need logs, hide, metal and a skill level.\n• WOODCUTTING: A new skill. Buy a hatchet and chop trees on Whisperwood Trail, the Silver Road, the Bramble and Mistwood for Oak, Birch, Ironwood, Silverbark and Elderwood logs.\n• BUTCHERING: A new skill. Every hunt now trains it, and higher levels give more meat and hide.\n• RARE FINDS: Tree Amber, Rough Gems, River Pearls and Prime Pelts.\n• Your current progress carries over: you keep your pickaxe and get starter tools for the skills you know.' },
   { id:'2026-12-06-early', date:'Dec 6, 2026', title:'Easier start and a socket service',
@@ -10134,7 +10148,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208052054';   // stamped with a new id on every release
+const BUILD='20261208052413';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
