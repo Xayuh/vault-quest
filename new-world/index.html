@@ -9245,8 +9245,8 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Every town has a stable with a carriage. The coachman out front drives you to any town you've already
 // visited, nearest first, for a fee that grows with distance along the roads.
 const STABLES = {
-  hearth:      { w:'hearthvale',  b:[18,13,3,3], drv:[19,16], arrive:[18,16], name:'Coachman Tobin' },
-  dusk:        { w:'duskmoor',    b:[18,11,3,2], drv:[17,12], arrive:[16,12], name:'Coachman Varn' },
+  hearth:      { w:'hearthvale',  aw:4.3, b:[18,13,3,3], drv:[19,16], arrive:[18,16], name:'Coachman Tobin' },
+  dusk:        { w:'duskmoor',    aw:3.8, b:[18,11,3,2], drv:[17,12], arrive:[16,12], name:'Coachman Varn' },
   saltmere:    { w:'saltmere',    b:[5,7,4,3],   drv:[7,10],  arrive:[6,10],  name:'Coachman Ferro' },
   brookhollow: { w:'brookhollow', b:[5,6,4,3],   drv:[7,9],   arrive:[6,9],   name:'Coachman Pell' },
   weir:        { w:'lumenhold',   b:[4,6,4,3],   drv:[8,8],   arrive:[8,9],   name:'Coachwoman Isla' },
@@ -9255,8 +9255,9 @@ const WORLD_NAME = { hearthvale:'Hearthvale', duskmoor:'Duskmoor', saltmere:'Sal
 function roadHops(a,b){ if(a===b) return 0; const adj={}; ROUTES.forEach(([x,y])=>{ (adj[x]=adj[x]||[]).push(y); (adj[y]=adj[y]||[]).push(x); });
   const seen={[a]:0}, q=[a]; while(q.length){ const c=q.shift(); for(const n of adj[c]||[]) if(seen[n]==null){ seen[n]=seen[c]+1; if(n===b) return seen[n]; q.push(n); } } return 9; }
 const coachFee = hops => 40 + hops*45;
+BLD_IMG.bld_stable=loadImg('art/bld_stable.webp?v=1');
 Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; const [x,y,w,h]=S.b;
-  m.buildings=m.buildings||[]; m.buildings.push({ kind:'stable', x,y,w,h, door:[-9,-9], art:'bld_stable', label:'Stables', color:'#7a4a2a' });
+  m.buildings=m.buildings||[]; m.buildings.push({ kind:'stable', x,y,w,h, door:[-9,-9], art:'bld_stable', label:'Stables', color:'#7a4a2a', artW:S.aw||null });
   m.npcs=m.npcs||[]; m.npcs.push({ id:'coach_'+mk, x:S.drv[0], y:S.drv[1], sp:['R',2], vest:'#3a5a8a', name:S.name, portrait:'npc_coachman', walk:'coachman', dir:'down',
     onTalk:async n=>{
       G.visited=G.visited||{}; G.visited[S.w]=1;
@@ -10192,7 +10193,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208135727';   // stamped with a new id on every release
+const BUILD='20261208141209';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
