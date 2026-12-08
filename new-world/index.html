@@ -670,6 +670,21 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .tmap-label.below{transform:translate(-50%,30px)}
 .tmap-label.pop{animation:tmapPop .18s ease-out}
 @keyframes tmapPop{from{opacity:0;margin-top:6px}to{opacity:1;margin-top:0}}
+
+.gidcard{position:relative;margin:6px 2px;border-style:solid;border-width:16px 18px;border-image:url(art/ui/parch_9.webp?v=2) 26 fill / 16px 18px round;color:#3a2212;filter:drop-shadow(0 6px 10px #000c);padding:2px 4px 8px}
+.gidcard.fresh{animation:gidIn .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes gidIn{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.gid-top{display:flex;justify-content:space-between;align-items:center;background:#7a2a1a;color:#ffe9b8;margin:-2px -4px 10px;padding:6px 10px;font-family:Cinzel,Georgia,serif;font-weight:800;letter-spacing:.08em;font-size:14px;border-radius:3px;box-shadow:inset 0 -2px 0 #0004}
+.gid-no{font-family:inherit;font-size:11px;opacity:.85;letter-spacing:.04em}
+.gid-main{display:flex;gap:12px}
+.gid-pic{position:relative;flex:none;width:104px;height:132px;border:3px solid #6a3a14;border-radius:4px;background:radial-gradient(ellipse at 50% 30%,#f6e6c0,#c9a46a);overflow:hidden;box-shadow:inset 0 0 10px #6a3a1488}
+.gid-pic>*{transform:translateX(-50%) scale(1.25)!important;transform-origin:50% 100%;bottom:-6%!important}
+.gid-info{flex:1;min-width:0}.gid-lbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8a6a4a;margin-top:4px}
+.gid-name{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:20px;color:#3a1408;line-height:1.1}.gid-v{font-size:13px;font-weight:600;color:#4a2a12}
+.gid-rank{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:2px dashed #8a5a2a66}
+.gid-rk{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:16px;color:#7a2a1a}
+.gid-bar{height:9px;border-radius:5px;background:#8a5a2a44;box-shadow:inset 0 1px 2px #0005;margin:4px 0;overflow:hidden}.gid-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9953e,#ffd36a)}
+.gid-seal{position:absolute;right:-6px;top:52px;width:58px;height:58px;background:url(art/ui/btn_seal.webp?v=1) center/100% 100% no-repeat;transform:rotate(12deg);opacity:.92;filter:drop-shadow(0 2px 2px #0006)}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -949,17 +964,17 @@ const MAPS = {
       'T.........==.........T',
       'T.........==.........T',
       'T====================T',
-      'T==FFFFFFFFFFFFFFFF==T',
-      'T==F..............F==T',
-      'T==F..............F==T',
-      'T==F..............F==T',
-      'T==F..............F==T',
-      'T==F..............F==T',
-      'T==F..............F==T',
-      'T==F..............F==T',
-      'T==F..............F==T',
-      'T==F..............F==T',
-      'T==FFFFFFF==FFFFFFF==T',
+      'T.f.......==......f..T',
+      'T.........==.........T',
+      'T.........==.........T',
+      'T.........==.........T',
+      'T.........==.........T',
+      'T.........==.........T',
+      'T====================T',
+      'T..f......==......f..T',
+      'T.........==.........T',
+      'T....f....==....f....T',
+      'T.........==.........T',
       'T====================T',
       'T.f................f.T',
       'TTTTTTTTTTTTTTTTTTTTTT',
@@ -973,9 +988,9 @@ const MAPS = {
       { kind:'decor', x:14, y:8,  w:5, h:4, door:[17,11],label:'Hearth & Home', to:'hearth_decor' },
       { kind:'house', x:13, y:13, w:5, h:3, door:[15,15],label:'Your House' },
       { kind:'jewel', x:6, y:18, w:3, h:3, door:[7,20], label:'Gem Atelier', to:'hearth_jewel', noArt:1, banDy:-.4 },
-      { kind:'guild', x:4,  y:28, w:14, h:4, door:[10,31], doorW:2, label:'Guild Hall', to:'guild1', banDy:-1.5 },
+      { kind:'outpost', x:3, y:24, w:5, h:4, door:[5,27], label:'Guild Outpost', to:'hearth_outpost' },
+      { kind:'tavern', x:14, y:24, w:5, h:4, door:[16,27], label:'The Hearth & Hound', to:'hearth_tavern' },
     ],
-    gates:[ { img:'gate_guild', x:9, by:33, w:4 } ],
     warps:[ {x:10,y:0,to:'route1',tx:10,ty:20}, {x:11,y:0,to:'route1',tx:11,ty:20} ],
     npcs:[
       { id:'warden', x:7, y:8, sp:['R',2], vest:'#2e3360', walk:'elric', portrait:'npc_elric', name:'Warden Elric',
@@ -1196,8 +1211,8 @@ const GH1_TILES=["wwwwwwwwwwwwwwwwwwwwwwwwpw", "wppppppppRppppppRppppppSpw", "wp
 const GH2_TILES=["wwwwwwwwwwwwwwwwwwwwwwwwww", "wpppppppppRppSpRpppppppppw", "wpppppppppRppppRpppppppppw", "wppppppppppppppRpppppppppw", "wpppppppppRppppRpppppppppw", "wRRRRpRRRRRppppRRRRRpRRRRw", "wppppppppppppppppppppppppw", "wppppppppppppppppppppppppw", "wRRRRRRRRRRppppRRRRRRRRRRw", "wpppppppppRppppRpppppppppw", "wppppppppppppppppppppppppw", "wpppppppppRppppRpppppppppw", "wpppppppppRppppRpppppppppw", "wwwwwwwwwwwwwwwwwwwwwwwwww"];
 // ---------- the Guild Hall: two big floors, every guild with its own corner ----------
 // rugs: [x, y, w, h, base, trim]
-MAPS.guild1={ name:'Guild Hall · Ground Floor', kind:'interior', room:'guild', bg:'bgc_vault', tiles:GH1_TILES, doorX:13,
-  warps:[ {x:13,y:15,to:'hearth',tx:10,ty:32}, {x:23,y:1,to:'guild2',tx:13,ty:2,stairs:1}, {x:24,y:0,to:'guildroom',tx:6,ty:8,guild:1} ], start:[13,14], gdoor:[24,0],
+MAPS.guild1={ name:'Lumenhold Guild Hall · Ground Floor', kind:'interior', room:'guild', bg:'bgc_vault', tiles:GH1_TILES, doorX:13,
+  warps:[ {x:13,y:15,to:'sylvaris',tx:16,ty:9}, {x:23,y:1,to:'guild2',tx:13,ty:2,stairs:1} ], start:[13,14],
   rugs:[ [12,4,2,11,'#2e5a3a','#c9953e','entry'], [10.5,1,5,1.8,'#6a2a1a','#c9953e','recep'],
     [1,1,8,4,'#3a3a42','#c86a2a','smiths'], [1,6,8,4,'#3e2450','#9a6ad0','alch'], [1,11,8,4,'#1a3450','#4fb3d8','jewel'],
     [17,9,8,6,'#5a1a1a','#d6a640','registry'], [17,1,5,6,'#4a3018','#a07a3a','lounge'] ],
@@ -1213,7 +1228,7 @@ MAPS.guild1={ name:'Guild Hall · Ground Floor', kind:'interior', room:'guild', 
     // Jewelers
     ['pr_alch_3',1,11,1.6], ['pr_decor_4',3,11,1.7], ['pr_decor_6',6.6,11,1.7], ['pr_hall_6',1,13,1.4], ['pr_mart_6',7.9,14,.8],
     // Lounge
-    ['pr_stairs_up',22.05,1.15,1.9,0], ['pr_gdoor',23.88,0,1.24,0.02], ['pr_gfire',17,1,2.3], ['pr_decor_5',19.6,1,1.1], ['pr_gtable',18.7,3,2.25], ['pr_gbar',17.05,5,4.8], ['pr_mart_7',23.65,4,1.3], ['pr_hall_7',24,6,1],
+    ['pr_stairs_up',22.05,1.15,1.9,0], ['pr_gfire',17,1,2.3], ['pr_decor_5',19.6,1,1.1], ['pr_gtable',18.7,3,2.25], ['pr_gbar',17.05,5,4.8], ['pr_mart_7',23.65,4,1.3], ['pr_hall_7',24,6,1],
     // Registry
     ['pr_hall_1',17,9,1.1], ['pr_mart_2',18.4,9,1.6], ['pr_hall_0',21,10,2], ['pr_decor_2',23.4,9,1.5], ['pr_hall_6',23,12,1.5,null,'gbank'], ['pr_decor_3',17,13,1.6], ['pr_hall_5',20.2,13,.8] ],
   npcs:[
@@ -1221,11 +1236,8 @@ MAPS.guild1={ name:'Guild Hall · Ground Floor', kind:'interior', room:'guild', 
     { id:'gh_brannoc', x:5, y:3, sp:['R',1], vest:'#5a3a2a', name:'Guildmaster Brannoc', portrait:'npc_brannoc', walk:'brannoc', cg:'smiths', onTalk:n=>cguildTalk(n) },
     { id:'gh_ysolde', x:4, y:8, sp:['R',8], vest:'#6a4a9a', name:'Guildmaster Ysolde', portrait:'npc_ysolde', walk:'ysolde', cg:'alch', onTalk:n=>cguildTalk(n) },
     { id:'gh_kasimir', x:5, y:13, sp:['R',6], vest:'#2a5a7a', name:'Guildmaster Kasimir', portrait:'npc_kasimir', walk:'kasimir', cg:'jewel', onTalk:n=>cguildTalk(n) },
-    { id:'gh_tobin', x:21, y:9, sp:['R',3], vest:'#7a2a2a', name:'Registrar Tobin', portrait:'npc_tobin', walk:'tobin', onTalk:n=>registryTalk(n) },
-    { id:'gh_patron', x:21, y:3, sp:['R',5], vest:'#4a4a4a', name:'Veteran Hask', portrait:'npc_hask', walk:'hask',
-      talk:g=>["The board pays fair. Elite marks pay better, if you live.","Climb to C-rank and the Registrar starts posting marks: named monsters, twice as mean as their packs."] },
   ] };
-MAPS.guild2={ name:'Guild Hall · Upper Floor', kind:'interior', room:'guild', bg:'bgc_vault', tiles:GH2_TILES, doorX:-1,
+MAPS.guild2={ name:'Lumenhold Guild Hall · Upper Floor', kind:'interior', room:'guild', bg:'bgc_vault', tiles:GH2_TILES, doorX:-1,
   warps:[ {x:13,y:1,to:'guild1',tx:22,ty:2,stairs:1} ], start:[13,2],
   rugs:[ [1,1,9,4,'#5a1612','#c9953e','blade'], [16,1,9,4,'#252058','#b8b0e0','veil'], [1,9,9,4,'#14281a','#7a9a4a','thorn'], [16,9,9,4,'#4a3010','#e0b050','pact'], [11,6,4,6,'#3a2a20','#c9953e','balcony'] ],
   zones:[ ['Order of the Ashen Blade',5,1.1,'#d0573a'], ['Arcanum of the Veil',20,1.1,'#a08ae8'], ['The Hollow Thorn',5,9.1,'#5fc38a'], ['Wardens of the Pact',20,9.1,'#e8c050'] ],
@@ -1253,6 +1265,15 @@ mkRoom('dusk_heal','Healing Shrine',['dusk',4,5],{ room:'heal', props:[['pr_heal
   keeper:{ id:'dk_heal', sp:['R',4], vest:'#c84a7a', name:'Brother Ansel', portrait:'npc_ansel', walk:'ansel', onTalk:async n=>{ await shrineHeal(n,['dusk',4,5]); await offerSkill(n,'mender'); } }, });
 mkRoom('dusk_mart','Vault Mart',['dusk',17,5],{ room:'mart', props:[['pr_mart_0',4,3,3],['pr_mart_1',1,1,2],['pr_mart_2',3,1,2],['pr_mart_3',7.5,1,2.2],['pr_mart_4',1,5,1.6],['pr_mart_5',8,5,2],['pr_mart_7',9,3,1.1],['pr_mart_6',6.5,0,.5]],
   keeper:{ id:'dk_mart', sp:['R',6], vest:'#2a4a5a', name:'Merchant Nessa', portrait:'npc_nessa', walk:'nessa', onTalk:n=>shopTalk(n,'mart') }, });
+
+// ---------- Hearthvale: a small Guild Outpost (the main Guild Hall is in Lumenhold) and the tavern ----------
+mkRoom('hearth_outpost','Guild Outpost',['hearth',5,28],{ room:'hall', props:[['pr_hall_2',4.4,0,2.2],['pr_gdesk',3.5,3,4],['pr_hall_3',1,1,1.4,null,'board'],['pr_hall_3',8.6,1,1.4,null,'board'],['pr_hall_1',1,5,1.4],['pr_hall_7',9,5,1.1],['pr_hall_5',2.4,6,.8],['pr_hall_5',8.1,6,.8]],
+  keeper:{ id:'hk_outpost', sp:['R',8], vest:'#2e5a3a', name:'Receptionist Juniper', portrait:'npc_maren', walk:'maren', onTalk:n=>advTalk(n) }, });
+mkRoom('hearth_tavern','The Hearth & Hound',['hearth',16,28],{ room:'guild', props:[['pr_gfire',1,1,2.3],['pr_decor_5',3.4,1,1.1],['pr_gbar',2.6,3,4.8],['pr_gtable',6.6,4.3,2.25],['pr_mart_7',9.1,4.2,1.3],['pr_hall_6',1,5,1.4,null,'gbank'],['pr_gdoor',8.88,0,1.24,0.02]],
+  keeper:{ id:'tv_hask', x:7, y:3, sp:['R',5], vest:'#4a4a4a', name:'Veteran Hask', portrait:'npc_hask', walk:'hask',
+    talk:g=>["The board pays fair. Elite marks pay better, if you live.","Climb to C-rank and the receptionist starts posting marks: named monsters, twice as mean as their packs.","The big Guild Hall's up in Lumenhold. This town only gets the outpost and the ale."] }, });
+MAPS.hearth_tavern.warps.push({ x:9, y:0, to:'guildroom', tx:6, ty:8, guild:1 }); MAPS.hearth_tavern.gdoor=[9,0];
+MAPS.hearth_tavern.npcs.push({ id:'gh_tobin', x:2, y:5, sp:['R',3], vest:'#7a2a2a', name:'Registrar Tobin', portrait:'npc_tobin', walk:'tobin', onTalk:n=>registryTalk(n) });
 
 // ---------- procedural floors ----------
 function rng(seed){ let s = seed>>>0 || 1; return () => (s = (s*1664525 + 1013904223)>>>0) / 4294967296; }
@@ -4011,8 +4032,8 @@ function makeBounty(){
   if(kind==='species'){ title=`Wanted: ${SPECIES[sp].n} pack`; obj=[{t:'kill',sp:[sp],n:Math.max(2,n-1),label:`Defeat ${SPECIES[sp].n}`}]; blurb=`A pack of ${SPECIES[sp].n} has been raiding farms. Bring proof you dealt with them.`; }
   if(kind==='gather'){ const k=pick(['ore','hide','herb','essence']); title=`Supply run: ${MATS[k].n}`; obj=[{t:'mat',k,n:Math.max(3,n)}]; blurb=`The guild's stores are low on ${MATS[k].n}. Hand them in at the counter.`; }
   if(kind==='elite'){ const nm=`${pick(ELITE_PRE)} ${SPECIES[sp].n}`; title=`Mark: ${nm}`; obj=[{t:'kill',elite:id,n:1,label:`Hunt down ${nm} in ${M.name}`}]; blurb=`A monstrous ${SPECIES[sp].n} called "${nm}" stalks ${M.name}. It's stronger than the rest. Walk the grass there until it shows itself.`;
-    return { id, tag:'bounty', side:1, kind, title, giver:'Registrar Maren', where:'Guild Hall', blurb, obj, reward:{gold, gp, items:[['superpotion',1]]}, elite:{ sp, map:mk, name:nm, lvl:Math.max(...M.enc.list.map(e=>e[2]))+3+rk } }; }
-  return { id, tag:'bounty', side:1, kind, title, giver:'Registrar Maren', where:'Guild Hall', blurb, obj, reward:{gold, gp} };
+    return { id, tag:'bounty', side:1, kind, title, giver:'Guild Receptionist', where:'Guild Outpost or Guild Hall', blurb, obj, reward:{gold, gp, items:[['superpotion',1]]}, elite:{ sp, map:mk, name:nm, lvl:Math.max(...M.enc.list.map(e=>e[2]))+3+rk } }; }
+  return { id, tag:'bounty', side:1, kind, title, giver:'Guild Receptionist', where:'Guild Outpost or Guild Hall', blurb, obj, reward:{gold, gp} };
 }
 function refillBoard(){ guildInit(); while(G.adv.offers.length<3) G.adv.offers.push(makeBounty()); }
 const activeBounties = () => qActive().filter(q=>q.tag==='bounty');
@@ -4068,7 +4089,7 @@ function facTrial(f, rank){
   const lvl=hero()?hero().lvl:5, n=6+rank*3, maps=visitedEnc(), mk=pick(maps), T=SPECIES[pick(MAPS[mk].enc.list)[0]].t;
   const o = f.trial.t==='kill' ? {t:'kill',n,label:'Defeat monsters'} : f.trial.t==='type' ? {t:'kill',type:T,n,label:`Defeat ${TYPE_NAME(T)} monsters`}
     : f.trial.t==='map' ? {t:'kill',map:mk,n:n+2,label:`Hunt in ${MAPS[mk].name}`} : {t:'kill',pet:1,n:Math.max(3,n-3),label:'Defeat wild Tamables'};
-  return { id:'trial_'+f.id+'_'+rank, tag:'trial', title:`${f.short} Trial: ${FAC_RANKS[rank]}`, giver:f.leader, where:'Guild Hall, 2F', trial:rank,
+  return { id:'trial_'+f.id+'_'+rank, tag:'trial', title:`${f.short} Trial: ${FAC_RANKS[rank]}`, giver:f.leader, where:'Lumenhold Guild Hall, 2F', trial:rank,
     blurb:`${f.leader} will raise you to ${FAC_RANKS[rank]} once you prove yourself.`, obj:[o], reward:{ gold:200+lvl*20 } };
 }
 async function factionTalk(n){
@@ -4119,14 +4140,45 @@ function openFaction(f, n){
 
 // ---------- Adventurers' Guild counter ----------
 async function advTalk(n){
-  guildInit();
+  guildInit(); const outpost = n && n.id==='hk_outpost';
+  if(!G.flags.advJoined && outpost){
+    await say(["Welcome to the Hearthvale Guild Outpost! I'm Juniper.","Anyone who fights monsters for coin has to be registered with the Adventurers' Guild. It's the law of the frontier.",
+      `Name: ${G.name}. Race: ${hero()?SPECIES[hero().sp].n.replace(/ Hollowborn$/,''):'Hollowborn'}. And a signature... there.`,
+      "Here's your Guild ID card. Everyone starts at F-rank. Every job you finish earns Guild Points, and points earn rank.",
+      "The main Guild Hall is far north, in Lumenhold. They send their bounties down to outposts like this one, so you can take jobs right here."],n.name,n.portrait);
+    G.flags.advJoined=1; G.flags.advJoinedAt=Date.now(); refillBoard(); toast('Registered with the Adventurers\' Guild (F-rank)'); save(true);
+    return openGuildCard(true);
+  }
   if(!G.flags.advJoined){
     await say(["Welcome to the Adventurers' Guild. I'm Maren, I keep the ledgers.","Sign the roster and you can take bounties from the board. Every job earns Guild Points, and points earn rank. Everyone starts at F.","Upstairs are the faction halls. Downstairs, well, this floor, are the crafting guilds and the Guild Registry, where adventurers form their own companies."],n.name,n.portrait);
-    G.flags.advJoined=1; refillBoard(); toast('You joined the Adventurers\' Guild (F-rank)'); save(true);
+    G.flags.advJoined=1; G.flags.advJoinedAt=G.flags.advJoinedAt||Date.now(); refillBoard(); toast('You joined the Adventurers\' Guild (F-rank)'); save(true);
   }
   const ready=activeBounties().filter(qReady);
   if(ready.length){ await say([`Ah, you finished ${ready.length>1?'some jobs':'a job'}. Let me pay you out.`],n.name,n.portrait); for(const q of ready) await finishQuest(q.id); refillBoard(); save(true); return; }
-  return openBoard();
+  const c=await choose(outpost?"Back again? The board's fresh from Lumenhold.":"What can the Guild do for you?", ['Bounty board','My Guild ID card','Just visiting'], n.name, n.portrait);
+  if(c===0) return openBoard(); if(c===1) return openGuildCard();
+}
+// ---------- Guild ID card ----------
+function openGuildCard(fresh){
+  guildInit(); const A=G.adv, R=ADV_RANKS[A.rank], nx=ADV_RANKS[A.rank+1];
+  const sc=screen('Guild ID');
+  if(!G.flags.advJoined){ sc.body.appendChild(el('div','card small',"You aren't registered yet. Visit the Guild Outpost in Hearthvale (or the Guild Hall in Lumenhold) to sign up and get your ID card.")); return; }
+  const id=String(Math.abs([...String(G.name)+(G.flags.advJoinedAt||0)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7))).padStart(8,'0').slice(-8);
+  const party = GLD.g ? `[${GLD.g.tag}] ${GLD.g.name}` : 'No party';
+  const pct = nx ? Math.max(0,Math.min(100,(A.gp-R.gp)/(nx.gp-R.gp)*100)) : 100;
+  const since = G.flags.advJoinedAt ? new Date(G.flags.advJoinedAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}) : '—';
+  const card=el('div','gidcard'+(fresh?' fresh':''));
+  card.innerHTML=`<div class="gid-top"><span>ADVENTURERS' GUILD</span><span class="gid-no">No. ${id}</span></div>
+    <div class="gid-main"><div class="gid-pic"></div>
+      <div class="gid-info"><div class="gid-lbl">Name</div><div class="gid-name">${String(G.name).replace(/[<>&]/g,'')}</div>
+        <div class="gid-lbl">Party</div><div class="gid-v">${party.replace(/[<>&]/g,'')}</div>
+        <div class="gid-lbl">Registered</div><div class="gid-v">${since}</div></div></div>
+    <div class="gid-rank">${rankBadge(A.rank,64)}<div style="flex:1"><div class="gid-rk">${R.r}-RANK ADVENTURER</div>
+      <div class="gid-bar"><i style="width:${pct}%"></i></div><div class="gid-v">${A.gp} Guild Points${nx?` · ${nx.gp-A.gp} more for ${nx.r}-rank`:' · Highest rank'}</div></div></div>
+    <div class="gid-seal"></div>`;
+  tamerPortrait(card.querySelector('.gid-pic'));
+  sc.body.appendChild(card);
+  sc.body.appendChild(el('div','small','Take bounties at any Guild Outpost or the Guild Hall to earn Guild Points and climb the ranks.')).style.cssText='text-align:center;margin-top:10px;opacity:.85';
 }
 function openBoard(){
   guildInit(); refillBoard();
@@ -4135,7 +4187,7 @@ function openBoard(){
     const head=el('div','card row'); head.style.gap='12px';
     head.innerHTML=`${rankBadge(A.rank,48)}<div style="flex:1"><b>${G.flags.advJoined?'Adventurers\' Guild':'Not a member yet'}</b><div class="small">${A.gp} Guild Points${nx?` · ${nx.gp-A.gp} more for ${nx.r}-rank`:' · Highest rank'}</div>${nx?`<div class="qbar"><i style="width:${Math.min(100,(A.gp-ADV_RANKS[A.rank].gp)/(nx.gp-ADV_RANKS[A.rank].gp)*100)}%"></i></div>`:''}<div class="small" style="margin-top:3px;opacity:.8">Rank perk: +${2*A.rank}% gold and XP</div></div>`;
     sc.body.appendChild(head);
-    if(!G.flags.advJoined){ sc.body.appendChild(el('div','card small','Talk to Registrar Maren at the counter to join the guild before taking bounties.')); return; }
+    if(!G.flags.advJoined){ sc.body.appendChild(el('div','card small','Register at the Guild Outpost in Hearthvale (or the Guild Hall in Lumenhold) before taking bounties.')); return; }
     const act=activeBounties();
     sc.body.appendChild(el('div','tt-title',`Posted jobs <span class="small">(you can hold 3 at once, holding ${act.length})</span>`));
     A.offers.forEach((b,i)=>{
@@ -4222,7 +4274,7 @@ const safeCol = c => /^#[0-9a-fA-F]{6}$/.test(c||'') ? c : '#7a7a8a';
 const PG_COLORS = ['#c84a2a','#d6a640','#3fa36a','#3a88c8','#8a6ad8','#d04a8a','#7a7a8a','#2aa8a0'];
 // ===================== PLAYER GUILDS (Supabase) =====================
 // Rules live in supabase/new-world-guilds.sql. Invite-only: leaders and officers invite friends.
-// Founding costs 10,000 g. Members meet in their Guild Room through the door in the Guild Hall lounge.
+// Founding costs 10,000 g. Members meet in their Guild Room through the back door of The Hearth & Hound tavern.
 const GUILD_COST = 10000, GUILD_MAX = 30;
 const GLD = { me:null, g:null, at:0 };
 const GROLE = { leader:'Leader', officer:'Officer', member:'Member' }, GROLE_N = { leader:0, officer:1, member:2 };
@@ -4354,7 +4406,7 @@ async function openPlayerGuild(tab0){
           if(!(await confirmBox(q))) return;
           const { data:r, error }=await NW.sb.rpc('nw_guild_leave'); if(error) return toast('Could not leave. Try again.');
           GLD.me=null; GLD.g=null; GLD.at=0; toast(r==='closed'?'The guild has closed.':'You left the guild.');
-          if(G.map==='guildroom'){ sc.querySelector('.top .btn').click(); await warpTo('guild1',24,1); return; }
+          if(G.map==='guildroom'){ sc.querySelector('.top .btn').click(); await warpTo('hearth_tavern',9,1); return; }
           render(); };
         body.appendChild(lv);
       }
@@ -4396,7 +4448,7 @@ async function openPlayerGuild(tab0){
             toast(m[r]||'Could not send the invite.');
             if(r==='sent'){ const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
               NW.sb.from('docs').insert({ path:'nwm/'+id, coll:'nwm', data:{ from:me, to:f.other, fromName:String(G.name||'').slice(0,16), kind:'ginvite', t:Date.now(),
-                body:`${String(G.name||'A friend').slice(0,16)} invited you to join [${g.tag}] ${g.name}! Talk to Registrar Tobin at the Guild Registry in the Hearthvale Guild Hall to accept.` } }).then(()=>{}); }
+                body:`${String(G.name||'A friend').slice(0,16)} invited you to join [${g.tag}] ${g.name}! Talk to Registrar Tobin at The Hearth & Hound tavern in Hearthvale to accept.` } }).then(()=>{}); }
             show(); }; c.appendChild(b); }
           else if(pend[f.other]){ const b=el('div','btn sm','Cancel'); b.onclick=async()=>{ await NW.sb.rpc('nw_guild_uninvite',{ other:f.other }); show(); }; c.appendChild(b); }
           body.appendChild(c); });
@@ -4679,7 +4731,7 @@ async function huntAnimal(m, a){
 async function huntDrops(opts, say){
   const A=ANIMALS[opts.hunt]; if(!A) return;
   addRemains('an_'+opts.hunt, 1);
-  await say(G.flags.remains_tip ? `You carry the ${A.n}'s remains.` : [`You carry the ${A.n}'s remains.`,"Take remains to Butcher Gorran at the Adventurers' Guild in the Guild Hall. He'll dismantle them into meat, hide, bone and more."]);
+  await say(G.flags.remains_tip ? `You carry the ${A.n}'s remains.` : [`You carry the ${A.n}'s remains.`,"Take remains to Butcher Gorran at his yard beside the Guild Outpost in Hearthvale. He'll dismantle them into meat, hide, bone and more."]);
   G.flags.remains_tip=1;
 }
 
@@ -4824,7 +4876,7 @@ function openButchery(self){
 const monSprSafe = sp => { try{ return `<div style="width:44px;height:44px;flex:none">${sprDiv(monSpr(sp),'',44).outerHTML}</div>`; }catch(e){ return '<span style="font-size:30px">🦴</span>'; } };
 SKILLS.push({ id:'butcher', n:'Butchering', ic:'sk_butcher', emo:'🔪', cost:400,
   d:"Dismantle remains yourself at Butcher Gorran's block in the Adventurers' Guild: no fee, yields that grow with your Butchering level and knife, and a skill tree for better or targeted cuts.",
-  how:"Butcher Gorran in the Adventurers' Guild (Guild Hall) teaches it for 400 g.",
+  how:"Butcher Gorran, at the butcher's yard by the Guild Outpost in Hearthvale, teaches it for 400 g.",
   pitch:["You've hauled enough carcasses through my door to know the smell. Ever want to do it yourself?","Clean cuts, the right joint, the knife at the right angle. You'd waste less than half what I charge to waste.","400 gold and the block's yours whenever you need it."] });
 SKILL.butcher=SKILLS[SKILLS.length-1];
 SKILLS.push({ id:'miner', n:'Mining', ic:'sk_mining', emo:'⛏️', quest:'q_pick',
@@ -4837,7 +4889,7 @@ Object.assign(TB_TXT, { mineY:v=>`+${v}% chance of extra ore when mining`, oreUp
 SKILL_TREES.butcher=[ {n:'Clean Cuts',e:{butchY:15}}, {n:'Steady Cleaver',e:{focus:1,butchY:5}}, {n:'Keen Eye',e:{butchRare:5}}, {n:'Master Butcher',e:{focusX:50,butchY:10}}, {n:'Trophy Hunter',e:{butchRare:10,trophy2:1}} ];
 Object.assign(TB_TXT, { butchY:v=>`+${v}% butchering yield`, focus:()=>'Targeted cuts: choose which material to favour when you butcher', focusX:v=>`Targeted cuts favour your choice even more (+${v}%)`,
   butchRare:v=>`+${v}% chance of Prime Pelts and rare trophies when butchering`, trophy2:()=>'Horns, scales, fangs and feathers yield 50% more' });
-MAPS.guild1.npcs.push({ id:'gorran', x:24, y:7, sp:['R',1], vest:'#7a2a1a', name:'Butcher Gorran', portrait:'npc_gorran', walk:'gorran', dir:'left',
+MAPS.hearth.npcs.push({ id:'gorran', x:8, y:27, sp:['R',1], vest:'#7a2a1a', name:'Butcher Gorran', portrait:'npc_gorran', walk:'gorran', dir:'down',
   onTalk:async n=>{ const has=remainsInit().length, sk=hasSkill('butcher');
     const opts=[`Dismantle my remains${has?'':' (none)'}`, sk?"Use the butcher's block":'Learn Butchering', 'Sell monster parts', 'Just visiting'];
     const c=await choose(has?"Brought me something? Lay it on the block.":"Remains, lad. Monsters, deer, boar, whatever you kill out there. Bring the bodies, I'll bring the knives.", opts, n.name, n.portrait);
@@ -4971,7 +5023,7 @@ SKILLS.push(
   { id:'fisher', n:'Fishing', ic:'sk_fishing', emo:'🎣', d:'Fish in any water with your rod: face the water and press A. Different fish live in different places, and some only bite at night.', quest:'q_pike',
     how:"Bring Old Pike at the Hearthvale pond feathers for his lures (quest: Feathers for Lures)." },
   { id:'cook', n:'Cooking', ic:'sk_cooking', emo:'🍳', d:'Cook meat, fish and herbs into meals from the Menu. Eat a meal from your Bag for a buff that lasts several battles.', quest:'q_marta',
-    how:"Stock Cook Marta's larder at the Hearth Lounge in the Guild Hall (quest: Stocking the Larder)." },
+    how:"Stock Cook Marta's larder at The Hearth & Hound tavern in Hearthvale (quest: Stocking the Larder)." },
 );
 SKILLS.slice(-2).forEach(s=>{ SKILL[s.id]=s; });
 QUESTS.push(
@@ -4979,10 +5031,10 @@ QUESTS.push(
     blurb:'Old Pike ties his own lures, but his hands are too stiff to hunt for feathers anymore.',
     obj:[ {t:'mat', k:'feather', n:3} ], reward:{ skill:'fisher' },
     pitch:["Hm? You're the Hollowborn, aren't you. Folk say you've a fighter's hands.","Mine shake too much to hunt these days. Can't tie a lure without feathers, and can't fish without a lure.","Bring me three Feathers. Wild Fowl peck around Whisperwood Trail. Do that, and I'll give you my spare rod and teach you to use it."],
-    nag:["Wild Fowl. Brown birds, loud, wander the Whisperwood grass. Bring their remains to Butcher Gorran at the Guild Hall for the feathers. Three is all I ask."],
+    nag:["Wild Fowl. Brown birds, loud, wander the Whisperwood grass. Bring their remains to Butcher Gorran, by the Guild Outpost, for the feathers. Three is all I ask."],
     done:["Ah, good stiff quills. These'll make fine lures.","Here, take this rod. Watch the float. When it dips, strike. Not before, mind you.","Then keep the line tight and pull when the fish turns. You'll get the feel of it."] },
-  { id:'q_marta', title:'Stocking the Larder', giver:'Cook Marta', where:'Hearth Lounge, Guild Hall', skill:'cook',
-    blurb:'The Hearth Lounge kitchen is out of meat and bones, and adventurers are getting grumpy.',
+  { id:'q_marta', title:'Stocking the Larder', giver:'Cook Marta', where:'The Hearth & Hound, Hearthvale', skill:'cook',
+    blurb:'The Hearth & Hound kitchen is out of meat and bones, and adventurers are getting grumpy.',
     obj:[ {t:'mat', k:'meat', n:5, label:'Raw meat (any kind)'}, {t:'mat', k:'bone', n:2} ],
     reward:{ skill:'cook' },
     pitch:["Out of my kitchen, unless you're bringing something! Oh. You look like you can hunt.","My larder's empty. Five cuts of raw meat (venison, pork, poultry, any kind) and two Bones would get the stewpot going again.","Bring them and I'll show you how to cook proper food. A good meal does more for a fighter than any potion."],
@@ -4996,7 +5048,7 @@ MAPS.hearth.npcs.push({ id:'pike', x:9, y:13, sp:['R',1], vest:'#4a6a5a', name:'
   onTalk:async n=>{ if(await offerSkill(n,'fisher')) return;
     const here=(FISH_WATER[G.map]||[]).filter((f,i,a)=>a.indexOf(f)===i).map(f=>MATS[f].n+(FISH[f].night?' (night)':'')).join(', ');
     await say(["Face the water and cast. Wait for the float to dip, then strike, then reel when the fish turns.",`In this pond: ${here}. Out east the sea has bigger fish, and the marsh is full of mudcats and eels.`,"Some fish only come up at night. Patience is the whole trick."],n.name,n.portrait); } });
-MAPS.guild1.npcs.push({ id:'marta', x:22, y:5, sp:['R',6], vest:'#a84a3a', name:'Cook Marta', portrait:'npc_marta', walk:'marta', dir:'left',
+MAPS.hearth_tavern.npcs.push({ id:'marta', x:5, y:2, sp:['R',6], vest:'#a84a3a', name:'Cook Marta', portrait:'npc_marta', walk:'marta', dir:'left',
   onTalk:async n=>{ if(await offerSkill(n,'cook')) return;
     await say(["Hungry? Cook in the field from your Menu, or right here.","Eat a meal from your Bag before a hard fight. One at a time, mind. Your belly's only so big."],n.name,n.portrait); openCooking(); } });
 DAILY_POOL.push(
@@ -5030,7 +5082,7 @@ function guildRoomCheck(map){
 }
 MAPS.guildroom={ name:'Guild Room', kind:'interior', room:'guild', bg:'bgc_vault', doorX:6,
   tiles:['wwwwwwwwwwwwww','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wppppppppppppw','wwwwwwpwwwwwww'],
-  warps:[ {x:6,y:9,to:'guild1',tx:24,ty:1} ], start:[6,8],
+  warps:[ {x:6,y:9,to:'hearth_tavern',tx:9,ty:1} ], start:[6,8],
   rugs:[ [3.5,3.5,7,3.6,'#3a2418','#c9953e','registry'] ],
   zones:[],
   baseProps:[ ['pr_gfire',1,1,2.3], ['pr_hall_3',5.3,1,1.4,null,'gboard'], ['pr_hall_2',7.4,0,2.2], ['pr_hall_6',10.6,1,1.4,null,'gbank'], ['pr_decor_5',12,1,1.1],
@@ -5145,7 +5197,7 @@ function openMenu(){
   const info=el('div','card menuhead',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' Hollowborn · Lv '+hero().lvl:'Hollowborn'}${G.rune&&RUNES.find(r=>r.id===G.rune)?' · '+RUNES.find(r=>r.id===G.rune).n:''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
     <div class="small" style="margin-top:6px">Contracts ${Object.keys(G.caught).length} · Crests ${crestCount()}/${CRESTS.length}${G.house?' · '+ui2(12,18)+' Homeowner':''}</div>`);
-  sc.body.appendChild(info);
+  info.style.cursor="pointer"; info.onclick=()=>openGuildCard(); sc.body.appendChild(info);
   const g=el('div','menugrid');
   menuGroups().forEach(m=>{ const b=el('div','btn menutile',`${m.ic}<div><div class="mt">${m.t}</div><div class="ms">${m.sub}</div></div>`); b.dataset.k=m.k; b.onclick=()=>openGroup(m.k,0); g.appendChild(b); });
   sc.body.appendChild(g); try{ nwBadge(); }catch(e){}
@@ -5321,7 +5373,7 @@ const ROUTES=[['hearthvale','saltmere','Salt Road'],['hearthvale','whisperwood',
 // town maps reachable from a place on the world map
 const TOWN_MAPS={ hearthvale:['hearth'], duskmoor:['dusk'], saltmere:['saltmere'], mistwood:['mistwood'], brookhollow:['brookhollow'], lumenhold:['sylvaris','sylvaris_gate','weir'] };
 const BICON_ART=loadImg('art/icons_buildings.webp');
-const BICON={ heal:[0,'✚','Healing Shrine'], mart:[1,'🛒','Shop'], guild:[2,'⚔','Guild'], hall:[2,'⚔','Guild Hall'], forge:[3,'⚒','Blacksmith'], alch:[4,'⚗','Alchemist'], jewel:[5,'💎','Jeweler'], decor:[6,'🛋','Decor Shop'], house:[7,'🏠','Home'], tower:[8,'🗼','Tower'], cave:[9,'🕳','Dungeon'], tavern:[10,'🍺','Tavern'], exit:[11,'➜','Road'], stable:[11,'🐴','Stables'] };
+const BICON={ heal:[0,'✚','Healing Shrine'], mart:[1,'🛒','Shop'], guild:[2,'⚔','Guild'], hall:[2,'⚔','Guild Hall'], forge:[3,'⚒','Blacksmith'], alch:[4,'⚗','Alchemist'], jewel:[5,'💎','Jeweler'], decor:[6,'🛋','Decor Shop'], house:[7,'🏠','Home'], tower:[8,'🗼','Tower'], cave:[9,'🕳','Dungeon'], tavern:[10,'🍺','Tavern'], exit:[11,'➜','Road'], stable:[11,'🐴','Stables'], outpost:[2,'⚔','Guild Outpost'] };
 function bIcon(k,px){ const b=BICON[k]||BICON.house; if(BICON_ART.complete&&BICON_ART.naturalWidth) return `<span class="bic" style="width:${px}px;height:${px}px;background:url(art/icons_buildings.webp) ${(b[0]%4)*100/3}% ${Math.floor(b[0]/4)*50}%/400% 300% no-repeat"></span>`;
   return `<span class="bic emo" style="width:${px}px;height:${px}px;font-size:${px*.55}px">${b[1]}</span>`; }
 function openWorldMap(){
@@ -5927,7 +5979,7 @@ function drawBuilding(c,b,s,over){
     c.fillStyle=b.dark?'#635f73':'#93806a'; c.beginPath(); c.ellipse(x+w*.3,y+s*.6,w*.18,s*.3,0,0,7); c.fill(); c.beginPath(); c.ellipse(x+w*.75,y+s*.9,w*.15,s*.3,0,0,7); c.fill();
     const dx=b.door[0]*s, dy=b.door[1]*s; c.fillStyle='#0a0606'; c.beginPath(); c.moveTo(dx-s*.15,dy+s); c.lineTo(dx-s*.15,dy+s*.4); c.arc(dx+s*.5,dy+s*.4,s*.65,Math.PI,0); c.lineTo(dx+s*1.15,dy+s); c.fill();
   } else {
-    const roof={heal:'#e0567a',mart:'#3a78d0',hall:'#8a5a2a',decor:'#3a9a5a',house:'#c0392b',forge:'#4a4a52',alch:'#7a4ab0',stable:'#7a4a2a'}[b.kind];
+    const roof={heal:'#e0567a',mart:'#3a78d0',hall:'#8a5a2a',decor:'#3a9a5a',house:'#c0392b',forge:'#4a4a52',alch:'#7a4ab0',stable:'#7a4a2a',outpost:'#2e5a3a',tavern:'#8a3a1a'}[b.kind];
     c.fillStyle='#00000040'; c.fillRect(x+s*.15,y+h-s*.1,w,s*.2);
     const wy=y+h*.42; c.fillStyle=b.kind==='house'?'#e9d2a8':'#f1e6d0'; c.fillRect(x+s*.1,wy,w-s*.2,h-(wy-y));
     c.fillStyle='#00000018'; c.fillRect(x+s*.1,wy,w-s*.2,s*.15);
@@ -5942,7 +5994,7 @@ function drawBuilding(c,b,s,over){
     // emblem
     const ex=x+w/2, ey=y+(wy-y)*.55; c.fillStyle='#fff'; c.beginPath(); c.arc(ex,ey,s*.32,0,7); c.fill();
     c.fillStyle=roof; c.font=`bold ${s*.38}px sans-serif`; c.textAlign='center'; c.textBaseline='middle';
-    c.fillText({heal:'✚',mart:'◈',hall:'✉',decor:'❦',house:'⌂',forge:'⚒',alch:'⚗',stable:'♞'}[b.kind]||'',ex,ey+1);
+    c.fillText({heal:'✚',mart:'◈',hall:'✉',decor:'❦',house:'⌂',forge:'⚒',alch:'⚗',stable:'♞',outpost:'⚔',tavern:'🍺'}[b.kind]||'',ex,ey+1);
     if(b.kind==='house' && !G.house){ c.fillStyle='#8a5a2a'; c.fillRect(x+w-s*.55,y+h-s*.75,s*.08,s*.6); c.fillStyle='#fff3d6'; c.fillRect(x+w-s*1.05,y+h-s*.95,s*1.0,s*.4); c.fillStyle='#c0392b'; c.font=`bold ${s*.2}px sans-serif`; c.fillText('FOR SALE',x+w-s*.55,y+h-s*.74); }
   }
   // label
@@ -9228,7 +9280,8 @@ async function elricTalk(n){
 }
 
 async function startWorld(isNew){
-  if(G.map==='guildroom'){ G.map='guild1'; G.x=24; G.y=1; G.dir='down'; }
+  if(G.map==='guildroom'){ G.map='hearth_tavern'; G.x=9; G.y=1; G.dir='down'; }
+  if((G.map==='guild1'||G.map==='guild2') && !(G.visited&&G.visited.lumenhold)){ G.map='hearth'; G.x=5; G.y=28; G.dir='down'; }   // the Hearthvale Guild Hall became an outpost
   setTimeout(()=>Object.values(MAPS).forEach(M=>{ try{ preloadMap(M); }catch(e){} }), 1500);
   G.quests=G.quests||{}; if(G.flags.starter && !hasSkill('tamer') && !G.quests.q_elric){ G.quests.q_elric={s:'active',c:[0]}; G.track='q_elric'; }
   $('#hud').style.display='flex'; resize(); updateHud(); skyInit(); skyHud(); mapMusic(); skyAudio(); G.team.forEach(bondInit); (G.box||[]).forEach(bondInit); gearInit(); try{ preloadAtkFx(); }catch(e){} gearRename(); contractTrim();
@@ -9245,10 +9298,10 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Every town has a stable with a carriage. The coachman out front drives you to any town you've already
 // visited, nearest first, for a fee that grows with distance along the roads.
 const STABLES = {
-  hearth:      { w:'hearthvale',  aw:4.3, b:[18,13,3,3], drv:[19,16], arrive:[18,16], name:'Coachman Tobin' },
+  hearth:      { w:'hearthvale',  aw:4.3, b:[18,13,3,3], drv:[19,16], arrive:[18,16], name:'Coachman Dorran' },
   dusk:        { w:'duskmoor',    aw:3.8, b:[18,11,3,2], drv:[17,12], arrive:[16,12], name:'Coachman Varn' },
   saltmere:    { w:'saltmere',    b:[5,7,4,3],   drv:[7,10],  arrive:[6,10],  name:'Coachman Ferro' },
-  brookhollow: { w:'brookhollow', b:[5,6,4,3],   drv:[7,9],   arrive:[6,9],   name:'Coachman Pell' },
+  brookhollow: { w:'brookhollow', b:[5,6,4,3],   drv:[7,9],   arrive:[6,9],   name:'Coachman Hollis' },
   weir:        { w:'lumenhold',   b:[4,6,4,3],   drv:[8,8],   arrive:[8,9],   name:'Coachwoman Isla' },
 };
 const WORLD_NAME = { hearthvale:'Hearthvale', duskmoor:'Duskmoor', saltmere:'Saltmere', brookhollow:'Brookhollow', lumenhold:'Lumenhold (The Weir)' };
@@ -9256,6 +9309,7 @@ function roadHops(a,b){ if(a===b) return 0; const adj={}; ROUTES.forEach(([x,y])
   const seen={[a]:0}, q=[a]; while(q.length){ const c=q.shift(); for(const n of adj[c]||[]) if(seen[n]==null){ seen[n]=seen[c]+1; if(n===b) return seen[n]; q.push(n); } } return 9; }
 const coachFee = hops => 40 + hops*45;
 BLD_IMG.bld_stable=loadImg('art/bld_stable.webp?v=1');
+if(MAPS.sylvaris){ MAPS.sylvaris.buildings.push({ kind:'guild', x:14, y:6, w:6, h:3, door:[16,8], label:"Adventurers' Guild Hall", to:'guild1', art:'bld_guild', artW:5.6 }); }
 Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; const [x,y,w,h]=S.b;
   m.buildings=m.buildings||[]; m.buildings.push({ kind:'stable', x,y,w,h, door:[-9,-9], art:'bld_stable', label:'Stables', color:'#7a4a2a', artW:S.aw||null });
   m.npcs=m.npcs||[]; m.npcs.push({ id:'coach_'+mk, x:S.drv[0], y:S.drv[1], sp:['R',2], vest:'#3a5a8a', name:S.name, portrait:'npc_coachman', walk:'coachman', dir:'down',
@@ -9275,6 +9329,8 @@ Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; con
 });
 
 const NEWS = [
+  { id:'2026-12-08-outpost', date:'Dec 8, 2026', title:'Guild Outpost, tavern, stables and the Guild ID',
+    body:'Hearthvale has room to breathe!\n\n• GUILD OUTPOST: The big Guild Hall has moved north to Lumenhold (Sylvaris, Lower Terraces). Hearthvale now has a small Guild Outpost where Receptionist Juniper registers new adventurers and posts the bounties sent down from the main hall.\n• GUILD ID CARD: Every adventurer must register. You get a Guild ID card with your portrait, party and rank, and points to the next rank. Ask the receptionist, or tap your name card in the Menu.\n• THE HEARTH & HOUND: Cook Marta, Veteran Hask and Registrar Tobin (party founding and guild rooms) now work out of the new tavern. Butcher Gorran has a yard beside the outpost.\n• STABLES: Every town has a stable. Coachmen drive you to any town you have visited, nearest first, for a fare.\n• The crafting guilds and the four factions are in the Lumenhold Guild Hall.' },
   { id:'2026-12-08-butcher', date:'Dec 8, 2026', title:'Remains, the Butcher, and Mining',
     body:'• REMAINS: Wild monsters and hunted animals now leave Remains instead of dropping hides, bones and meat. Carry them to Butcher Gorran in the Adventurers\' Guild (Guild Hall).\n• BUTCHERING: Gorran dismantles remains for a small fee, or teaches you Butchering (400 g) so you can use his block yourself: better yields, a knife bonus and a new skill tree with targeted cuts or rare trophies.\n• 25 MONSTER PARTS: every monster family has its own part, from Slime Jelly to Dragon Scale. Infuse them at the forge for guaranteed bonuses, brew them into cheaper potions, craft Trophy Charms at the Gem Atelier, or sell them to Gorran.\n• MINING is now its own skill with its own skill tree. Hadrik teaches it in "Tools of the Trade". If you already had a pickaxe, you already know it.' },
   { id:'2026-12-07-tools', date:'Dec 7, 2026', title:'Tools, Woodcutting and Butchering',
@@ -10193,7 +10249,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208141209';   // stamped with a new id on every release
+const BUILD='20261208142522';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
