@@ -971,9 +971,9 @@ const MAPS = {
       'T.........==.........T',
       'T.........==.........T',
       'T====================T',
-      'T..f......==......f..T',
+      'T..f......==.........T',
       'T.........==.........T',
-      'T....f....==....f....T',
+      'T....f....==.........T',
       'T.........==.........T',
       'T====================T',
       'T.f................f.T',
@@ -1094,10 +1094,10 @@ const MAPS = {
       'T....................T',
       'T=====================',
       'T====================T',
-      'T~~~~~~~..==.........T',
-      'T~~~~~~~~.==.........T',
-      'T~~~~~~~~.==.........T',
-      'T~~~~~~~..========...T',
+      'T~~~~.....==.........T',
+      'T~~~~.....==.........T',
+      'T~~~~.....==.........T',
+      'T~~~......========...T',
       'T.........========...T',
       'T.........==.........T',
       'TTTTTTTTTT=TTTTTTTTTTT',
@@ -1115,7 +1115,7 @@ const MAPS = {
         onTalk:async n=>{ if(!(await offerSkill(n,'scholar'))) await say(n.talk(G),n.name,n.portrait); } },
       { id:'d_kid', x:6, y:11, sp:['Y',15], walk:'tavi', walkH:1.3, portrait:'npc_tavi', name:'Tavi', talk:()=>["The Sunken Crypt has a sea witch at the bottom. Bring Storm or Verdant monsters!"] },
     ],
-    events:[ { x:8, y:9, kind:'leviathan' } ],
+    events:[ { x:4, y:9, kind:'leviathan' } ],
     signs:[ { x:9, y:12, text:'DUSKMOOR — Home of Stormcrown Tower' }, { x:20, y:4, text:'EAST — The Mistwood. Travelers who enter alone are rarely seen again.' } ],
     chests:[ { id:'dk1', x:20, y:12, item:'maxpotion', qty:1 } ],
     deco:[ ['shrine',13,9],['lamp',9,7],['lamp',12,12],['well',14,7],['stonelantern',20,7],['bench',3,12],['barrels',20,10],['crates',20,11],['laundry',7,12] ],
@@ -9243,7 +9243,7 @@ const TOUR = [
   { p:[4,7], e:[5,7], d:'up', l:["The Healing Shrine. Sister Ilsa keeps it. Get knocked flat out there and you'll wake up here, patched and fed.","Rest here whenever you like. Ilsa's never turned anyone away. Not once."] },
   { p:[16,7], e:[17,7], d:'up', l:["The Vault Mart. Merchant Bram sells potions, Contract Scrolls and supplies.","He haggles like a bandit, but his prices are honest. Mostly."] },
   { p:[10,12], e:[11,12], d:'up', l:["West side's the Deed Hall. Clerk Odalys handles land and houses. East side's Hearth & Home, where Artisan Pell sells furniture.","Speaking of houses..."] },
-  { p:[12,16], e:[13,16], d:'right', l:["That cottage by the pond is for sale. Save your coin and it's yours.","And over there are the stables. The coachman will drive you to any town you've already found, for a fare. Saves the boots."] },
+  { p:[12,16], e:[13,16], d:'right', l:["That cottage by the pond is for sale. Save your coin and it's yours."] },
   { p:[10,21], e:[11,21], d:'up', l:["Smithy and Gem Atelier on the west. Forgemaster Hadrik will make you a pickaxe if you bring him the makings.","East is Liora's Apothecary. Herbs, brews, the occasional explosion."] },
   { p:[6,28], e:[7,28], d:'up', l:[
     "Now this one matters. The Guild Outpost. Every adventurer has to register there, no exceptions.",
@@ -9252,6 +9252,7 @@ const TOUR = [
     "So they send her the scraps, twice the paperwork, and an inspector every season to find fault. She works herself to the bone and still smiles at every soul who walks in.",
     "This town looks out for her. Marta sends soup, Gorran hauls her crates, my wardens walk her home after dark. You'd do well to be kind to her too."] },
   { p:[9,28], e:[10,28], d:'left', l:["That's Gorran, the butcher. Bring him the remains of whatever you hunt and he'll turn them into meat, hide and bone. For a fee, or he'll teach you to do it yourself."] },
+  { p:[14,33], e:[13,33], d:'right', l:["Down at the south end, the stables. Dorran will drive you to any town you've already found, for a fare. Saves the boots."] },
   { p:[15,28], e:[14,28], d:'up', l:["And last, the most important building in town. The Hearth & Hound.","Marta cooks, Hask tells war stories nobody asked for, and Registrar Tobin signs up adventurers who want to found their own party.","That's Hearthvale. Small, but it's ours."] },
 ];
 async function elricTour(){
@@ -9326,8 +9327,8 @@ const NW_SB = { url:'https://djtkfucfqqwypvdwjuna.supabase.co', key:'sb_publisha
 // Every town has a stable with a carriage. The coachman out front drives you to any town you've already
 // visited, nearest first, for a fee that grows with distance along the roads.
 const STABLES = {
-  hearth:      { w:'hearthvale',  aw:4.3, b:[18,13,3,3], drv:[19,16], arrive:[18,16], name:'Coachman Dorran' },
-  dusk:        { w:'duskmoor',    aw:3.8, b:[18,11,3,2], drv:[17,12], arrive:[16,12], name:'Coachman Varn' },
+  hearth:      { w:'hearthvale',  aw:4.6, b:[15,30,4,3], drv:[17,33], arrive:[16,33], name:'Coachman Dorran' },
+  dusk:        { w:'duskmoor',    aw:4.3, b:[5,7,4,3], drv:[7,10], arrive:[6,10], name:'Coachman Varn' },
   saltmere:    { w:'saltmere',    b:[5,7,4,3],   drv:[7,10],  arrive:[6,10],  name:'Coachman Ferro' },
   brookhollow: { w:'brookhollow', b:[5,6,4,3],   drv:[7,9],   arrive:[6,9],   name:'Coachman Hollis' },
   weir:        { w:'lumenhold',   b:[4,6,4,3],   drv:[8,8],   arrive:[8,9],   name:'Coachwoman Isla' },
@@ -10277,7 +10278,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208162409';   // stamped with a new id on every release
+const BUILD='20261208163130';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
