@@ -731,8 +731,8 @@ for(const t in TYPE_IC) TYPES[t].icon=uiIcon(TYPE_IC[t],24);
 const BACKS={ embrik:['D',3], pyrrak:['D',4], infernax:['D',5], bloblet:['G',3], gloop:['G',4], kinggloop:['G',5], toadle:['B',6], bogmonarch:['B',7], hootle:['O',3], lunowl:['O',4], astravian:['O',5] };
 // individual back views (art/bk_<id>.webp, 360px square)
 const BK_IDS=['foxfire','batty','gobbo','gobwarlord','fangweb','clawcrab','lumora','gloomlamp','pebblet','crystagon','shiv','ghoulie','hexling','mimix','bonejack','boneking','howlfang','lunarfang','salamar','pyrasaur'];
-// only use a back view once its image actually exists (missing files fall back to the mirrored front view)
-BK_IDS.forEach(id=>{ const im=new Image(); im.onload=()=>{ SHEETS['bk_'+id]={ src:`art/bk_${id}.webp`, c:1, r:1 }; if(!BACKS[id]) BACKS[id]=['bk_'+id,0]; }; im.src=`art/bk_${id}.webp`; });
+// disabled: every tamable already has a back view, and the rest never fight on the player's side
+if(false) BK_IDS.forEach(id=>{ const im=new Image(); im.onload=()=>{ SHEETS['bk_'+id]={ src:`art/bk_${id}.webp`, c:1, r:1 }; if(!BACKS[id]) BACKS[id]=['bk_'+id,0]; }; im.src=`art/bk_${id}.webp`; });
 // attacker -> defender multipliers
 const CHART = {
   Ember:    { Verdant:2, Frost:2, Tidal:.5, Earth:.5, Ember:.5 },
@@ -10289,7 +10289,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208230630';   // stamped with a new id on every release
+const BUILD='20261208231213';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
