@@ -2427,6 +2427,7 @@ function openRuneShop(){
   let sel = G.rune || RUNES[0].id, keep=0;
   // the preview stays pinned at the top; only the rune list below it scrolls
   sc.body.style.cssText+=';display:flex;flex-direction:column;overflow:hidden;gap:8px';
+  { const tp=sc.body.parentNode.querySelector('.top'); if(tp){ tp.style.position='relative'; tp.style.zIndex=3; } }
   const draw=()=>{
     const old=sc.body.querySelector('.rs-scroll'); if(old) keep=old.scrollTop;
     sc.body.innerHTML='';
@@ -2439,7 +2440,7 @@ function openRuneShop(){
       info.innerHTML=`${runeIcon(R,48)}<div style="flex:1"><div style="font-weight:900;font-size:17px;color:${R.c}">${R.n}</div><div class="small">Awakens <b>${R.lw}</b>, ${R.wt}</div></div>`;
       const play=el('div','btn sm',ui('play',18)+' Attack'); play.onclick=()=>runeAttack(stage,R.id); info.appendChild(play);
     }
-    pv.style.flex='none'; pv.appendChild(info); sc.body.appendChild(pv);
+    pv.style.flex='none'; pv.style.marginTop='-25px'; pv.appendChild(info); sc.body.appendChild(pv);
     tamerPortrait(stage, sel==='none'?null:sel);
     const box=el('div','rs-scroll'); box.style.cssText='flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding-bottom:12px'; sc.body.appendChild(box);
     box.appendChild(el('div','small',`Runes change your Hollowborn's outfit and Lost Weapon. Looks only, no stats. You have <b class="gold">${G.gold.toLocaleString()} g</b>.`)).style.margin='8px 2px';
@@ -10283,7 +10284,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208163520';   // stamped with a new id on every release
+const BUILD='20261208165653';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
