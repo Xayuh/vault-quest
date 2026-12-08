@@ -2424,21 +2424,25 @@ function runeAttack(box, id){
 function openRuneShop(){
   if(!G.runes) G.runes={};
   const sc=screen('Rune Shop', ()=>save(true));
-  let sel = G.rune || RUNES[0].id;
+  let sel = G.rune || RUNES[0].id, keep=0;
+  // the preview stays pinned at the top; only the rune list below it scrolls
+  sc.body.style.cssText+=';display:flex;flex-direction:column;overflow:hidden;gap:8px';
   const draw=()=>{
+    const old=sc.body.querySelector('.rs-scroll'); if(old) keep=old.scrollTop;
     sc.body.innerHTML='';
     const R=RUNES.find(r=>r.id===sel);
     // preview
     const pv=el('div','card'); pv.style.cssText=`padding:0;overflow:hidden;border-color:${R?R.c:'#c9953e'};background:radial-gradient(ellipse at 50% 85%,${R?R.c:'#c9953e'}44,#0000 55%),linear-gradient(#2b130f,#140806)`;
-    const stage=el('div',''); stage.style.cssText='position:relative;height:300px;overflow:hidden'; pv.appendChild(stage);
+    const stage=el('div',''); stage.style.cssText='position:relative;height:clamp(180px,30vh,280px);overflow:hidden'; pv.appendChild(stage);
     const info=el('div',''); info.style.cssText='padding:10px 12px;display:flex;align-items:center;gap:10px;border-top:1px solid #0006;background:#0004';
     if(R){
       info.innerHTML=`${runeIcon(R,48)}<div style="flex:1"><div style="font-weight:900;font-size:17px;color:${R.c}">${R.n}</div><div class="small">Awakens <b>${R.lw}</b>, ${R.wt}</div></div>`;
       const play=el('div','btn sm',ui('play',18)+' Attack'); play.onclick=()=>runeAttack(stage,R.id); info.appendChild(play);
     }
-    pv.appendChild(info); sc.body.appendChild(pv);
+    pv.style.flex='none'; pv.appendChild(info); sc.body.appendChild(pv);
     tamerPortrait(stage, sel==='none'?null:sel);
-    sc.body.appendChild(el('div','small',`Runes change your Hollowborn's outfit and Lost Weapon. Looks only, no stats. You have <b class="gold">${G.gold.toLocaleString()} g</b>.`)).style.margin='8px 2px';
+    const box=el('div','rs-scroll'); box.style.cssText='flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding-bottom:12px'; sc.body.appendChild(box);
+    box.appendChild(el('div','small',`Runes change your Hollowborn's outfit and Lost Weapon. Looks only, no stats. You have <b class="gold">${G.gold.toLocaleString()} g</b>.`)).style.margin='8px 2px';
     // list
     const list=el('div',''); list.style.cssText='display:flex;flex-direction:column;gap:6px';
     const row=(r)=>{
@@ -2458,16 +2462,17 @@ function openRuneShop(){
       return d;
     };
     list.appendChild(row(null)); RUNES.forEach(r=>list.appendChild(row(r)));
-    sc.body.appendChild(list);
+    box.appendChild(list);
     // runestones: consumables that awaken Tamables
-    sc.body.appendChild(el('div','tt-title','Runestones'));
-    sc.body.appendChild(el('div','small','Use one on a Tamable of the same element once it reaches its evolution level, and it awakens into its next form.')).style.margin='0 2px 6px';
+    box.appendChild(el('div','tt-title','Runestones'));
+    box.appendChild(el('div','small','Use one on a Tamable of the same element once it reaches its evolution level, and it awakens into its next form.')).style.margin='0 2px 6px';
     Object.keys(RUNE_TYPE).forEach(r=>{ const id='rs_'+r, it=ITEMS[id], pr=skillPrice(it.price), T=TYPES[RUNE_TYPE[r]];
       const d=el('div','card row'); d.style.cssText+=';padding:6px 8px;margin-bottom:6px;border-color:'+T.c+'88';
       d.innerHTML=`${itemIcon(id,40)}<div style="flex:1"><div style="font-weight:900;color:${T.c}">${it.n}</div><div class="small">You have ${G.bag[id]||0}</div></div>`;
       const b=el('div','btn sm gold'+(G.gold<pr?' dis':''),`${pr.toLocaleString()} g`);
       b.onclick=()=>{ if(G.gold<pr) return toast('Not enough gold'); G.gold-=pr; addItem(id,1); updateHud(); save(true); toast(`Bought a ${it.n}`); draw(); };
-      d.appendChild(b); sc.body.appendChild(d); });
+      d.appendChild(b); box.appendChild(d); });
+    box.scrollTop=keep;
   };
   draw();
 }
@@ -10278,7 +10283,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208163130';   // stamped with a new id on every release
+const BUILD='20261208163447';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
