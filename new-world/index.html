@@ -8160,7 +8160,7 @@ Object.assign(MAPS, {
 mkRoom('salt_heal','Healing Shrine',['saltmere',7,5],{ room:'heal', props:MAPS.dusk_heal.props,
   keeper:{ id:'sk_heal', sp:['R',9], vest:'#c84a7a', name:'Sister Maelis', portrait:'npc_maelis', walk:'maelis', onTalk:n=>shrineHeal(n,['saltmere',7,5]) } });
 mkRoom('salt_mart','Vault Mart',['saltmere',18,5],{ room:'mart', props:MAPS.dusk_mart.props,
-  keeper:{ id:'sk_mart', sp:['R',6], vest:'#2a4a5a', name:'Merchant Irwin', portrait:'npc_corwin', walk:'corwin', onTalk:n=>shopTalk(n,'mart') } });
+  keeper:{ id:'sk_mart', sp:['R',6], vest:'#2a4a5a', name:'Merchant Argo', portrait:'npc_corwin', walk:'corwin', onTalk:n=>shopTalk(n,'mart') } });
 // the Whisperwood's north gate now also leads to the hill road (after the dragon)
 MAPS.route1.tiles[10]='='+MAPS.route1.tiles[10].slice(1);
 (MAPS.route1.signs=MAPS.route1.signs||[]).push({ x:1, y:9, text:'WEST — The Northern Hill Road to Brookhollow.' });
@@ -10277,7 +10277,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208155754';   // stamped with a new id on every release
+const BUILD='20261208162409';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
