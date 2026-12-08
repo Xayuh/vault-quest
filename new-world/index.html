@@ -5385,7 +5385,7 @@ function openTownMap(w){
     (m.buildings||[]).forEach(b=>{ if(b.kind==='stable'){ items.push({k:'stable', n:'Stables · carriage rides', x:b.x+b.w/2, y:b.y+b.h-.3}); return; } if(!b.door||b.door[0]<0) return; const k=BICON[b.kind]?b.kind:b.to&&/heal/.test(b.to)?'heal':b.to&&/mart/.test(b.to)?'mart':'house';
       items.push({k, n:b.label||BICON[k][2], x:b.door[0]+.5, y:b.door[1]+.2}); });
     const exits={}; (m.warps||[]).forEach(wp=>{ if(wp.stairs||MAPS[wp.to]&&MAPS[wp.to].kind==='interior') return; const e=exits[wp.to]=exits[wp.to]||{xs:[],ys:[]}; e.xs.push(wp.x); e.ys.push(wp.y); });
-    Object.entries(exits).forEach(([to,e])=>{ const mp=MAPS[to]; if(!mp) return; items.push({k:'exit', n:'To '+mp.name, x:e.xs.reduce((a,b)=>a+b)/e.xs.length+.5, y:e.ys.reduce((a,b)=>a+b)/e.ys.length+.5}); });
+    if(false) Object.entries(exits).forEach(([to,e])=>{ const mp=MAPS[to]; if(!mp) return; items.push({k:'exit', n:'To '+mp.name, x:e.xs.reduce((a,b)=>a+b)/e.xs.length+.5, y:e.ys.reduce((a,b)=>a+b)/e.ys.length+.5}); });
     if(G.map===id){ const me=el('div','tmap-me'); me.style.left=(G.x+.5)/W*100+'%'; me.style.top=(G.y+.5)/H*100+'%'; box.appendChild(me); }
     items.forEach((it,i)=>{ const p=el('div','tmap-pin',bIcon(it.k,30)); p.style.left=Math.max(4,Math.min(96,it.x/W*100))+'%'; p.style.top=Math.max(5,Math.min(95,it.y/H*100))+'%'; p.title=it.n; p.onclick=()=>{ box.querySelectorAll('.tmap-pin').forEach(x=>x.classList.remove('sel')); p.classList.add('sel'); lg.querySelectorAll('.tl').forEach((x,j)=>x.classList.toggle('sel',j===i));
       let lb=box.querySelector('.tmap-label'); if(!lb){ lb=el('div','tmap-label'); box.appendChild(lb); }
@@ -10192,7 +10192,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208135445';   // stamped with a new id on every release
+const BUILD='20261208135727';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
