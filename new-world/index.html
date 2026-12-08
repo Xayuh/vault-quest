@@ -662,6 +662,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .menubody .menusettings{flex:none;margin-top:8px}
 
 @media (max-height:760px){.menubody .menutile{padding:16px 10px 20px!important;gap:2px}.menubody .menutile .ms{display:none}.menubody .menuhead .small{font-size:12px}.menubody .menugrid{gap:6px;margin-top:6px}.menubody .menutile>:first-child{transform:scale(.82)}}
+.choices{margin-bottom:14px}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -3125,7 +3126,8 @@ async function battleMats(opts, say){
   const give=(k,q)=>{ got[k]=(got[k]||0)+q; addMat(k,q); };
   if(opts.kind==='wild'){
     const f=B.foe[0], d=monDrops(f.sp);
-    give(d.mat, Math.random()<.3?2:1);
+    if(!BEAST_PART(d.mat)) give(d.mat, Math.random()<.3?2:1);
+    addRemains(f.sp,1); got['rm_'+f.sp]=1;
     if(Math.random()*100<RARE_PCT){ addItem(d.rare,1); playJingle('tame'); await say(`✨ Rare drop! The ${SPECIES[f.sp].n} left behind a ${ITEMS[d.rare].n}!`); }
     if(tb('herbFind') && Math.random()<.5) give('herb',1);
     if(Math.random()<.08) give('crystal',1);
@@ -4640,12 +4642,101 @@ async function huntAnimal(m, a){
   if(r==='win'){ a.dead=Date.now()+ANIMAL_RESPAWN; a.mv=null; }
 }
 async function huntDrops(opts, say){
-  const A=ANIMALS[opts.hunt]; if(!A) return; const got=[], b=gathInit().butch, fx=toolFx('butch');
-  for(const [k,q] of A.drop){ let n = q<1 ? (Math.random()<q+fx.y*.5?1:0) : q; if(n && Math.random()<.25+b.lv*.02) n++; if(n && Math.random()<fx.y) n++; if(n){ addMat(k,n); got.push(`${n}× ${MATS[k].n}`); } }
-  if(A.drop.some(([k])=>k==='hide') && Math.random() < fx.r + b.lv*.006){ addMat('prime',1); got.push('1× Prime Pelt'); }
-  if(got.length) await say(`You butchered the catch: ${got.join(', ')}.`);
-  await gathXp('butch', Math.max(4, Math.round((A.xp||40)/6)));
+  const A=ANIMALS[opts.hunt]; if(!A) return;
+  addRemains('an_'+opts.hunt, 1);
+  await say(G.flags.remains_tip ? `You carry the ${A.n}'s remains.` : [`You carry the ${A.n}'s remains.`,"Take remains to Butcher Gorran at the Adventurers' Guild in the Guild Hall. He'll dismantle them into meat, hide, bone and more."]);
+  G.flags.remains_tip=1;
 }
+
+// ===================== REMAINS & THE GUILD BUTCHER =====================
+// Repeatable monsters and wild animals leave Remains instead of dropping beast parts. Butcher Gorran in the
+// Adventurers' Guild dismantles them for a fee, or, once you learn Butchering, you work his block yourself:
+// no fee, better yields (level, knife, skill tree) and, with the right path, targeted cuts.
+Object.assign(MATS, {
+  horn:  { n:'Horn',  c:'#d8c8a0', emo:'🦏' },
+  scale: { n:'Scale', c:'#5ac8a0', emo:'🐉' },
+  fang:  { n:'Fang',  c:'#f0ece0', emo:'🦷' },
+});
+const MON_PARTS = { Earth:[['hide',1],['bone',1],['horn',.6]], Storm:[['feather',2],['bone',.6],['fang',.4]], Ember:[['scale',1],['bone',.6],['fang',.4]],
+  Neutral:[['hide',1],['bone',.8],['fang',.3]], Frost:[['hide',1.2],['bone',.8],['fang',.5]], Verdant:[['hide',1],['bone',.6],['horn',.4]],
+  Tidal:[['scale',1],['bone',.6],['fang',.3]], Shadow:[['fang',.8],['bone',1],['hide',.5]], Celestial:[['feather',1.5],['bone',.6],['horn',.4]],
+  Blood:[['fang',1],['hide',.8],['bone',.8]], Void:[['bone',1],['fang',.6],['scale',.4]] };
+const BEAST_PART = k => !!(MATS[k] && (MATS[k].meat || ['hide','bone','feather','horn','scale','fang','prime'].includes(k)));
+const PART_GROUP = k => MATS[k]&&MATS[k].meat ? 'meat' : k==='hide'||k==='prime' ? 'hide' : k==='bone' ? 'bone' : 'trophy';
+const PART_GROUPS = [['all','Everything'],['meat','Meat'],['hide','Hides'],['bone','Bones'],['trophy','Horns, scales, fangs, feathers']];
+function remainsKey(sp){ const k='rm_'+sp; if(!MATS[k]){ const S=SPECIES[sp]; MATS[k]={ n:`${S?S.n.replace(/^Wild /,''):sp} Remains`, c:'#a07060', emo:'🦴', remains:sp }; } return k; }
+function addRemains(sp,n){ addMat(remainsKey(sp), n||1); }
+function remainsInit(){ craftInit(); Object.keys(G.mats).forEach(k=>{ if(k.startsWith('rm_')) remainsKey(k.slice(3)); }); return Object.keys(G.mats).filter(k=>k.startsWith('rm_')&&G.mats[k]>0); }
+function remainsParts(sp){
+  if(sp.startsWith('an_')){ const A=ANIMALS[sp.slice(3)]; return A?A.drop.map(([k,q])=>[k,q]):[]; }
+  const S=SPECIES[sp]; if(!S) return [['bone',1]]; const i=S.fam?Math.max(0,S.fam.indexOf(sp)):0;
+  const out=(MON_PARTS[S.t]||MON_PARTS.Neutral).map(([k,q])=>[k,q*(1+i*.5)]);
+  const d=typeof monDrops==='function'?monDrops(sp):null; if(d && BEAST_PART(d.mat) && !out.some(o=>o[0]===d.mat)) out.push([d.mat,.6]);
+  return out; }
+const remainsFee = sp => sp.startsWith('an_') ? 6 : 10+((SPECIES[sp]&&SPECIES[sp].fam)?SPECIES[sp].fam.indexOf(sp)*6:0);
+const roll = e => Math.floor(e) + (Math.random()<e-Math.floor(e)?1:0);
+// dismantle n remains; self=true uses your skill, knife and tree
+function dismantle(key, n, self, focus){
+  const sp=MATS[key].remains, parts=remainsParts(sp), got={}, b=gathInit().butch, fx=toolFx('butch');
+  const base = self ? 1 + b.lv*.04 + fx.y + tb('butchY')/100 : .85;
+  const fOn = self && tb('focus') && focus && focus!=='all', fUp=1.5+tb('focusX')/100;
+  for(let i=0;i<n;i++){
+    for(const [k,q] of parts){ let m=base; if(fOn) m*= PART_GROUP(k)===focus ? fUp : .6; if(self && PART_GROUP(k)==='trophy' && tb('trophy2')) m*=1.5;
+      const c=roll(q*m); if(c>0) got[k]=(got[k]||0)+c; }
+    if(self && parts.some(([k])=>k==='hide') && Math.random() < fx.r + b.lv*.006 + tb('butchRare')/100) got.prime=(got.prime||0)+1;
+    if(self && Math.random() < fx.r*.5 + tb('butchRare')/200){ const t=pick(['horn','scale','fang']); got[t]=(got[t]||0)+1; }
+  }
+  useMat(key,n); for(const k in got) addMat(k,got[k]);
+  return got; }
+function openButchery(self){
+  const sc=screen(self?"Butcher's Block":'Butcher Gorran', ()=>save(true));
+  let focus=G.flags.butchFocus||'all';
+  const draw=()=>{ sc.body.innerHTML=''; const keys=remainsInit();
+    const b=gathInit().butch, fx=toolFx('butch');
+    sc.body.appendChild(el('div','card small', self
+      ? `<b>Butchering Lv ${b.lv}</b> · ${toolTier('knife')>=0?toolName('knife',toolTier('knife')):'no knife'}<br>Yield +${Math.round((b.lv*.04+fx.y+tb('butchY')/100)*100)}% · no fee. Each carcass you dismantle trains Butchering.`
+      : `Gorran dismantles your remains for a small fee. He keeps a share of the cuts. Learn Butchering to work the block yourself for better yields.`));
+    if(self && tb('focus')){
+      const fc=el('div','card'); fc.appendChild(el('div','small','Targeted cuts: favour one kind of material (the rest yield less)'));
+      const row=el('div','row'); row.style.cssText='flex-wrap:wrap;gap:6px;margin-top:6px';
+      PART_GROUPS.forEach(([k,n])=>{ const c=el('div','btn sm'+(focus===k?' gold':''),n); c.onclick=()=>{ focus=k; G.flags.butchFocus=k; draw(); }; row.appendChild(c); });
+      fc.appendChild(row); sc.body.appendChild(fc); }
+    if(!keys.length){ sc.body.appendChild(el('div','card small','You have no remains. Win battles against wild monsters, or hunt wild animals, and carry their remains here.')); return; }
+    const total=keys.reduce((a,k)=>a+G.mats[k],0), fee=keys.reduce((a,k)=>a+remainsFee(MATS[k].remains)*G.mats[k],0);
+    const all=el('div','btn gold'+(!self&&G.gold<fee?' dis':''),self?`Butcher everything (${total})`:`Dismantle everything (${total}) · ${fee.toLocaleString()} g`); all.style.cssText='display:block;text-align:center;margin:6px 0 10px';
+    all.onclick=()=>go(keys.map(k=>[k,G.mats[k]]));
+    sc.body.appendChild(all);
+    keys.forEach(k=>{ const sp=MATS[k].remains, n=G.mats[k], f=remainsFee(sp);
+      const c=el('div','card row'); c.style.cssText='gap:10px;align-items:center';
+      c.innerHTML=`${monSprSafe(sp)}<div style="flex:1;min-width:0"><b>${MATS[k].n}</b> ×${n}<div class="small">${remainsParts(sp).map(([m])=>MATS[m].n).join(' · ')}</div></div>`;
+      const one=el('div','btn sm'+(!self&&G.gold<f?' dis':''),self?'Butcher':`${f} g`); one.onclick=()=>go([[k,1]]); c.appendChild(one); sc.body.appendChild(c); });
+  };
+  const go=async list=>{
+    let fee=0; if(!self){ fee=list.reduce((a,[k,n])=>a+remainsFee(MATS[k].remains)*n,0); if(G.gold<fee) return toast('Not enough gold.'); G.gold-=fee; updateHud(); }
+    const got={}; let xp=0;
+    for(const [k,n] of list){ const g=dismantle(k,n,self,focus); for(const m in g) got[m]=(got[m]||0)+g[m]; xp+=n*(MATS[k].remains.startsWith('an_')?6:9); }
+    sfx('pick'); playJingle('item');
+    const line=Object.entries(got).map(([m,q])=>`${q}× ${MATS[m].n}`).join(', ')||'nothing usable';
+    await say([self?`You work the block: ${line}.`:`Gorran hands over the cuts: ${line}.`]);
+    if(self) await gathXp('butch', xp);
+    save(true); draw(); };
+  draw();
+}
+const monSprSafe = sp => { try{ return `<div style="width:44px;height:44px;flex:none">${sprDiv(monSpr(sp),'',44).outerHTML}</div>`; }catch(e){ return '<span style="font-size:30px">🦴</span>'; } };
+SKILLS.push({ id:'butcher', n:'Butchering', ic:'sk_butcher', emo:'🔪', cost:400,
+  d:"Dismantle remains yourself at Butcher Gorran's block in the Adventurers' Guild: no fee, yields that grow with your Butchering level and knife, and a skill tree for better or targeted cuts.",
+  how:"Butcher Gorran in the Adventurers' Guild (Guild Hall) teaches it for 400 g.",
+  pitch:["You've hauled enough carcasses through my door to know the smell. Ever want to do it yourself?","Clean cuts, the right joint, the knife at the right angle. You'd waste less than half what I charge to waste.","400 gold and the block's yours whenever you need it."] });
+SKILL.butcher=SKILLS[SKILLS.length-1];
+SKILL_TREES.butcher=[ {n:'Clean Cuts',e:{butchY:15}}, {n:'Steady Cleaver',e:{focus:1,butchY:5}}, {n:'Keen Eye',e:{butchRare:5}}, {n:'Master Butcher',e:{focusX:50,butchY:10}}, {n:'Trophy Hunter',e:{butchRare:10,trophy2:1}} ];
+Object.assign(TB_TXT, { butchY:v=>`+${v}% butchering yield`, focus:()=>'Targeted cuts: choose which material to favour when you butcher', focusX:v=>`Targeted cuts favour your choice even more (+${v}%)`,
+  butchRare:v=>`+${v}% chance of Prime Pelts and rare trophies when butchering`, trophy2:()=>'Horns, scales, fangs and feathers yield 50% more' });
+MAPS.guild1.npcs.push({ id:'gorran', x:24, y:7, sp:['R',1], vest:'#7a2a1a', name:'Butcher Gorran', portrait:'npc_gorran', walk:'gorran', dir:'left',
+  onTalk:async n=>{ const has=remainsInit().length, sk=hasSkill('butcher');
+    const opts=[`Dismantle my remains${has?'':' (none)'}`, sk?"Use the butcher's block":'Learn Butchering', 'Just visiting'];
+    const c=await choose(has?"Brought me something? Lay it on the block.":"Remains, lad. Monsters, deer, boar, whatever you kill out there. Bring the bodies, I'll bring the knives.", opts, n.name, n.portrait);
+    if(c===0) return openButchery(false);
+    if(c===1){ if(sk) return openButchery(true); await offerSkill(n,'butcher'); if(hasSkill('butcher')) openButchery(true); } } });
 
 // ---------- fishing ----------
 // fish: map water type, Fishing level needed, xp, catch difficulty (0-1), night only
@@ -4768,14 +4859,14 @@ QUESTS.push(
     blurb:'Old Pike ties his own lures, but his hands are too stiff to hunt for feathers anymore.',
     obj:[ {t:'mat', k:'feather', n:3} ], reward:{ skill:'fisher' },
     pitch:["Hm? You're the Hollowborn, aren't you. Folk say you've a fighter's hands.","Mine shake too much to hunt these days. Can't tie a lure without feathers, and can't fish without a lure.","Bring me three Feathers. Wild Fowl peck around Whisperwood Trail. Do that, and I'll give you my spare rod and teach you to use it."],
-    nag:["Wild Fowl. Brown birds, loud, wander the Whisperwood grass. Three feathers is all I ask."],
+    nag:["Wild Fowl. Brown birds, loud, wander the Whisperwood grass. Bring their remains to Butcher Gorran at the Guild Hall for the feathers. Three is all I ask."],
     done:["Ah, good stiff quills. These'll make fine lures.","Here, take this rod. Watch the float. When it dips, strike. Not before, mind you.","Then keep the line tight and pull when the fish turns. You'll get the feel of it."] },
   { id:'q_marta', title:'Stocking the Larder', giver:'Cook Marta', where:'Hearth Lounge, Guild Hall', skill:'cook',
     blurb:'The Hearth Lounge kitchen is out of meat and bones, and adventurers are getting grumpy.',
     obj:[ {t:'mat', k:'meat', n:5, label:'Raw meat (any kind)'}, {t:'mat', k:'bone', n:2} ],
     reward:{ skill:'cook' },
     pitch:["Out of my kitchen, unless you're bringing something! Oh. You look like you can hunt.","My larder's empty. Five cuts of raw meat (venison, pork, poultry, any kind) and two Bones would get the stewpot going again.","Bring them and I'll show you how to cook proper food. A good meal does more for a fighter than any potion."],
-    nag:["Deer and boar give the most meat. Bones come from the bigger animals."],
+    nag:["Deer and boar give the most meat. Bones come from the bigger animals. Gorran out front will cut up whatever you bring in."],
     done:["Look at that! Fresh as morning.","Now watch. Hot pan, a pinch of herb, and never rush the meat.","There. Cook in the field from your Menu, and eat from your Bag before a big fight."] },
 );
 QUESTS.slice(-2).forEach(q=>{ QUEST[q.id]=q; });
@@ -4913,7 +5004,7 @@ function menuIc(i,fallback){ return MENU_ICON_ART.complete&&MENU_ICON_ART.natura
 function menuGroups(){
   const qd=dailyClaimable();
   return [
-    { k:'party', t:'Hollowborn', ic:uiIcon(0,52), sub:'Gear · Skills · Team', tabs:[['Gear',openHollowborn],['Skill Tree',()=>openTrees()],['Skills',openSkills],['Team',openTeam]] },
+    { k:'party', t:'Hollowborn', ic:menuIc(1,uiIcon(0,52)), sub:'Gear · Skills · Team', tabs:[['Gear',openHollowborn],['Skill Tree',()=>openTrees()],['Skills',openSkills],['Team',openTeam]] },
     { k:'bag', t:'Bag', ic:uiIcon(1,52), sub:'Items · Gear · Materials'+(hasSkill('cook')?' · Cooking':''), tabs:[['Bag',()=>openBag()]].concat(hasSkill('cook')?[['Cooking',openCooking]]:[]) },
     { k:'journal', t:'Journal'+(qd?' <b class="dq-dot">'+qd+'</b>':''), ic:menuIc(0,'<span class="uic" style="width:52px;height:52px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>'), sub:'Quests · Monsters · Crests · Types', tabs:[['Quests',openQuests],['Monster Log',openDex],['Crests',openCrests],['Type Chart',openTypeChart]] },
     { k:'map', t:'World Map', ic:'<span class="uic" style="width:52px;height:52px;border-radius:10px;background:url(art/worldmap2.webp) 30% 70%/200px auto;border:2px solid #c9953e"></span>', sub:'Routes and towns', tabs:[['World Map',openWorldMap]] },
@@ -5002,7 +5093,7 @@ function bagSections(host, list, catOf, order, render){
     h.onclick=()=>{ BAG_FOLD[c]=!BAG_FOLD[c]; h.classList.toggle('fold'); box.style.display=BAG_FOLD[c]?'none':'flex'; }; });
 }
 const ITEM_CAT = id => { const it=ITEMS[id]||{}; return it.orb?'Contract Orbs' : it.rs?'Runestones' : it.meal?'Meals' : (it.heal||it.cure||it.revive||it.pp)?'Healing & Cures' : it.ward?'Field Items' : 'Battle & Other'; };
-const MAT_CAT = k => { const n=(MATS[k]&&MATS[k].n)||k; if(/log|amber/i.test(n)) return 'Wood'; return MATS[k]&&MATS[k].meat||/raw |meat/i.test(n)?'Meat & Food' : /ore|metal|ingot|iron|copper|silver|gold|mithril|adamant|steel/i.test(n)?'Ores & Metals'
+const MAT_CAT = k => { const n=(MATS[k]&&MATS[k].n)||k; if(MATS[k]&&MATS[k].remains) return 'Remains'; if(/log|amber/i.test(n)) return 'Wood'; return MATS[k]&&MATS[k].meat||/raw |meat/i.test(n)?'Meat & Food' : /ore|metal|ingot|iron|copper|silver|gold|mithril|adamant|steel/i.test(n)?'Ores & Metals'
   : /hide|pelt|bone|fang|claw|scale|feather|shell|horn|leather|antler|tusk/i.test(n)?'Hides & Beast Parts' : /herb|flower|root|leaf|moss|bloom|petal|mushroom|seed|lily|bark|sap/i.test(n)?'Herbs & Plants'
   : /essence|crystal|shard|gem|dust|core|ember|spark/i.test(n)?'Essences & Crystals' : 'Other'; };
 function openBag(inBattle, startTab){
@@ -5049,7 +5140,7 @@ function openBag(inBattle, startTab){
       const ks=Object.keys(MATS).filter(k=>G.mats[k]>0);
       if(!ks.length){ sc.body.appendChild(el('div','card small','No materials yet. Gather herbs and ore, and defeat monsters for drops.')); return; }
       const g=el('div',''); g.style.cssText='display:flex;flex-direction:column;gap:6px';
-      bagSections(g, ks, MAT_CAT, ['Ores & Metals','Wood','Herbs & Plants','Hides & Beast Parts','Essences & Crystals','Meat & Food'], k=>el('div','card row',`${matIc(k,36)}<div style="flex:1"><b>${MATS[k].n}</b></div><b style="color:#ffd98a">×${G.mats[k]}</b>`));
+      bagSections(g, ks, MAT_CAT, ['Remains','Ores & Metals','Wood','Herbs & Plants','Hides & Beast Parts','Essences & Crystals','Meat & Food'], k=>el('div','card row',`${matIc(k,36)}<div style="flex:1"><b>${MATS[k].n}</b></div><b style="color:#ffd98a">×${G.mats[k]}</b>`));
       sc.body.appendChild(g);
     };
     draw();
@@ -6149,9 +6240,9 @@ const TOOL_TIERS = [
   { n:'Worn',        y:0,   r:0,   x:0,   c:'#c8b89a' },
   { n:'Copper',      y:.10, r:.02, x:.05, c:'#e09a5a', price:500 },
   { n:'Iron',        y:.20, r:.04, x:.10, c:'#b4bccc', price:1600, craft:{ ore:6, oaklog:4, hide:2 }, fee:400 },
-  { n:'Silver',      y:.32, r:.06, x:.15, c:'#e8ecf4', craft:{ silver:6, birchlog:4, hide:3 }, fee:1500, lv:4 },
-  { n:'Black Metal', y:.45, r:.09, x:.22, c:'#a4a4c4', craft:{ blackmetal:6, ironwood:4, hide:4 }, fee:4000, lv:6 },
-  { n:'Mythril',     y:.60, r:.12, x:.30, c:'#7fe8ff', craft:{ mithril:4, silverbark:3, elderwood:3, hide:5 }, fee:10000, lv:8 },
+  { n:'Silver',      y:.32, r:.06, x:.15, c:'#e8ecf4', craft:{ silver:6, birchlog:4, hide:3, horn:2 }, fee:1500, lv:4 },
+  { n:'Black Metal', y:.45, r:.09, x:.22, c:'#a4a4c4', craft:{ blackmetal:6, ironwood:4, hide:4, fang:3 }, fee:4000, lv:6 },
+  { n:'Mythril',     y:.60, r:.12, x:.30, c:'#7fe8ff', craft:{ mithril:4, silverbark:3, elderwood:3, hide:5, scale:3 }, fee:10000, lv:8 },
 ];
 const TOOL_RARE = { mine:'gem', wood:'amber', fish:'pearl', butch:'prime' };
 Object.assign(MATS, {
@@ -9937,7 +10028,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208044338';   // stamped with a new id on every release
+const BUILD='20261208045318';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
