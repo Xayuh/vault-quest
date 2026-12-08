@@ -2100,9 +2100,9 @@ function openHollowborn(){
     const bon=el('div','card'); bon.style.marginTop='10px';
     bon.innerHTML='<div class="small" style="margin-bottom:6px">Gear bonuses (apply to your whole team)</div>'+
       `<div class="grid3" style="gap:6px">${Object.keys(GSTAT_N).map(k=>`<div style="text-align:center;background:#0005;border-radius:8px;padding:6px"><div style="font-weight:900;font-size:16px;color:${b[k]?'#ffd98a':'#7a6a5a'}">+${b[k]}%</div><div class="small">${GSTAT_N[k]}</div></div>`).join('')}</div>`;
+    sc.body.appendChild(toolsCard(draw));
     sc.body.appendChild(bon);
     sc.body.appendChild(setsCard());
-    sc.body.appendChild(toolsCard(draw));
   };
   draw();
 }
@@ -9937,7 +9937,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208043707';   // stamped with a new id on every release
+const BUILD='20261208044338';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
