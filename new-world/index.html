@@ -645,6 +645,10 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .menutile::before{content:'';position:absolute;left:14%;right:14%;top:16%;bottom:20%;border-radius:50%;background:radial-gradient(ellipse at center,#0d0603c8 0%,#0d0603a0 45%,#0d060300 72%);pointer-events:none;z-index:0}
 .menutile>*{position:relative;z-index:1}
 .menuhead,.menuhead *{text-shadow:0 2px 0 #000,0 0 6px #000,0 0 12px #000a}
+
+.screen::before,.screen.stone::before{border:0;border-image:none;background:url(art/ui/tex_planks.webp?v=1) center top/480px auto repeat}
+.screen.stone::before{background:url(art/ui/tex_stone.webp?v=1) center top/476px auto repeat}
+#controls::before{top:-7px;height:14px;background:url(art/ui/beam.webp?v=1) 0 0/auto 100% repeat-x;box-shadow:0 3px 6px #000c,0 -1px 0 #000;filter:none}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -9922,7 +9926,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208000532';   // stamped with a new id on every release
+const BUILD='20261208000723';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
