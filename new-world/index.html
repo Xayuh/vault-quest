@@ -654,6 +654,14 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .screen.stone::before{background:url(art/ui/tex_stone.webp?v=1) center top/476px auto repeat}
 #controls::before{top:-7px;height:14px;background:url(art/ui/beam.webp?v=1) 0 0/auto 100% repeat-x;box-shadow:0 3px 6px #000c,0 -1px 0 #000;filter:none}
 .dollstage>*{height:82%!important;bottom:8%!important;transform:translateX(-50%) scale(1.32)!important;transform-origin:50% 100%;filter:drop-shadow(0 6px 8px #000) drop-shadow(0 0 14px #000c)!important}
+
+.screen .body.menubody{display:flex;flex-direction:column;overflow:hidden;touch-action:none;padding-bottom:8px}
+.menubody .menuhead{flex:none}
+.menubody .menugrid{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.menubody .menutile{min-height:0;overflow:hidden}
+.menubody .menusettings{flex:none;margin-top:8px}
+
+@media (max-height:760px){.menubody .menutile{padding:16px 10px 20px!important;gap:2px}.menubody .menutile .ms{display:none}.menubody .menuhead .small{font-size:12px}.menubody .menugrid{gap:6px;margin-top:6px}.menubody .menutile>:first-child{transform:scale(.82)}}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -4922,7 +4930,7 @@ function openGroup(k, ti){
     sc.querySelector(':scope > .top').after(bar); },0);
 }
 function openMenu(){
-  const sc=screen('Menu');
+  const sc=screen('Menu'); sc.body.classList.add('menubody');
   const info=el('div','card menuhead',`<div class="row" style="justify-content:space-between"><div><b>${G.name}</b><div class="small">${hero()?SPECIES[hero().sp].n+' Hollowborn · Lv '+hero().lvl:'Hollowborn'}${G.rune&&RUNES.find(r=>r.id===G.rune)?' · '+RUNES.find(r=>r.id===G.rune).n:''}</div></div>
     <div class="gold" style="font-weight:900">${G.gold.toLocaleString()} g</div></div>
     <div class="small" style="margin-top:6px">Contracts ${Object.keys(G.caught).length} · Crests ${crestCount()}/${CRESTS.length}${G.house?' · '+ui2(12,18)+' Homeowner':''}</div>`);
@@ -9929,7 +9937,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208042826';   // stamped with a new id on every release
+const BUILD='20261208043511';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
