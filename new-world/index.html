@@ -640,6 +640,11 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .wmbody .wmv{flex:1 1 auto;height:auto;min-height:180px}
 .wmbody .wm-info{flex:none;max-height:38%;overflow:auto;margin-top:8px}
 .wmbody .wm-legend{flex:none}
+
+.menutile{position:relative}
+.menutile::before{content:'';position:absolute;left:14%;right:14%;top:16%;bottom:20%;border-radius:50%;background:radial-gradient(ellipse at center,#0d0603c8 0%,#0d0603a0 45%,#0d060300 72%);pointer-events:none;z-index:0}
+.menutile>*{position:relative;z-index:1}
+.menuhead,.menuhead *{text-shadow:0 2px 0 #000,0 0 6px #000,0 0 12px #000a}
 </style></head>
 <body><div id="app">
   <div id="view"><canvas id="cv"></canvas>
@@ -9917,7 +9922,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208000425';   // stamped with a new id on every release
+const BUILD='20261208000532';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
