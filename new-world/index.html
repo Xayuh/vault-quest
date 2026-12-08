@@ -1108,9 +1108,9 @@ const MAPS = {
       { kind:'mart',  x:15, y:1, w:5, h:4, door:[17,4], label:'Vault Mart', to:'dusk_mart' },
       { kind:'cave',  x:15, y:7, w:5, h:3, door:[17,9], label:'Sunken Crypt', to:'crypt1', dark:1 },
     ],
-    warps:[ {x:10,y:13,to:'mistfen',tx:10,ty:1}, {x:21,y:5,to:'mistwood',tx:1,ty:17, req:'crest_storm', reqMsg:["A wall of pale mist rolls out of the eastern woods.","Old Sage Wren warned that only those who hold the Storm Crest should enter the Mistwood."]} ],
+    warps:[ {x:10,y:13,to:'mistfen',tx:10,ty:1}, {x:21,y:5,to:'mistwood',tx:1,ty:17, req:'crest_storm', reqMsg:["A wall of pale mist rolls out of the eastern woods.","Old Sage John warned that only those who hold the Storm Crest should enter the Mistwood."]} ],
     npcs:[
-      { id:'d_old', x:12, y:8, sp:['R',9], vest:'#8a7aa8', walk:'wren', portrait:'npc_wren', name:'Old Sage Wren',
+      { id:'d_old', x:12, y:8, sp:['R',9], vest:'#8a7aa8', walk:'wren', portrait:'npc_wren', name:'Old Sage John',
         talk:g=>[ (g.flags.crest_cinder&&g.flags.crest_storm) ? "Both crests... the lake answers to you now. Look closely at the shimmering water." : "Legends say a great serpent sleeps in our lake. Only an adventurer with two Crests can wake it." ],
         onTalk:async n=>{ if(!(await offerSkill(n,'scholar'))) await say(n.talk(G),n.name,n.portrait); } },
       { id:'d_kid', x:6, y:11, sp:['Y',15], walk:'tavi', walkH:1.3, portrait:'npc_tavi', name:'Tavi', talk:()=>["The Sunken Crypt has a sea witch at the bottom. Bring Storm or Verdant monsters!"] },
@@ -2577,7 +2577,7 @@ const SKILLS = [
     how:'Prove your grit to Forgemaster Hadrik at the Hearthvale Forge (quest: Proof of Grit).',
     pitch:["Let me see that weapon. Hm. Somebody sold you scrap and called it steel.","Ore, hide, fire and patience. 800 gold and I'll teach you to make your own, and to swing it like you mean it."] },
   { id:'scholar', n:'Scholar', ic:6, d:'You and your allies earn 25% more XP.',
-    how:'Old Sage Wren in Duskmoor teaches it once you reach Lv 15.',
+    how:'Old Sage John in Duskmoor teaches it once you reach Lv 15.',
     req:()=>hero() && hero().lvl>=15, notYet:["You still learn with your fists, child. Grow a little. Reach level 15, and I'll teach you to learn with your head."],
     pitch:["Ah. You've grown. I can see it in how you stand.","Every battle has a lesson in it, if you're willing to read it. Let me teach you how to read."] },
   { id:'forager', n:'Forager', ic:7, d:'After winning a wild battle, you have a 30% chance to find a potion, tonic or scroll.',
@@ -8020,7 +8020,7 @@ Object.assign(MAPS, {
         talk:g=>g.flags.salt_done?["Hear ye! The hero party sailed home in a hurry. Something about a demon who wouldn't fight back!"]
           :g.flags.salt_takumi?["Hear ye! Heroes of Sylvaris are gathered at the north docks. Stay clear of their business!"]
           :["Hear ye! A hero party out of Sylvaris arrived yesterday, hunting a Hollowborn in the Drowned Grotto!","Bounty's posted at the Mart. Two of the heroes keep asking how much it pays to bring it back… breathing or not."] },
-      { id:'s_kid', x:6, y:12, sp:['Y',15], walk:'tavi', walkH:1.3, name:'Pell the Dockhand', portrait:'npc_pell',
+      { id:'s_kid', x:6, y:12, sp:['Y',15], walk:'tavi', walkH:1.3, name:'Mark the Dockhand', portrait:'npc_tavi',
         talk:()=>["Something lives in the grotto. It draws on the walls! Pictures of a school, and people in funny uniforms.","Ma says it's a demon. Demons don't draw, do they?"] },
       { id:'s_old', x:19, y:12, sp:['R',9], vest:'#6a5a4a', name:'Old Netmender Ola', portrait:'npc_ola', walk:'ola',
         talk:g=>[g.flags.crest_tide?"The lighthouse burns for you now. The sea remembers who it lets pass.":"The Harbormaster keeps the lighthouse. She gives her crest to anyone who can stand in the storm she brings."] },
@@ -8160,7 +8160,7 @@ Object.assign(MAPS, {
 mkRoom('salt_heal','Healing Shrine',['saltmere',7,5],{ room:'heal', props:MAPS.dusk_heal.props,
   keeper:{ id:'sk_heal', sp:['R',9], vest:'#c84a7a', name:'Sister Maelis', portrait:'npc_maelis', walk:'maelis', onTalk:n=>shrineHeal(n,['saltmere',7,5]) } });
 mkRoom('salt_mart','Vault Mart',['saltmere',18,5],{ room:'mart', props:MAPS.dusk_mart.props,
-  keeper:{ id:'sk_mart', sp:['R',6], vest:'#2a4a5a', name:'Merchant Corwin', portrait:'npc_corwin', walk:'corwin', onTalk:n=>shopTalk(n,'mart') } });
+  keeper:{ id:'sk_mart', sp:['R',6], vest:'#2a4a5a', name:'Merchant Irwin', portrait:'npc_corwin', walk:'corwin', onTalk:n=>shopTalk(n,'mart') } });
 // the Whisperwood's north gate now also leads to the hill road (after the dragon)
 MAPS.route1.tiles[10]='='+MAPS.route1.tiles[10].slice(1);
 (MAPS.route1.signs=MAPS.route1.signs||[]).push({ x:1, y:9, text:'WEST — The Northern Hill Road to Brookhollow.' });
@@ -10277,7 +10277,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208145921';   // stamped with a new id on every release
+const BUILD='20261208155754';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
