@@ -4669,10 +4669,57 @@ function addRemains(sp,n){ addMat(remainsKey(sp), n||1); }
 function remainsInit(){ craftInit(); Object.keys(G.mats).forEach(k=>{ if(k.startsWith('rm_')) remainsKey(k.slice(3)); }); return Object.keys(G.mats).filter(k=>k.startsWith('rm_')&&G.mats[k]>0); }
 function remainsParts(sp){
   if(sp.startsWith('an_')){ const A=ANIMALS[sp.slice(3)]; return A?A.drop.map(([k,q])=>[k,q]):[]; }
-  const S=SPECIES[sp]; if(!S) return [['bone',1]]; const i=S.fam?Math.max(0,S.fam.indexOf(sp)):0;
-  const out=(MON_PARTS[S.t]||MON_PARTS.Neutral).map(([k,q])=>[k,q*(1+i*.5)]);
+  const S=SPECIES[sp]; if(!S) return [['bone',1]]; const i=S.fam?Math.max(0,S.fam.indexOf(sp)):0, X=SP_PARTS[sp];
+  const out=(X&&X.only?[]:(MON_PARTS[S.t]||MON_PARTS.Neutral).map(([k,q])=>[k,q*(1+i*.5)])).concat(X?X.parts.map(p=>[p[0],p[1]]):[]);
+  if(X&&X.only) return out;
   const d=typeof monDrops==='function'?monDrops(sp):null; if(d && BEAST_PART(d.mat) && !out.some(o=>o[0]===d.mat)) out.push([d.mat,.6]);
   return out; }
+
+// ---------- monster materials: each kind of monster has its own part (butchering only) ----------
+Object.assign(MATS, {
+  cinderscale: { n:'Cinder Scale',   c:'#ff7a3a', emo:'🔥', v:40,  d:'Still warm. Embrik kin shed them like sparks.' },
+  moltenheart: { n:'Molten Heart',   c:'#ff3a1a', emo:'❤️‍🔥', v:400, d:'A fire that never went out. Only the oldest flame beasts carry one.' },
+  slimejelly:  { n:'Slime Jelly',    c:'#6ad0ff', emo:'💧', v:20,  d:'Wobbly, cool and faintly sweet. Do not eat.' },
+  royalgel:    { n:'Royal Gel',      c:'#c08aff', emo:'👑', v:350, d:'The crowned core of a Bigger Slime. It hums.' },
+  boggland:    { n:'Bog Gland',      c:'#7aa040', emo:'🫧', v:35,  d:'A swollen marsh gland full of bitter venom.' },
+  moonplume:   { n:'Moonlit Plume',  c:'#c8d8ff', emo:'🪶', v:60,  d:'Silver owl feathers that glow faintly at night.' },
+  staticfur:   { n:'Static Fur',     c:'#ffe04a', emo:'⚡', v:55,  d:'It crackles when you touch it. Every time.' },
+  galefeather: { n:'Gale Feather',   c:'#a0e0e8', emo:'🌪️', v:50,  d:'Light enough to ride the wind on its own.' },
+  leatherwing: { n:'Leather Wing',   c:'#5a3a4a', emo:'🦇', v:30,  d:'Thin, tough bat-wing membrane.' },
+  crimsonvein: { n:'Crimson Vein',   c:'#d0204a', emo:'🩸', v:320, d:'A blood-red vein that still pulses faintly.' },
+  goblintusk:  { n:'Goblin Tusk',    c:'#c8b070', emo:'🦷', v:30,  d:'Yellowed, chipped, and somehow still smug.' },
+  spidersilk:  { n:'Spider Silk',    c:'#e8e8f0', emo:'🕸️', v:45,  d:'A spool of Fangweb thread, strong as wire.' },
+  carapace:    { n:'Crab Carapace',  c:'#d05a3a', emo:'🦀', v:40,  d:'A curved slab of shell that could stop a blade.' },
+  wispember:   { n:'Wisp Ember',     c:'#8aa0ff', emo:'🕯️', v:70,  d:'The little blue flame from inside a living lantern.' },
+  geodecore:   { n:'Geode Core',     c:'#b07ad8', emo:'💜', v:80,  d:'Crack a stone beast open and crystal grows inside.' },
+  ectoplasm:   { n:'Ectoplasm',      c:'#9ae8c0', emo:'👻', v:65,  d:'Cold, glowing goo that ghosts leave behind.' },
+  mimictongue: { n:'Mimic Tongue',   c:'#e06a8a', emo:'👅', v:90,  d:'Long, sticky, and greedy. It still twitches near gold.' },
+  pixiewing:   { n:'Pixie Wing',     c:'#f0a0e8', emo:'🧚', v:75,  d:'A rainbow wing that sheds glittering dust.' },
+  rimeplume:   { n:'Rime Plume',     c:'#9ad8ff', emo:'❄️', v:60,  d:'Frost-tipped feathers that never melt.' },
+  dragonscale: { n:'Dragon Scale',   c:'#d8a040', emo:'🐲', v:500, d:'Hard as steel, warm as a hearth. Rare beyond price.' },
+});
+Object.assign(MATS.horn,{v:25}); Object.assign(MATS.scale,{v:25}); Object.assign(MATS.fang,{v:20});
+// per species: extra parts, and 'only' when the body has no bones or hide (slimes, lanterns, ghosts, golems)
+const SP_PARTS = {};
+const spParts = (ids, parts, only) => ids.forEach(id=>{ SP_PARTS[id]={parts,only}; });
+spParts(['embrik'],[['cinderscale',.8]]); spParts(['pyrrak'],[['cinderscale',1],['moltenheart',.06]]); spParts(['infernax'],[['cinderscale',1.4],['moltenheart',.22]]);
+spParts(['pyrasaur'],[['cinderscale',1],['moltenheart',.12]]); spParts(['salamar'],[['cinderscale',.6]]);
+spParts(['bloblet'],[['slimejelly',1.2]],1); spParts(['gloop'],[['slimejelly',1.8],['royalgel',.04]],1); spParts(['kinggloop'],[['slimejelly',2.5],['royalgel',.25]],1);
+spParts(['toadle','bogmonarch','mossgut','mosstitan','hexling'],[['boggland',.7]]);
+spParts(['hootle','lunowl','astravian'],[['moonplume',.9]]);
+spParts(['foxfire','stormtail','raijura'],[['staticfur',.9]]);
+spParts(['gale','tempestra','voltwing'],[['galefeather',1]]);
+spParts(['batty','bloodwing'],[['leatherwing',.9],['crimsonvein',.04]]); spParts(['crimsonyx'],[['leatherwing',1.2],['crimsonvein',.22]]);
+spParts(['gobbo','gobwarlord','shiv','brutus','warchief','impish'],[['goblintusk',.8]]);
+spParts(['fangweb'],[['spidersilk',1.2]]); spParts(['clawcrab'],[['carapace',1]]);
+spParts(['lumora','gloomlamp','soulbeacon'],[['wispember',1]],1);
+spParts(['pebblet','crystagon','geolith','stonehide','gargant','goldem'],[['geodecore',.7],['ore',.6]],1);
+spParts(['ghoulie','wraithe','grimbite'],[['ectoplasm',.9]],1); spParts(['bonejack','boneking'],[['ectoplasm',.5],['bone',1.5]],1);
+spParts(['mimix','mimicore','vaultmaw'],[['mimictongue',.9],['fang',.5]],1);
+spParts(['pixella','pixiara','faeloria'],[['pixiewing',.9]],1);
+spParts(['cindra','rimewing','solfowl'],[['rimeplume',.9]]);
+spParts(['hatchling'],[['dragonscale',.12],['cinderscale',.5]]); spParts(['gildwyrm'],[['dragonscale',.3]]); spParts(['aurumnox'],[['dragonscale',.6]]);
+const MON_MATS = Object.keys(MATS).filter(k=>MATS[k].v);
 const remainsFee = sp => sp.startsWith('an_') ? 6 : 10+((SPECIES[sp]&&SPECIES[sp].fam)?SPECIES[sp].fam.indexOf(sp)*6:0);
 const roll = e => Math.floor(e) + (Math.random()<e-Math.floor(e)?1:0);
 // dismantle n remains; self=true uses your skill, knife and tree
@@ -4684,7 +4731,7 @@ function dismantle(key, n, self, focus){
     for(const [k,q] of parts){ let m=base; if(fOn) m*= PART_GROUP(k)===focus ? fUp : .6; if(self && PART_GROUP(k)==='trophy' && tb('trophy2')) m*=1.5;
       const c=roll(q*m); if(c>0) got[k]=(got[k]||0)+c; }
     if(self && parts.some(([k])=>k==='hide') && Math.random() < fx.r + b.lv*.006 + tb('butchRare')/100) got.prime=(got.prime||0)+1;
-    if(self && Math.random() < fx.r*.5 + tb('butchRare')/200){ const t=pick(['horn','scale','fang']); got[t]=(got[t]||0)+1; }
+    if(self && Math.random() < fx.r*.5 + tb('butchRare')/200){ const own=(SP_PARTS[sp]||{parts:[]}).parts.map(p=>p[0]).filter(k=>MATS[k].v); const t=pick(own.length?own:['horn','scale','fang']); got[t]=(got[t]||0)+1; }
   }
   useMat(key,n); for(const k in got) addMat(k,got[k]);
   return got; }
@@ -4733,10 +4780,24 @@ Object.assign(TB_TXT, { butchY:v=>`+${v}% butchering yield`, focus:()=>'Targeted
   butchRare:v=>`+${v}% chance of Prime Pelts and rare trophies when butchering`, trophy2:()=>'Horns, scales, fangs and feathers yield 50% more' });
 MAPS.guild1.npcs.push({ id:'gorran', x:24, y:7, sp:['R',1], vest:'#7a2a1a', name:'Butcher Gorran', portrait:'npc_gorran', walk:'gorran', dir:'left',
   onTalk:async n=>{ const has=remainsInit().length, sk=hasSkill('butcher');
-    const opts=[`Dismantle my remains${has?'':' (none)'}`, sk?"Use the butcher's block":'Learn Butchering', 'Just visiting'];
+    const opts=[`Dismantle my remains${has?'':' (none)'}`, sk?"Use the butcher's block":'Learn Butchering', 'Sell monster parts', 'Just visiting'];
     const c=await choose(has?"Brought me something? Lay it on the block.":"Remains, lad. Monsters, deer, boar, whatever you kill out there. Bring the bodies, I'll bring the knives.", opts, n.name, n.portrait);
     if(c===0) return openButchery(false);
-    if(c===1){ if(sk) return openButchery(true); await offerSkill(n,'butcher'); if(hasSkill('butcher')) openButchery(true); } } });
+    if(c===1){ if(sk) return openButchery(true); await offerSkill(n,'butcher'); if(hasSkill('butcher')) openButchery(true); }
+    if(c===2) openPartsSale(); } });
+function openPartsSale(){
+  const sc=screen('Sell Parts', ()=>save(true));
+  const draw=()=>{ sc.body.innerHTML=''; craftInit();
+    const have=MON_MATS.filter(k=>(G.mats[k]||0)>0);
+    sc.body.appendChild(el('div','card small',`Gorran buys monster parts for traders and crafters across the frontier. You have <b class="gold">${G.gold.toLocaleString()} g</b>.`));
+    if(!have.length){ sc.body.appendChild(el('div','card small','You have no monster parts to sell. Butcher remains to get them.')); return; }
+    have.forEach(k=>{ const M=MATS[k], n=G.mats[k], c=el('div','card row'); c.style.cssText='gap:10px;align-items:center';
+      c.innerHTML=`${matIc(k,40)}<div style="flex:1;min-width:0"><b>${M.n}</b> ×${n}<div class="small">${M.d||''}</div></div>`;
+      const b1=el('div','btn sm',`Sell 1 · ${M.v} g`); b1.onclick=()=>{ useMat(k,1); G.gold+=M.v; sfx('coin'); updateHud(); draw(); };
+      const col=el('div',''); col.style.cssText='display:flex;flex-direction:column;gap:4px;flex:none'; col.appendChild(b1);
+      if(n>1){ const ba=el('div','btn sm gold',`All · ${(M.v*n).toLocaleString()} g`); ba.onclick=()=>{ useMat(k,n); G.gold+=M.v*n; sfx('coin'); updateHud(); draw(); }; col.appendChild(ba); }
+      c.appendChild(col); sc.body.appendChild(c); }); };
+  draw(); }
 
 // ---------- fishing ----------
 // fish: map water type, Fishing level needed, xp, catch difficulty (0-1), night only
@@ -5093,7 +5154,7 @@ function bagSections(host, list, catOf, order, render){
     h.onclick=()=>{ BAG_FOLD[c]=!BAG_FOLD[c]; h.classList.toggle('fold'); box.style.display=BAG_FOLD[c]?'none':'flex'; }; });
 }
 const ITEM_CAT = id => { const it=ITEMS[id]||{}; return it.orb?'Contract Orbs' : it.rs?'Runestones' : it.meal?'Meals' : (it.heal||it.cure||it.revive||it.pp)?'Healing & Cures' : it.ward?'Field Items' : 'Battle & Other'; };
-const MAT_CAT = k => { const n=(MATS[k]&&MATS[k].n)||k; if(MATS[k]&&MATS[k].remains) return 'Remains'; if(/log|amber/i.test(n)) return 'Wood'; return MATS[k]&&MATS[k].meat||/raw |meat/i.test(n)?'Meat & Food' : /ore|metal|ingot|iron|copper|silver|gold|mithril|adamant|steel/i.test(n)?'Ores & Metals'
+const MAT_CAT = k => { const n=(MATS[k]&&MATS[k].n)||k; if(MATS[k]&&MATS[k].remains) return 'Remains'; if(MATS[k]&&MATS[k].v) return 'Monster Parts'; if(/log|amber/i.test(n)) return 'Wood'; return MATS[k]&&MATS[k].meat||/raw |meat/i.test(n)?'Meat & Food' : /ore|metal|ingot|iron|copper|silver|gold|mithril|adamant|steel/i.test(n)?'Ores & Metals'
   : /hide|pelt|bone|fang|claw|scale|feather|shell|horn|leather|antler|tusk/i.test(n)?'Hides & Beast Parts' : /herb|flower|root|leaf|moss|bloom|petal|mushroom|seed|lily|bark|sap/i.test(n)?'Herbs & Plants'
   : /essence|crystal|shard|gem|dust|core|ember|spark/i.test(n)?'Essences & Crystals' : 'Other'; };
 function openBag(inBattle, startTab){
@@ -5140,7 +5201,7 @@ function openBag(inBattle, startTab){
       const ks=Object.keys(MATS).filter(k=>G.mats[k]>0);
       if(!ks.length){ sc.body.appendChild(el('div','card small','No materials yet. Gather herbs and ore, and defeat monsters for drops.')); return; }
       const g=el('div',''); g.style.cssText='display:flex;flex-direction:column;gap:6px';
-      bagSections(g, ks, MAT_CAT, ['Remains','Ores & Metals','Wood','Herbs & Plants','Hides & Beast Parts','Essences & Crystals','Meat & Food'], k=>el('div','card row',`${matIc(k,36)}<div style="flex:1"><b>${MATS[k].n}</b></div><b style="color:#ffd98a">×${G.mats[k]}</b>`));
+      bagSections(g, ks, MAT_CAT, ['Remains','Monster Parts','Ores & Metals','Wood','Herbs & Plants','Hides & Beast Parts','Essences & Crystals','Meat & Food'], k=>el('div','card row',`${matIc(k,36)}<div style="flex:1"><b>${MATS[k].n}</b></div><b style="color:#ffd98a">×${G.mats[k]}</b>`));
       sc.body.appendChild(g);
     };
     draw();
@@ -10028,7 +10089,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208045640';   // stamped with a new id on every release
+const BUILD='20261208050118';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
