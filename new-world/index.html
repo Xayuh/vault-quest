@@ -650,7 +650,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
 .menuhead .small{color:#5a3a1e;opacity:1;font-weight:600}
 .menuhead .gold{color:#8a4e06!important;font-family:Cinzel,Georgia,serif;font-weight:800}
 
-.screen::before,.screen.stone::before{border:0;border-image:none;background:url(art/ui/tex_planks.webp?v=1) center top/480px auto repeat}
+.screen::before,.screen.stone::before{border:0;border-image:none;background:url(art/ui/tex_stone.webp?v=1) center top/476px auto repeat}
 .screen.stone::before{background:url(art/ui/tex_stone.webp?v=1) center top/476px auto repeat}
 #controls::before{top:-7px;height:14px;background:url(art/ui/beam.webp?v=1) 0 0/auto 100% repeat-x;box-shadow:0 3px 6px #000c,0 -1px 0 #000;filter:none}
 .dollstage>*{height:82%!important;bottom:8%!important;transform:translateX(-50%) scale(1.32)!important;transform-origin:50% 100%;filter:drop-shadow(0 6px 8px #000) drop-shadow(0 0 14px #000c)!important}
@@ -9937,7 +9937,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208043511';   // stamped with a new id on every release
+const BUILD='20261208043707';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
