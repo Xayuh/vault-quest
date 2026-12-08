@@ -3086,7 +3086,7 @@ function openTrees(tab){
 // Materials drop from battles. The Blacksmith skill unlocks the anvil, the Alchemist skill unlocks the bench.
 // Each craft gives workshop XP (levels 1-10). Your level and your skill tree shape what comes out.
 
-const matIc = (k,px) => MATS[k].i2!=null ? `<span class="uic" style="background-image:url(art/mat_icons2.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*3}px ${(px||18)*3}px;background-position:${-(MATS[k].i2%3)*(px||18)}px ${-Math.floor(MATS[k].i2/3)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].hi!=null ? huntIc(k,px) : MATS[k].gi!=null ? `<span class="uic" style="background-image:url(art/gather_icons.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*4}px ${(px||18)*3}px;background-position:${-(MATS[k].gi%4)*(px||18)}px ${-Math.floor(MATS[k].gi/4)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].ui==null && MATS[k].emo ? `<span style="display:inline-block;width:${px||18}px;font-size:${Math.round((px||18)*.85)}px;line-height:${px||18}px;text-align:center;vertical-align:middle;margin-right:2px">${MATS[k].emo}</span>` : ui2(MATS[k].ui, px||18, (MATS[k].f?'filter:'+MATS[k].f+';':'')+'margin-right:2px');
+const matIc = (k,px) => MATS[k].i3!=null ? `<span class="uic" style="background-image:url(art/mat_icons3.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*5}px ${(px||18)*4}px;background-position:${-(MATS[k].i3%5)*(px||18)}px ${-Math.floor(MATS[k].i3/5)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].i2!=null ? `<span class="uic" style="background-image:url(art/mat_icons2.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*3}px ${(px||18)*3}px;background-position:${-(MATS[k].i2%3)*(px||18)}px ${-Math.floor(MATS[k].i2/3)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].hi!=null ? huntIc(k,px) : MATS[k].gi!=null ? `<span class="uic" style="background-image:url(art/gather_icons.webp?v=1);width:${px||18}px;height:${px||18}px;background-size:${(px||18)*4}px ${(px||18)*3}px;background-position:${-(MATS[k].gi%4)*(px||18)}px ${-Math.floor(MATS[k].gi/4)*(px||18)}px;vertical-align:middle;margin-right:2px"></span>` : MATS[k].ui==null && MATS[k].emo ? `<span style="display:inline-block;width:${px||18}px;font-size:${Math.round((px||18)*.85)}px;line-height:${px||18}px;text-align:center;vertical-align:middle;margin-right:2px">${MATS[k].emo}</span>` : ui2(MATS[k].ui, px||18, (MATS[k].f?'filter:'+MATS[k].f+';':'')+'margin-right:2px');
 const MATS = {
   ore:     { n:'Iron Ore',       c:'#9aa3b5', ui:0 },
   hide:    { n:'Beast Hide',     c:'#b07a4a', ui:1 },
@@ -4698,6 +4698,7 @@ Object.assign(MATS, {
   rimeplume:   { n:'Rime Plume',     c:'#9ad8ff', emo:'❄️', v:60,  d:'Frost-tipped feathers that never melt.' },
   dragonscale: { n:'Dragon Scale',   c:'#d8a040', emo:'🐲', v:500, d:'Hard as steel, warm as a hearth. Rare beyond price.' },
 });
+['cinderscale','moltenheart','slimejelly','royalgel','boggland','moonplume','staticfur','galefeather','leatherwing','crimsonvein','goblintusk','spidersilk','carapace','wispember','geodecore','ectoplasm','mimictongue','pixiewing','rimeplume','dragonscale'].forEach((k,i)=>MATS[k].i3=i);
 Object.assign(MATS.horn,{v:25}); Object.assign(MATS.scale,{v:25}); Object.assign(MATS.fang,{v:20});
 // per species: extra parts, and 'only' when the body has no bones or hide (slimes, lanterns, ghosts, golems)
 const SP_PARTS = {};
@@ -10089,7 +10090,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208050118';   // stamped with a new id on every release
+const BUILD='20261208050717';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
