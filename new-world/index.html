@@ -1477,7 +1477,9 @@ const rnd = (a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 
 const IMG = {};
-function loadImg(src){ if(IMG[src]) return IMG[src]; const i=new Image(); i.src=src; IMG[src]=i; return i; }
+// images that fail to load (spotty mobile data) retry a few times instead of staying broken until a reload
+function retryImg(i, src){ i.onerror=()=>{ i._t=(i._t||0)+1; if(i._t<=6) setTimeout(()=>{ i.src=src+(src.includes('?')?'&':'?')+'r='+i._t; }, 600*i._t); }; i.src=src; return i; }
+function loadImg(src){ if(IMG[src]) return IMG[src]; const i=retryImg(new Image(), src); IMG[src]=i; return i; }
 ['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf','mon_whitewolf_back'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
 Object.values(SHEETS).forEach(s=>loadImg(s.src));
 
@@ -1999,7 +2001,7 @@ function pxFromSp(sp, id){
 }
 
 const WALK={}; const WALK_ROW={down:0,left:1,right:2,up:3}, WALK_COL=[1,0,2];
-function walkImg(k){ if(!WALK[k]){ const im=new Image(); im.src=`art/walk_${k}.webp`; WALK[k]=im; } const im=WALK[k]; return im.complete&&im.naturalWidth?im:null; }
+function walkImg(k){ if(!WALK[k]){ WALK[k]=retryImg(new Image(), `art/walk_${k}.webp`); } const im=WALK[k]; return im.complete&&im.naturalWidth?im:null; }
 function drawPx(c, opt, dir, frame, cx, by, tile){
   if(opt.walk){ const im=walkImg(opt.walk); if(im){ const cw=im.naturalWidth/3, ch=im.naturalHeight/4, h=tile*(opt.walkH||1.55), w=h*cw/ch;
     c.imageSmoothingEnabled=false; c.drawImage(im, WALK_COL[frame||0]*cw, (WALK_ROW[dir]||0)*ch, cw, ch, Math.round(cx-w/2), Math.round(by-h+tile*.04), Math.round(w), Math.round(h)); c.imageSmoothingEnabled=true; return; } }
@@ -7123,7 +7125,7 @@ function atkFxPlan(){ const st=heroStyle(), R=G.rune&&RUNES.find(r=>r.id===G.run
   const el=heroElem(), E=el&&el!=='Neutral'?RUNES.find(r=>r.id===el.toLowerCase()):R;  // otherwise the weapon's own element
   const w=fxImg('fx_w_'+st)?'fx_w_'+st:null, b=E&&fxImg('fx_r_'+E.id)?'fx_r_'+E.id:null;
   if(!w&&!b) return null; return { w, b, c:E?E.c:null }; }
-function preloadAtkFx(){ const st=heroStyle(), el=(heroElem()||'').toLowerCase(); ['fx_w_'+st,'fx_r_'+el].concat(G.rune?['fx_r_'+G.rune,'fx_lw_'+G.rune]:[]).forEach(k=>loadImg(`art/${k}.webp`)); }
+function preloadAtkFx(){ const st=heroStyle(), el=(heroElem()||'').toLowerCase(); ['fx_w_'+st].concat(el&&el!=='neutral'?['fx_r_'+el]:[]).concat(G.rune?['fx_r_'+G.rune,'fx_lw_'+G.rune]:[]).forEach(k=>loadImg(`art/${k}.webp`)); }
 function playStrip(side, key, o){
   o=o||{}; return new Promise(res=>{
     const tgt=$(spSel(side)), st=$('#battle .stage'); if(!tgt||!st) return res();
@@ -10371,7 +10373,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209140138';   // stamped with a new id on every release
+const BUILD='20261209154737';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
