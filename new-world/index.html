@@ -6385,6 +6385,11 @@ function nwLogErr(e){ LAST_ERR=String(e&&(e.stack||e.message)||e).slice(0,400); 
 window.addEventListener('error',e=>nwLogErr(e.error||e.message));
 window.addEventListener('unhandledrejection',e=>nwLogErr(e.reason));
 setInterval(()=>{ const f=$('#fade'); if(f && f.style.opacity==='1' && FADE_AT && performance.now()-FADE_AT>7000 && !UI_BUSY && !$('#battle') && !$('.scene')){ f.style.opacity=0; FADE_AT=0; TRANS=false; if(G) updateHud(); toast('Oops, that got stuck. '+(LAST_ERR?'Error: '+LAST_ERR.split('\n')[0].slice(0,80):'')); } }, 1000);
+// warm up the art for the places you can reach from here (doors, exits, stairs) in the background
+function preloadNear(id){ const M=MAPS[id]; if(!M) return; const near=new Set();
+  (M.warps||[]).forEach(w=>near.add(w.to)); (M.buildings||[]).forEach(b=>b.to&&near.add(b.to));
+  (M.stairs||[]).forEach(w=>w.to&&near.add(w.to)); (M.exit&&M.exit[0])&&near.add(M.exit[0]);
+  near.forEach(k=>{ if(MAPS[k]) try{ preloadMap(MAPS[k]); }catch(e){} }); }
 // wait for a map's art before revealing it, so nothing pops in late
 function preloadMap(M){
   const ims=[];
@@ -6414,7 +6419,7 @@ async function warpInner(map, x, y, stairs){
   }
   G.visited=G.visited||{}; G.visited[worldHere()]=1;
   STATIC.key=''; updateHud(); save(true);
-  await preloadMap(M); STATIC.key='';
+  await preloadMap(M); STATIC.key=''; setTimeout(()=>preloadNear(map), 400);
   mapMusic(); skyAudio(); SKY_HUD=-1; skyHud(); await fade(false); TRANS=false;
   if(M.kind==='tower' || M.kind==='dungeon') toast(M.name);
   storyOnArrive();
@@ -9471,7 +9476,7 @@ async function elricTalk(n){
 async function startWorld(isNew){
   if(G.map==='guildroom'){ G.map='hearth_tavern'; G.x=9; G.y=1; G.dir='down'; }
   if((G.map==='guild1'||G.map==='guild2') && !(G.visited&&G.visited.lumenhold)){ G.map='hearth'; G.x=5; G.y=28; G.dir='down'; }   // the Hearthvale Guild Hall became an outpost
-  setTimeout(()=>Object.values(MAPS).forEach(M=>{ try{ preloadMap(M); }catch(e){} }), 1500);
+  setTimeout(()=>preloadNear(G.map), 1500);   // only the current area and the places one step away, not the whole world
   G.quests=G.quests||{}; if(G.flags.starter && !hasSkill('tamer') && !G.quests.q_elric){ G.quests.q_elric={s:'active',c:[0]}; G.track='q_elric'; }
   $('#hud').style.display='flex'; resize(); updateHud(); skyInit(); skyHud(); mapMusic(); skyAudio(); G.team.forEach(bondInit); (G.box||[]).forEach(bondInit); gearInit(); try{ preloadAtkFx(); }catch(e){} gearRename(); contractTrim();
   nwInit().then(()=>{ if(!G) return; nwProfile(); nwCloudSave(); nwBadge(); });
@@ -10438,7 +10443,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209164203';   // stamped with a new id on every release
+const BUILD='20261209170552';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
