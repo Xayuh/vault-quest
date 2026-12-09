@@ -1083,7 +1083,7 @@ const MAPS = {
       { id:'tr_bree', onTalk:async n=>{ if(!(await offerSkill(n,SKILLS.find(s=>s.trainer==='tr_bree').id))) await say(["The fog still whispers about you. It is very annoying."],n.name,n.portrait); }, x:4, y:4, sp:['R',8], vest:'#3d5a2a', walk:'bree', portrait:'npc_bree', name:'Witch Bree', trainer:{ team:[['hexling',16],['lumora',17]], gold:560,
         intro:["Oh? Something smells of honey and old magic... You walked right through my hex garden, you oaf.","Three seasons of moonwort, flattened. You'll pay for that in sweat."], lose:"Fine, fine. Keep your boots off my moonwort next time." } },
       { id:'tr_dax', onTalk:async n=>{ if(!(await offerSkill(n,SKILLS.find(s=>s.trainer==='tr_dax').id))) await say(["Let the fire in. Never let it go out."],n.name,n.portrait); }, x:16, y:9, sp:['R',1], vest:'#7a2424', walk:'dax', portrait:'npc_dax', name:'Dragoneer Dax', trainer:{ team:[['salamar',17],['pebblet',17],['gale',18]], gold:620,
-        intro:["THERE you are! You're the one who got the drop on my dragons' eggs back at the marsh edge, aren't you?!","...Don't give me that look. Everyone who walks this boardwalk says they're innocent!"], lose:"Huh. Egg thieves don't usually fight fair. Maybe I had the wrong person." } },
+        intro:["THERE you are! You're the one who made off with my dragon eggs back at the marsh edge, aren't you?!","...Don't give me that look. Everyone who walks this boardwalk says they're innocent!"], lose:"Huh. Egg thieves don't usually fight fair. Maybe I had the wrong person." } },
     ],
     chests:[ { id:'mf1', x:20, y:1, item:'greatorb', qty:3 }, { id:'mf2', x:1, y:9, item:'revive', qty:1 } ],
   },
@@ -4255,7 +4255,7 @@ function openFaction(f, n){
 async function advTalk(n){
   guildInit(); const outpost = n && n.id==='hk_outpost';
   if(!G.flags.advJoined && outpost){
-    await say(["Oh! A new face! Sorry, sorry, one second... *papers everywhere*","There! Welcome to the Hearthvale Guild Outpost. I'm Juniper. I run things here. Well, I am things here.","Anyone who fights monsters for coin has to be registered with the Adventurers' Guild. It's the law of the frontier.",
+    await say(["Oh! A new face! Sorry, sorry, one second... *papers everywhere*","There! Welcome to the Hearthvale Guild Outpost. I'm Juniper. I run things here. Well. I'm the only one here, so I run everything.","Anyone who fights monsters for coin has to be registered with the Adventurers' Guild. It's the law of the frontier.",
       `Name: ${G.name}. Race: ${hero()?SPECIES[hero().sp].n.replace(/ Hollowborn$/,''):'Hollowborn'}. And a signature... there.`,
       "Here's your Guild ID card. Everyone starts at F-rank. Every job you finish earns Guild Points, and points earn rank.",
       "The main Guild Hall is far north, in Lumenhold. They send their bounties down to outposts like this one, so you can take jobs right here."],n.name,n.portrait);
@@ -4461,7 +4461,7 @@ async function gldTouch(){ const h=hero(); try{ await NW.sb.rpc('nw_guild_touch'
 async function registryTalk(n){
   await say(["The Guild Registry. Adventurers who want to band together register their guild here.",
     `Founding a guild costs ${GUILD_COST.toLocaleString()} gold. After that it's invite only: the leader and officers invite their friends.`,
-    "Every guild gets its own Guild Room. The door is in the lounge corner, past the stairs."],n.name,n.portrait);
+    "Every guild gets its own Guild Room. The door is in the back corner of The Hearth & Hound."],n.name,n.portrait);
   openPlayerGuild();
 }
 async function openPlayerGuild(tab0){
@@ -4509,7 +4509,7 @@ async function openPlayerGuild(tab0){
       if(!(await confirmBox(`Found [${tag}] ${name} for ${GUILD_COST.toLocaleString()} gold?`))) return;
       busy=true; const { data:r, error }=await NW.sb.rpc('nw_guild_create',{ gname:name, gtag:tag, gcolor:col, gemblem:emb }); busy=false;
       if(error || !r) return toast('The Registry is busy. Try again.');
-      if(String(r).startsWith('err:')){ const m={ 'err:in_guild':'You are already in a guild.', 'err:bad_name':'The name needs 3-22 letters.', 'err:bad_tag':'The tag needs 2-4 letters or numbers.', 'err:taken':'That name or tag is already taken.' }; return toast(m[r]||'Could not found the guild.'); }
+      if(String(r).startsWith('err:')){ const m={ 'err:in_guild':'You are already in a guild.', 'err:bad_name':'The name needs 3-22 letters.', 'err:bad_tag':'The tag needs 2-4 letters or numbers.', 'err:taken':'That name or tag is already taken.' }; return toast(m[r]||'Could not create the guild. Try again.'); }
       G.gold-=GUILD_COST; updateHud(); save(true); GLD.at=0; playJingle('item'); flashScreen();
       toast(`You founded [${tag}] ${name}!`); render(); };
     top.append(nm,tg,cr,el('div','small','Emblem'),eg,mk); top.querySelector('.small:last-of-type'); sc.body.appendChild(top);
@@ -5043,9 +5043,9 @@ function openButchery(self){
 }
 const monSprSafe = sp => { try{ return `<div style="width:44px;height:44px;flex:none">${sprDiv(monSpr(sp),'',44).outerHTML}</div>`; }catch(e){ return '<span style="font-size:30px">🦴</span>'; } };
 SKILLS.push({ id:'butcher', n:'Butchering', ic:'sk_butcher', emo:'🔪', cost:400,
-  d:"Dismantle remains yourself at Butcher Gorran's block in the Adventurers' Guild: no fee, yields that grow with your Butchering level and knife, and a skill tree for better or targeted cuts.",
+  d:"Dismantle remains yourself at Butcher Gorran's block by the Guild Outpost in Hearthvale: no fee, yields that grow with your Butchering level and knife, and a skill tree for better or targeted cuts.",
   how:"Butcher Gorran, at the butcher's yard by the Guild Outpost in Hearthvale, teaches it for 400 g.",
-  pitch:["You've hauled enough carcasses through my door to know the smell. Ever want to do it yourself?","Clean cuts, the right joint, the knife at the right angle. You'd waste less than half what I charge to waste.","400 gold and the block's yours whenever you need it."] });
+  pitch:["You've hauled enough carcasses through my door to know the smell. Ever want to do it yourself?","Clean cuts, the right joint, the knife at the right angle. Learn it, and you keep every cut instead of paying me for them.","400 gold and the block's yours whenever you need it."] });
 SKILL.butcher=SKILLS[SKILLS.length-1];
 SKILLS.push({ id:'miner', n:'Mining', ic:'sk_mining', emo:'⛏️', quest:'q_pick',
   d:'Break ore veins on the trails and in dungeons with a pickaxe. Yields grow with your Mining level, your pickaxe and the Mining skill tree.',
@@ -5206,7 +5206,7 @@ QUESTS.push(
     obj:[ {t:'mat', k:'meat', n:5, label:'Raw meat (any kind)'}, {t:'mat', k:'bone', n:2} ],
     reward:{ skill:'cook' },
     pitch:["Out of my kitchen, unless you're bringing something! Oh. You look like you can hunt.","My larder's empty. Five cuts of raw meat (venison, pork, poultry, any kind) and two Bones would get the stewpot going again.","Bring them and I'll show you how to cook proper food. A good meal does more for a fighter than any potion."],
-    nag:["Deer and boar give the most meat. Bones come from the bigger animals. Gorran out front will cut up whatever you bring in."],
+    nag:["Deer and boar give the most meat. Bones come from the bigger animals. Gorran, out by the Guild Outpost, will cut up whatever you bring in."],
     done:["Look at that! Fresh as morning.","Now watch. Hot pan, a pinch of herb, and never rush the meat.","There. Cook in the field from your Menu, and eat from your Bag before a big fight."] },
 );
 QUESTS.slice(-2).forEach(q=>{ QUEST[q.id]=q; });
@@ -5694,7 +5694,7 @@ async function openDeedHall(){
   await say(["Welcome to the Deed Hall.","The cozy house by the pond is for sale. It comes with a bed to rest your team and a Storage Chest for extra monsters."],'Clerk Odalys','npc_odalys');
   const c=await choose(`Buy the house for ${HOUSE_PRICE.toLocaleString()}g? (You have ${G.gold.toLocaleString()}g)`,['Buy it!','Not now'],'Clerk Odalys','npc_odalys');
   if(c!==0) return;
-  if(G.gold<HOUSE_PRICE) return say(["Hmm, you're a bit short. Battle tamers and explore dungeons to earn more gold!"],'Clerk Odalys','npc_odalys');
+  if(G.gold<HOUSE_PRICE) return say(["Hmm, you're a bit short. Win battles and explore dungeons to earn more gold!"],'Clerk Odalys','npc_odalys');
   G.gold-=HOUSE_PRICE; G.house=true; save(true);
   await say(["Congratulations, homeowner! Here's your key.","Hearth & Home next door sells furniture to decorate it."],'Clerk Odalys','npc_odalys');
 }
@@ -6656,7 +6656,7 @@ const TOOL_ROW = { pick:0, hatchet:1, rod:2, pan:3, knife:4 };
 const toolIc = (k,tier,px) => { px=px||40; const q=Math.round(px*.86), t=Math.max(0,tier);
   return `<span class="tic" style="--c:${tier>=0?TOOL_TIERS[tier].c:'#5a4a3a'};width:${px}px;height:${px}px"><span style="display:block;width:${q}px;height:${q}px;background:url(art/tool_icons.webp?v=1) ${-t*q}px ${-TOOL_ROW[k]*q}px/${q*6}px ${q*5}px no-repeat;${tier<0?'filter:grayscale(1) brightness(.45);opacity:.6':''}"></span></span>`; };
 function skLevel(sk){ return sk==='cook' ? cookInit().lv : sk==='fish' ? fishInit().lv : (gathInit()[sk]||{lv:1}).lv; }
-function toolHow(k){ return { hatchet:'Buy one at a Vault Mart to start woodcutting.', pick:'Learn Mining from Hadrik ("Tools of the Trade"); it comes with a pickaxe.', rod:'Learn Fishing from Old Pike at the Hearthvale pond.', pan:'Learn Cooking from Cook Marta in the Guild Hall.', knife:'' }[k]; }
+function toolHow(k){ return { hatchet:'Buy one at a Vault Mart to start woodcutting.', pick:'Learn Mining from Hadrik ("Tools of the Trade"); it comes with a pickaxe.', rod:'Learn Fishing from Old Pike at the Hearthvale pond.', pan:'Learn Cooking from Cook Marta at The Hearth & Hound in Hearthvale.', knife:'' }[k]; }
 function toolsCard(redraw){
   const t=toolsInit(), c=el('div','card toolcard'); c.appendChild(el('div','tt-title','Tools'));
   Object.entries(TOOL_KINDS).forEach(([k,K])=>{ const tr=t.eq[k]!=null?t.eq[k]:-1, T=tr>=0?TOOL_TIERS[tr]:null, n=(t.own[k]||[]).length;
@@ -8072,7 +8072,7 @@ async function storyOnArrive(){
       'The crown has a word for people with cores: Hollowborn. "Demons in human skin." Their crystals glow red near folk like you.',
       'Out here, nobody owns a crystal. Hearthvale takes in anyone who keeps the peace — dragon-kin, elves, wolf-folk, fairies. Folk like me.'],'Warden Elric','npc_elric');
     await say(['And before you ask why you\'re built like a child: the crossing eats years. It always has.',
-      'Whatever lived you had under the other sky stays there. Every soul that comes through lands about twelve. The age our own young ones wake their first gift.',
+      'Whatever life you had under the other sky stays there. Every soul that comes through lands at about twelve. The age our own young ones wake their first gift.',
       'Your classmates in the capital will look the same. Don\'t let it fool you. They\'ll still remember everything. So will you.'],'Warden Elric','npc_elric');
     await starterScene();
   }
@@ -8134,7 +8134,7 @@ async function pondDream(){
   if(first){
     await say(['Wait. Was that… a dream?','The classroom, the fall, the monster…','Yeah. Yeah, it had to be. I must have dozed off in class again.'],nm);
     await N(['You look down at the water.','The stranger with the wrong-colored hair looks back.','Your chest hums. That second heartbeat is still there.']);
-    await say(["…It wasn't a dream.","I passed out out there. Anything could have just… taken me."],nm);
+    await say(["…It wasn't a dream.","I blacked out. Anything could have just… taken me."],nm);
   } else {
     await say(['Again… back at the pond.','I keep waking up here. Whatever this core is, it keeps dragging me back.'],nm);
   }
@@ -8274,7 +8274,7 @@ Object.assign(MAPS, {
     warps:[ {x:0,y:16,to:'hearth',tx:20,ty:11}, {x:10,y:0,to:'sanctuary',tx:7,ty:10}, {x:11,y:0,to:'sanctuary',tx:7,ty:10} ],
     npcs:[
       { id:'tw_sold1', x:5, y:9, sp:['R',3], vest:'#8a8a9a', name:'Crown Soldier', portrait:'npc_soldier', walk:'soldier', walkH:1.8, trainer:{ team:[['howlfang',40],['dreadarmor',41]], gold:1800,
-        intro:["By order of the Hero of Light, this forest is closed. Wolves, foxes, and anything with a core.","...Red eyes. You're it. Ren's going to promote me for this."], lose:"Ugh… the den. We burned the den two nights ago. Whatever you're looking for, it's deeper." } },
+        intro:["By order of the Hero of Light, this forest is closed. Wolves, foxes and anything with a core get shot on sight.","...Red eyes. You're it. Ren's going to promote me for this."], lose:"Ugh… the den. We burned the den two nights ago. Whatever you're looking for, it's deeper." } },
       { id:'tw_sold2', x:16, y:4, sp:['R',1], vest:'#8a8a9a', name:'Hero-Rank Sergeant', portrait:'npc_soldier', walk:'soldier', walkH:1.8, trainer:{ team:[['warchief',42],['lunarfang',42],['gargant',43]], gold:2200,
         intro:["Sir Ren said the Hollowborn would come here. Said it'd follow the grief like a dog follows a scent.","I didn't believe him. Now I do."], lose:"You… you didn't finish me. Why?" } },
     ],
@@ -8507,7 +8507,7 @@ async function oldFaces(n){
     const t={ id:'h_daisho', name:'Daiki & Sho', portrait:D, sp:['R',1], trainer:{ team:[['gobwarlord',39],['howlfang',40],['brutus',40]], gold:2000,
       intro:["Furniture doesn't get to say no!","Get it, Daiki! Use the stuff the princess gave us!"], lose:"This— this isn't fair! We're HEROES! We got the GEAR!" } };
     await trainerBattle(t);
-    if(!G.flags.beat_h_daisho) return say(["Daiki and Sho are laughing again. You'll have to try again."]);
+    if(!G.flags.beat_h_daisho) return say(["Daiki and Sho are laughing. Get up and try again."]);
   }
   if(!G.flags.beat_h_ember){
     await say(["*A girl with fiery red hair in a high ponytail steps between you and the two fallen heroes. Her sword ignites along the blade.*"]);
@@ -8730,8 +8730,8 @@ MAPS.brookhollow.signs.push({ x:20, y:7, text:'EAST — The Silver Road to Sylva
   g.npcs.push({ id:'br_haruto', x:hx[0], y:hx[1], sp:['R',2], vest:'#e8e0c8', name:'Haruto', portrait:'npc_haruto', walk:'haruto', hideIf:g=>!g.flags.stonehide_done,
     trainer:{ team:[['howlfang',50],['lunarfang',51],['gargant',50]], gold:3400,
       intro:["You took my beast. Do you know what Dorne does to handlers who lose their beast?","…We sat in the same classroom. That doesn't mean anything here. Nothing from there means anything here."],
-      lose:"Everything feels it… Shut up. Just go." },
-    afterWin:async()=>{ await say(["*Haruto's chains fall slack. His hands are shaking.*","The crown gave me a gift. Light-chains. Anything I bind, does what I say.","You think I like it? It's the only thing here that does what I say."],'Haruto','npc_haruto');
+      lose:"Everything I chain feels it when the chain breaks… Shut up. Just go." },
+    afterWin:async()=>{ await say(["*Haruto's chains fall slack. His hands are shaking.*","The crown gave me a gift. Light-chains. Anything I bind does what I say.","You think I like it? It's the only thing here that does what I say."],'Haruto','npc_haruto');
       await say(["Dorne's ledger says the beast was worth four hundred crowns. You know what it says about me?","…Nothing. I'm not in the ledger. Handlers aren't."],'Haruto','npc_haruto');
       await N(["On the far ridge, a man with a scarred hand watches you leave. He doesn't follow.","Corvin Hale. He was standing on the dragon's body when you first felt him. Red, from a man.","He says one word to the Huntmaster, and the Hunt pulls back: \"West.\""]);
       await say(["They're not done with us. Men like that don't let go of a scent.","East. Greywater Fork. Then the capital."],'Nyle','npc_nyle');
@@ -8806,7 +8806,7 @@ async function halvardScene(n){
   await say(["*The White Wolf stands over Nyle, the size of a horse, pure white, black-and-violet flame curling from its paws.*","*Halvard leaves the field laughing. \"Come north when you're tired of them, pup.\"*"],'The White Wolf','npc_whitewolf');
   await N(["The wolf drives the demons off Ember's squad. It turns toward the Hunt's rise, and your core screams: HUNT THEM.","You don't. You turn away.","Dorne closes his ledger and retreats. Corvin Hale watches the dark flame for a long time, then slips away alone."]);
   await say(["*You come back to Sune's voice. Human. Shaking. Starving.*","*Nyle throws his coat over your shoulders without a word.*"]);
-  await say(["*Ember Von Ashford stands over you with a thin silver collar in her hand. The quiet collar. The crown's order: bring him in.*","…You drove them off my squad. Sergeant Holm would be dead."],'Ember Von Ashford','npc_ember');
+  await say(["*Ember Von Ashford stands over you with a thin silver collar in her hand. The quiet collar. The crown's order: bring him in.*","…You drove them off my squad. Sergeant Holm would be dead without you."],'Ember Von Ashford','npc_ember');
   await say(["*She looks at the collar for a long time. Then she puts it away.*","A debt is a debt. This is the only one I'll ever owe you."],'Ember Von Ashford','npc_ember');
   G.flags.ember_debt=1;
   await say(["It talked. Demons don't talk.","…Who told us that?"],'Nyle','npc_nyle');
@@ -9198,7 +9198,7 @@ async function wrenStudy(n){
   await say(["You get to keep living with that."],G.name);
   G.flags.wren_done=1; G.flags.festival_ready=1; STATIC.key=''; save(true);
   await warpTo('sylvaris',4,5);
-  await say(["The islands. All seven of them. They're held up by hearts like hers.","…After the vault, I'm going to Greyhold. My mother might be there. Whatever you say."],'Sune','npc_sune');
+  await say(["The islands. All seven of them. They're held up by hearts like hers.","…After the vault, I'm going to Greyhold. My mother might be there. I'm going whether you come or not."],'Sune','npc_sune');
   storyCheck();
 }
 
@@ -10491,7 +10491,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209203433';   // stamped with a new id on every release
+const BUILD='20261209203623';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
