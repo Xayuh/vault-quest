@@ -971,9 +971,9 @@ const MAPS = {
       'T.........==.........T',
       'T.........==.........T',
       'T====================T',
-      'T..f......==.........T',
       'T.........==.........T',
-      'T....f....==.........T',
+      'T.........==.........T',
+      'T.........==.........T',
       'T.........==.........T',
       'T====================T',
       'T.f................f.T',
@@ -989,14 +989,13 @@ const MAPS = {
       { kind:'house', x:13, y:13, w:5, h:3, door:[15,15],label:'Your House' },
       { kind:'jewel', x:6, y:18, w:3, h:3, door:[7,20], label:'Gem Atelier', to:'hearth_jewel', noArt:1, banDy:-.4 },
       { kind:'outpost', x:3, y:24, w:5, h:4, door:[5,27], label:'Guild Outpost', to:'hearth_outpost', art:'bld_outpost', artW:5.2, artDx:-.35 },
+      { kind:'barracks', x:3, y:29, w:5, h:4, door:[5,32], label:"Wardens' Barracks", to:'hearth_barracks', art:'bld_barracks', artW:5.4, artDx:-.2 },
       { kind:'tavern', x:14, y:24, w:5, h:4, door:[16,27], label:'The Hearth & Hound', to:'hearth_tavern', art:'bld_tavern', artW:5.6, artDx:-1.5 },
     ],
     warps:[ {x:10,y:0,to:'route1',tx:10,ty:20}, {x:11,y:0,to:'route1',tx:11,ty:20} ],
     npcs:[
-      { id:'warden', x:7, y:8, sp:['R',2], vest:'#2e3360', walk:'elric', portrait:'npc_elric', name:'Warden Elric',
+      { id:'warden', x:7, y:8, sp:['R',2], vest:'#2e3360', walk:'elric', portrait:'npc_elric', name:'Warden Elric', hideIf:g=>!!(g.flags&&g.flags.tour&&g.tAbs!=null&&isNight()),
         talk:g=>["Stay safe out there."], onTalk:n=>elricTalk(n) },
-      { id:'kid1', x:13, y:10, sp:['Y',13], walk:'mira', walkH:1.3, portrait:'npc_mira', name:'Mira',
-        talk:g=>[ g.skills && g.skills.tamer ? "You're a TAMER now?! Weaken a Tamable one, then offer it a Contract Scroll! The others won't take one! If it likes you, it fights right beside you!" : "Wild monsters hide in the tall grass! Elric says only an adventurer with the Tamer skill can make contracts. Someday that's gonna be me!" ] },
       { id:'old1', x:9, y:15, sp:['R',9], walk:'fenna', portrait:'npc_fenna', name:'Fenna',
         talk:g=>[ g.house ? "Your place looks lovely, dear. Pell at Hearth & Home has new pieces in, if you ask me. Which you didn't." : "That cottage by the pond's still for sale. Odalys at the Deed Hall has the papers. Don't let her rush you." ],
         onTalk:async n=>{ await say([...n.talk(G), hasSkill('alchemist')?"Still brewing with Liora? Good. Keep that bench warm.":"Liora's Apothecary down south will teach you to brew your own potions."],n.name,n.portrait); } },
@@ -1309,6 +1308,32 @@ async function npcGreet(n){
   if(!G.met[n.id]){ G.met[n.id]=1; G.greet[n.id]=today; return say(V.meet, n.name, n.portrait); }
   if(G.greet[n.id]===today || !V.day) return;
   G.greet[n.id]=today; return say([V.day[Math.floor(Math.random()*V.day.length)]], n.name, n.portrait);
+}
+// ---------- Wardens' Barracks: Elric and Mira's home ----------
+mkRoom('hearth_barracks',"Wardens' Barracks",['hearth',5,33],{ room:'guild', props:[['pr_gfire',1,1,2.3],['pr_fban_pact',4.7,0,1.1],['pr_gtrophy',6.3,0,2.4],['pr_gwar',3.4,3,3.6],['pr_heal_1',8.6,1,1.15],['pr_heal_1',8.6,4,1.15],['pr_gpact',1,4,1.5],['pr_hall_6',1.2,6,1],['pr_decor_7',7.4,3.6,.75]],
+  keeper:{ id:'kid1', x:6, y:5, sp:['Y',13], walk:'mira', walkH:1.3, portrait:'npc_mira', name:'Mira', onTalk:n=>miraTalk(n) }, });
+MAPS.hearth_barracks.npcs.push({ id:'warden_home', x:2, y:3, sp:['R',2], vest:'#2e3360', walk:'elric', portrait:'npc_elric', name:'Warden Elric', hideIf:g=>!(g.tAbs!=null&&isNight()),
+  talk:g=>[ g.flags.miraPet ? pick(["She talks to that slime more than she talks to me. ...Good.","Puddle ate a boot. My boot. I'm told this is my fault.","Sit by the fire a while. Roads keep till morning."]) : pick(["Off duty. Mostly. A warden's never all the way off duty.","Mira's been reading my old tamer notes again. Thinks I don't notice.","Fire's warm. Sit, if you like. Morning comes early."]) ] });
+MAPS.hearth_barracks.pets=[ { sp:'bloblet', x:7, y:5, name:'Puddle', cond:()=>G.flags.miraPet } ];
+async function miraTalk(n){
+  const st=qState('q_mira');
+  if(st && st.s==='done') return say([pick(["Puddle learned to bounce on command! Well. On every command. Also when there's no command.","Elric pretends he doesn't like Puddle. He saved him the crust off his bread this morning.","When I'm big, me and Puddle are gonna be wardens. Real ones!","Thank you for showing me how. I'm gonna remember every bit."])], n.name, n.portrait);
+  if(!hasSkill('tamer')) return say(["You're not a Tamer yet? Elric says you have to prove yourself on the trail first. He made me promise not to pester you till you can.","...So go do that! Then come back! Please!"], n.name, n.portrait);
+  return questTalk(n,'q_mira');
+}
+// after the third Tamable: the contract, then Elric walks in
+async function miraFinale(n){
+  await say(["You did it! I watched every single one from behind the fence. Okay. My turn!"], n.name, n.portrait);
+  await fade(true); await sleep(300); await fade(false);
+  await say(["*You follow Mira out to the tall grass north of town. A little Bloblet wobbles out of the weeds and freezes when it sees her.*"]);
+  await say(["Easy... easy. I'm not gonna hurt you.","Do you... want to be partners?","*She holds the Contract Scroll out with both hands, and keeps it steady. The scroll glows, and the Bloblet bounces straight into her arms.*","I'm calling you Puddle!"], n.name, n.portrait);
+  await say(["Mira. That scroll was in my desk drawer."], 'Warden Elric', 'npc_elric');
+  await say(["...I borrowed it?"], n.name, n.portrait);
+  await say(["*a long sigh*","A contract isn't a toy. That little one trusts you with its life now. You don't get to forget that. Not once.","...You held the scroll steady, though. Didn't rush it. That's more than most grown tamers manage."], 'Warden Elric', 'npc_elric');
+  await say(["*He turns to you, and takes the faded collar down from its nail by the kennel.*","This was Ash's. Best wolfhound in the kingdom. Took a crown arrow meant for me, twenty years back.","It's hung on that nail long enough. It should go with someone who's still walking the roads. Thank you for watching her."], 'Warden Elric', 'npc_elric');
+  await say(["You never told ME his name!"], n.name, n.portrait);
+  await say(["Now you know. Go feed your slime."], 'Warden Elric', 'npc_elric');
+  G.flags.miraPet=1; addItem('orb',-1);
 }
 mkRoom('hearth_tavern','The Hearth & Hound',['hearth',16,28],{ room:'guild', props:[['pr_gfire',1,1,2.3],['pr_decor_5',3.4,1,1.1],['pr_gbar',2.6,3,4.8],['pr_gtable',6.6,4.3,2.25],['pr_mart_7',9.1,4.2,1.3],['pr_hall_6',1,5,1.4,null,'gbank'],['pr_gdoor',8.88,0,1.24,0.02]],
   keeper:{ id:'tv_hask', x:7, y:3, sp:['R',5], vest:'#4a4a4a', name:'Veteran Hask', portrait:'npc_hask', walk:'hask',
@@ -3483,6 +3508,13 @@ const QUESTS = [
     pitch:["Hah! You pay sticker price every time, don't you? Breaks my heart.","Tell you what. Gobbos jumped my supply cart on Whisperwood Trail and shredded my ledger. Every debt I'm owed is on those pages!","Bring back three pages. Then sell me something you found out there, and I'll show you how a real merchant does business."],
     nag:["Gobbos stuff anything shiny in their pouches. Beat enough of them and the pages will turn up."],
     done:["My ledger! Ha, look, the Miller still owes me forty gold.","Alright, lesson one: never take the first price. Lesson two: never GIVE the first price. Lesson three..."] },
+  { id:'q_mira', title:'A Partner for Mira', giver:'Mira', where:"Wardens' Barracks, Hearthvale",
+    blurb:"Mira wants a partner of her own. Show her how a Tamer works, and bring a Contract Scroll for her first try.",
+    obj:[ {t:'count', f:()=>Math.min(1,(G.bag&&G.bag.orb)||0), n:1, label:'Carry a Contract Scroll for Mira'}, {t:'kill', pet:1, n:3, label:'Weaken Tamables in the wild (Mira is watching)'} ],
+    reward:{ charm:'elric' },
+    pitch:["Can I tell you a secret? I want a partner. A real one, like Elric used to have.","Elric says I'm too little. But I've read every page of his old tamer notes. Twice!","If you show me how it's done, I'll make my own contract. Beat three Tamables out in the wild so I can watch how you wear them down. I'll stay behind the fence, promise!","And bring a Contract Scroll. Elric keeps his locked up. Mostly."],
+    nag:["Three Tamables, and a Contract Scroll! I'm watching from the fence!"],
+    done:["Okay okay okay. I'm ready."] },
   { id:'q_pick', title:'Tools of the Trade', giver:'Forgemaster Hadrik', where:'Hearthvale Forge', skill:'miner',
     blurb:'You can\'t break ore out of rock with bare hands. Bring Hadrik the makings of a pickaxe and he\'ll forge you one.',
     obj:[ {t:'mat', k:'ore', n:3}, {t:'mat', k:'hide', n:2}, {t:'kill', type:'Earth', n:2, label:'Defeat Earth monsters'} ],
@@ -3543,7 +3575,9 @@ function startQuest(id){
   toast(`New quest: ${qDef(id).title}`); questHud(); save(true);
 }
 async function finishQuest(id, n){
-  const q=qDef(id); G.quests[id].s='done';
+  const q=qDef(id);
+  if(id==='q_mira') await miraFinale(n);
+  G.quests[id].s='done';
   q.obj.forEach(o=>{ if(o.t==='mat') useMat(o.k,o.n); });
   if(G.track===id){ const nx=qActive()[0]; G.track=nx?nx.id:null; }
   const r=q.reward, lines=[];
@@ -3552,7 +3586,8 @@ async function finishQuest(id, n){
   if(r.gp||r.rep||r.cgp){ for(const t of guildReward(q)) lines.push(t); }
   if(r.skill){ G.skills=G.skills||{}; G.skills[r.skill]=1; flashScreen(); lines.push(`You learned the ${SKILL[r.skill].n} skill!`, SKILL[r.skill].d); }
   if(r.pickaxe){ G.flags.pickaxe=1; flashScreen(); lines.push('Hadrik forged you a Pickaxe!', 'You can now mine ore veins on the trails and in the dungeons.'); }
-  if(!r.skill && !r.pickaxe && typeof makeGear==='function'){ const lv=hero()?hero().lvl:5; const g=makeGear(lv, q.trial?2:(q.elite?1:0), null, 'quest'); G.gear.bag.push(g); lines.push(`Reward gear: ${g.name} (${GRAR[g.r].n}).`); }
+  if(r.charm==='elric' && typeof makeGear==='function'){ const lv=hero()?hero().lvl:5; const g=makeGear(lv, 2, 'charm', 'quest'); g.name="Ash's Collar"; g.stat='catch'; G.gear.bag.push(g); lines.push(`You received Ash's Collar (${GRAR[g.r].n} charm, ${gearStatLine(g)}).`); }
+  if(!r.skill && !r.pickaxe && !r.charm && typeof makeGear==='function'){ const lv=hero()?hero().lvl:5; const g=makeGear(lv, q.trial?2:(q.elite?1:0), null, 'quest'); G.gear.bag.push(g); lines.push(`Reward gear: ${g.name} (${GRAR[g.r].n}).`); }
   updateHud(); questHud();
   await say([`${q.tag?q.tag[0].toUpperCase()+q.tag.slice(1):'Quest'} complete: ${q.title}`, ...lines]);
   if(G.dynq && G.dynq[id]){ delete G.dynq[id]; delete G.quests[id]; }
@@ -5423,7 +5458,7 @@ const ROUTES=[['hearthvale','saltmere','Salt Road'],['hearthvale','whisperwood',
 // town maps reachable from a place on the world map
 const TOWN_MAPS={ hearthvale:['hearth'], duskmoor:['dusk'], saltmere:['saltmere'], mistwood:['mistwood'], brookhollow:['brookhollow'], lumenhold:['sylvaris','sylvaris_gate','weir'] };
 const BICON_ART=loadImg('art/icons_buildings.webp');
-const BICON={ heal:[0,'✚','Healing Shrine'], mart:[1,'🛒','Shop'], guild:[2,'⚔','Guild'], hall:[2,'⚔','Guild Hall'], forge:[3,'⚒','Blacksmith'], alch:[4,'⚗','Alchemist'], jewel:[5,'💎','Jeweler'], decor:[6,'🛋','Decor Shop'], house:[7,'🏠','Home'], tower:[8,'🗼','Tower'], cave:[9,'🕳','Dungeon'], tavern:[10,'🍺','Tavern'], exit:[11,'➜','Road'], stable:[11,'🐴','Stables'], outpost:[2,'⚔','Guild Outpost'] };
+const BICON={ heal:[0,'✚','Healing Shrine'], mart:[1,'🛒','Shop'], guild:[2,'⚔','Guild'], hall:[2,'⚔','Guild Hall'], forge:[3,'⚒','Blacksmith'], alch:[4,'⚗','Alchemist'], jewel:[5,'💎','Jeweler'], decor:[6,'🛋','Decor Shop'], house:[7,'🏠','Home'], tower:[8,'🗼','Tower'], cave:[9,'🕳','Dungeon'], tavern:[10,'🍺','Tavern'], exit:[11,'➜','Road'], stable:[11,'🐴','Stables'], outpost:[2,'⚔','Guild Outpost'], barracks:[2,'🛡',"Wardens' Barracks"] };
 function bIcon(k,px){ const b=BICON[k]||BICON.house; if(BICON_ART.complete&&BICON_ART.naturalWidth) return `<span class="bic" style="width:${px}px;height:${px}px;background:url(art/icons_buildings.webp) ${(b[0]%4)*100/3}% ${Math.floor(b[0]/4)*50}%/400% 300% no-repeat"></span>`;
   return `<span class="bic emo" style="width:${px}px;height:${px}px;font-size:${px*.55}px">${b[1]}</span>`; }
 function openWorldMap(){
@@ -6031,7 +6066,7 @@ function drawBuilding(c,b,s,over){
     c.fillStyle=b.dark?'#635f73':'#93806a'; c.beginPath(); c.ellipse(x+w*.3,y+s*.6,w*.18,s*.3,0,0,7); c.fill(); c.beginPath(); c.ellipse(x+w*.75,y+s*.9,w*.15,s*.3,0,0,7); c.fill();
     const dx=b.door[0]*s, dy=b.door[1]*s; c.fillStyle='#0a0606'; c.beginPath(); c.moveTo(dx-s*.15,dy+s); c.lineTo(dx-s*.15,dy+s*.4); c.arc(dx+s*.5,dy+s*.4,s*.65,Math.PI,0); c.lineTo(dx+s*1.15,dy+s); c.fill();
   } else {
-    const roof={heal:'#e0567a',mart:'#3a78d0',hall:'#8a5a2a',decor:'#3a9a5a',house:'#c0392b',forge:'#4a4a52',alch:'#7a4ab0',stable:'#7a4a2a',outpost:'#2e5a3a',tavern:'#8a3a1a'}[b.kind];
+    const roof={heal:'#e0567a',mart:'#3a78d0',hall:'#8a5a2a',decor:'#3a9a5a',house:'#c0392b',forge:'#4a4a52',alch:'#7a4ab0',stable:'#7a4a2a',outpost:'#2e5a3a',tavern:'#8a3a1a',barracks:'#4a5a3a'}[b.kind];
     c.fillStyle='#00000040'; c.fillRect(x+s*.15,y+h-s*.1,w,s*.2);
     const wy=y+h*.42; c.fillStyle=b.kind==='house'?'#e9d2a8':'#f1e6d0'; c.fillRect(x+s*.1,wy,w-s*.2,h-(wy-y));
     c.fillStyle='#00000018'; c.fillRect(x+s*.1,wy,w-s*.2,s*.15);
@@ -6046,7 +6081,7 @@ function drawBuilding(c,b,s,over){
     // emblem
     const ex=x+w/2, ey=y+(wy-y)*.55; c.fillStyle='#fff'; c.beginPath(); c.arc(ex,ey,s*.32,0,7); c.fill();
     c.fillStyle=roof; c.font=`bold ${s*.38}px sans-serif`; c.textAlign='center'; c.textBaseline='middle';
-    c.fillText({heal:'✚',mart:'◈',hall:'✉',decor:'❦',house:'⌂',forge:'⚒',alch:'⚗',stable:'♞',outpost:'⚔',tavern:'🍺'}[b.kind]||'',ex,ey+1);
+    c.fillText({heal:'✚',mart:'◈',hall:'✉',decor:'❦',house:'⌂',forge:'⚒',alch:'⚗',stable:'♞',outpost:'⚔',tavern:'🍺',barracks:'🛡'}[b.kind]||'',ex,ey+1);
     if(b.kind==='house' && !G.house){ c.fillStyle='#8a5a2a'; c.fillRect(x+w-s*.55,y+h-s*.75,s*.08,s*.6); c.fillStyle='#fff3d6'; c.fillRect(x+w-s*1.05,y+h-s*.95,s*1.0,s*.4); c.fillStyle='#c0392b'; c.font=`bold ${s*.2}px sans-serif`; c.fillText('FOR SALE',x+w-s*.55,y+h-s*.74); }
   }
   // label
@@ -6192,6 +6227,11 @@ function render(t){
       ents.push({y:fy-.01,d:()=>{ drawShadow(c,fcx,fby-s*.05,s*.8);
         if(wim){ const cw=wim.naturalWidth/3, ch=wim.naturalHeight/4, h=s*(SPECIES[fm.sp].walkH||[.95,1.15,1.4][formIdx(fm)]), w=h*cw/ch; c.imageSmoothingEnabled=false; c.drawImage(wim, WALK_COL[wf]*cw, (WALK_ROW[FOL.dir||'down']||0)*ch, cw, ch, Math.round(fcx-w/2), Math.round(fby-h+s*.04), Math.round(w), Math.round(h)); c.imageSmoothingEnabled=true; }
         else drawPxMon(c, up&&BACKS[fm.sp]?BACKS[fm.sp]:monSpr(fm.sp), fcx, fby, s*.85); }}); } }
+  (m.pets||[]).forEach(pt=>{ if(pt.cond && !pt.cond()) return;
+    const pcx2=ox+pt.x*s+s/2, pby2=oy+pt.y*s+s*.95-Math.abs(Math.sin(t/260))*s*.06, wim=TAME_WALK.has(pt.sp)?walkImg('t_'+pt.sp):null;
+    ents.push({y:pt.y,d:()=>{ drawShadow(c,pcx2,pby2-s*.05,s*.7);
+      if(wim&&wim.complete&&wim.naturalWidth){ const cw=wim.naturalWidth/3, ch=wim.naturalHeight/4, h=s*(SPECIES[pt.sp].walkH||.95), w=h*cw/ch; c.imageSmoothingEnabled=false; c.drawImage(wim, WALK_COL[0]*cw, 0, cw, ch, Math.round(pcx2-w/2), Math.round(pby2-h+s*.04), Math.round(w), Math.round(h)); c.imageSmoothingEnabled=true; }
+      else drawPxMon(c, monSpr(pt.sp), pcx2, pby2, s*.8); }}); });
   drawParty(ents,c,ox,oy,s,t);
   const pcx=ox+px*s+s/2, pby=oy+py*s+s*.95;
   ents.push({y:py,d:()=>{
@@ -9305,7 +9345,7 @@ const TOUR = [
     "So they send her the scraps, twice the paperwork, and an inspector every season to find fault. She works herself to the bone and still smiles at every soul who walks in.",
     "This town looks out for her. Marta sends soup, Gorran hauls her crates, my wardens walk her home after dark. You'd do well to be kind to her too."] },
   { p:[9,28], e:[10,28], d:'left', l:["That's Gorran, the butcher. Bring him the remains of whatever you hunt and he'll turn them into meat, hide and bone. For a fee, or he'll teach you to do it yourself."] },
-  { p:[14,33], e:[13,33], d:'right', l:["Down at the south end, the stables. Dorran will drive you to any town you've already found, for a fare. Saves the boots."] },
+  { p:[14,33], e:[13,33], d:'right', l:["Down at the south end, the stables. Dorran will drive you to any town you've already found, for a fare. Saves the boots.","And across the road, the Wardens' Barracks. That's home. Mine, and Mira's. Knock if you need me."] },
   { p:[15,28], e:[14,28], d:'up', l:["And last, the most important building in town. The Hearth & Hound.","Marta cooks, Hask tells war stories nobody asked for, and Registrar Tobin signs up adventurers who want to found their own party.","That's Hearthvale. Small, but it's ours."] },
 ];
 async function elricTour(){
@@ -9390,7 +9430,7 @@ const WORLD_NAME = { hearthvale:'Hearthvale', duskmoor:'Duskmoor', saltmere:'Sal
 function roadHops(a,b){ if(a===b) return 0; const adj={}; ROUTES.forEach(([x,y])=>{ (adj[x]=adj[x]||[]).push(y); (adj[y]=adj[y]||[]).push(x); });
   const seen={[a]:0}, q=[a]; while(q.length){ const c=q.shift(); for(const n of adj[c]||[]) if(seen[n]==null){ seen[n]=seen[c]+1; if(n===b) return seen[n]; q.push(n); } } return 9; }
 const coachFee = hops => 40 + hops*45;
-BLD_IMG.bld_stable=loadImg('art/bld_stable.webp?v=2'); BLD_IMG.bld_stable_bh=loadImg('art/bld_stable_bh.webp?v=1'); BLD_IMG.bld_dock_wr=loadImg('art/bld_dock_wr.webp?v=1'); BLD_IMG.bld_outpost=loadImg('art/bld_outpost.webp?v=9'); BLD_IMG.bld_tavern=loadImg('art/bld_tavern.webp?v=9');
+BLD_IMG.bld_stable=loadImg('art/bld_stable.webp?v=2'); BLD_IMG.bld_barracks=loadImg('art/bld_barracks.webp?v=1'); BLD_IMG.bld_stable_bh=loadImg('art/bld_stable_bh.webp?v=1'); BLD_IMG.bld_dock_wr=loadImg('art/bld_dock_wr.webp?v=1'); BLD_IMG.bld_outpost=loadImg('art/bld_outpost.webp?v=9'); BLD_IMG.bld_tavern=loadImg('art/bld_tavern.webp?v=9');
 if(MAPS.sylvaris){ MAPS.sylvaris.buildings.push({ kind:'guild', x:14, y:6, w:6, h:3, door:[16,8], label:"Adventurers' Guild Hall", to:'guild1', art:'bld_guild', artW:5.6 }); }
 Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; const [x,y,w,h]=S.b;
   m.buildings=m.buildings||[]; m.buildings.push({ kind:'stable', x,y,w,h, door:[-9,-9], art:S.art||'bld_stable', label:S.label||'Stables', color:'#7a4a2a', artW:S.aw||null });
@@ -10331,7 +10371,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209135015';   // stamped with a new id on every release
+const BUILD='20261209140138';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
