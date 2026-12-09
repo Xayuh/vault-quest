@@ -4311,7 +4311,9 @@ function openGuildCard(fresh, who){
       <div class="gid-bar"><i style="width:${pct}%"></i></div><div class="gid-v">${A.gp} Guild Points${nx?` · ${nx.gp-A.gp} more for ${nx.r}-rank`:' · Highest rank'}</div></div></div>
     <div class="gid-seal"></div>`;
   if(who){ const im=el('img'); im.src=`art/${who.portrait}.webp?v=19`; im.style.cssText='position:absolute;left:50%;top:0;width:150%;transform:translateX(-50%);pointer-events:none'; card.querySelector('.gid-pic').appendChild(im); }
-  else tamerPortrait(card.querySelector('.gid-pic'));
+  else { const pic=card.querySelector('.gid-pic'); tamerPortrait(pic); const hd=pic.querySelector('.tp-hero')||pic.firstChild;
+    // zoom in on the head so the face sits in the middle of the photo
+    if(hd){ hd.style.height='250%'; hd.style.bottom='auto'; hd.style.top='calc(50% - 250% * .25 + 33%)'; hd.style.left='calc(50% - 16px)'; hd.style.filter='none'; } }
   sc.body.appendChild(card);
   if(!who && compRegistered().length){ const row=el('div','row'); row.style.cssText='justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap';
     compRegistered().forEach(c=>{ const b=el('div','btn sm',`${c.name.split(' ')[0]}'s card`); b.onclick=()=>openGuildCard(false,c); row.appendChild(b); }); sc.body.appendChild(row); }
@@ -10423,7 +10425,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209154920';   // stamped with a new id on every release
+const BUILD='20261209160045';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
