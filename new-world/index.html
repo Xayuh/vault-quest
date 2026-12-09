@@ -996,9 +996,9 @@ const MAPS = {
       { id:'warden', x:7, y:8, sp:['R',2], vest:'#2e3360', walk:'elric', portrait:'npc_elric', name:'Warden Elric',
         talk:g=>["Stay safe out there."], onTalk:n=>elricTalk(n) },
       { id:'kid1', x:13, y:10, sp:['Y',13], walk:'mira', walkH:1.3, portrait:'npc_mira', name:'Mira',
-        talk:g=>[ g.skills && g.skills.tamer ? "You learned the Tamer skill?! Weaken a Tamable one, then offer it a Contract Scroll. The others won't take one! If it likes you, it'll fight right beside you!" : "Tall grass is where wild monsters hide. Warden Elric says only an adventurer with the Tamer skill can form contracts with them." ] },
+        talk:g=>[ g.skills && g.skills.tamer ? "You're a TAMER now?! Weaken a Tamable one, then offer it a Contract Scroll! The others won't take one! If it likes you, it fights right beside you!" : "Wild monsters hide in the tall grass! Elric says only an adventurer with the Tamer skill can make contracts. Someday that's gonna be me!" ] },
       { id:'old1', x:9, y:15, sp:['R',9], walk:'fenna', portrait:'npc_fenna', name:'Fenna',
-        talk:g=>[ g.house ? "Your house looks lovely! Decorate it at Hearth & Home." : "That house by the pond is for sale. Ask at the Deed Hall." ],
+        talk:g=>[ g.house ? "Your place looks lovely, dear. Pell at Hearth & Home has new pieces in, if you ask me. Which you didn't." : "That cottage by the pond's still for sale. Odalys at the Deed Hall has the papers. Don't let her rush you." ],
         onTalk:async n=>{ await say([...n.talk(G), hasSkill('alchemist')?"Still brewing with Liora? Good. Keep that bench warm.":"Liora's Apothecary down south will teach you to brew your own potions."],n.name,n.portrait); } },
     ],
     signs:[ { x:12, y:5, text:'HEARTHVALE — North: Whisperwood Trail' }, { x:17, y:16, text:'Home sweet home.' } ],
@@ -1269,6 +1269,47 @@ mkRoom('dusk_mart','Vault Mart',['dusk',17,5],{ room:'mart', props:[['pr_mart_0'
 // ---------- Hearthvale: a small Guild Outpost (the main Guild Hall is in Lumenhold) and the tavern ----------
 mkRoom('hearth_outpost','Guild Outpost',['hearth',5,28],{ room:'hall', props:[['pr_hall_2',4.4,0,2.2],['pr_gdesk',3.5,3,4],['pr_hall_3',1,1,1.4,null,'board'],['pr_hall_3',8.6,1,1.4,null,'board'],['pr_hall_1',1,5,1.4],['pr_hall_7',9,5,1.1],['pr_hall_5',2.4,6,.8],['pr_hall_5',8.1,6,.8]],
   keeper:{ id:'hk_outpost', sp:['R',8], vest:'#2e5a3a', name:'Receptionist Juniper', portrait:'npc_juniper', walk:'juniper', onTalk:n=>advTalk(n) }, });
+// ---------- Hearthvale voices: a backstory line on first meeting, then a short greeting once a day ----------
+// Written from the character bible. Keep each line to one breath.
+const VOICE = {
+  marta:{ meet:["Sit, sit. Nobody leaves my kitchen hungry. Not soldiers, not strays, not you.","I cooked for an army once. Then the army left a village to burn, and I left the army. Simple as that."],
+    day:["Eat something. You look like a broom with boots on.","Soup's on. Juniper's bowl goes out at sundown, so don't touch the blue one.","Gorran brought me a haunch. If it's tough, I'm blaming him."] },
+  tv_hask:{ meet:["Pull up a stool. Don't ask about the old days.","I ran a B-rank party once. One mark too many. I walked out. Two of them didn't. Now I pour ale and tell kids like you to read the board twice."],
+    day:["Still breathing? Good. Keep it that way.","Elite marks pay better, if you live.","Check the mark's weakness before you take the job. Not after."] },
+  gh_tobin:{ meet:["Ah! A new face. Do you have a guild? No? Wonderful. There's a form for that.","I was a court scribe in Lumenhold. Thirty years of copying other people's laws. Here, at least, the forms are for people who want them."],
+    day:["Forms, forms, lovely forms.","If your guild needs a charter amended, I have the ink ready.","Sign here, here, and... yes, there too."] },
+  gorran:{ meet:["Name's Gorran. Bring the bodies, I'll bring the knives.","I dressed kills for the Gilded Hunt, back when it hunted things that ate sheep. When it started taking bounties on Tamables and beastkin, I put the knives down and walked. Don't ask me to cut one of those."],
+    day:["Fresh remains? Lay 'em on the block, lad.","Nothing wasted. Hide, bone, horn. That's respect.","Hauled Juniper's crates up again this morning. Girl works herself to splinters."] },
+  hk_forge:{ meet:["Mind the sparks. You can tell a lot about someone by how they treat their tools.","I forged for Lumenhold lords for twenty years, till one wouldn't pay for a blade. Now folk here pay in coin or in work. Better customers, both."],
+    day:["Keep your edge oiled, or I'll know.","Bring me monster parts. Good steel deserves a bit of bite.","The anvil's warm. What are we making?"] },
+  hk_alch:{ meet:["Welcome. Mind the green flask, it bites.","I trained at the Athenaeum in Sylvaris. When they told the healers to stop treating demi-folk, I packed my herbs and came south. Hearthvale never asked me to choose."],
+    day:["A good brew is mostly patience. And a little moonwort.","Fenna sent over marigolds again. She's sweet on my garden.","Every root has a reason. Learn the reason, and you'll never need the recipe."] },
+  pike:{ meet:["Shh. You'll spook the perch.","Fifty years on this pond. Taught half the town to cast, and the other half to sit still. Sitting still's the harder one."],
+    day:["Trout bite at dawn. Carp bite when they feel like it.","Patience. The fish can smell hurry.","Caught a whiskerfin yesterday. Let it go. It looked at me funny."] },
+  old1:{ meet:["Oh, you're the new one! Fenna. I live by the pond, and I hear everything, so you may as well tell me yourself."],
+    day:["Did you hear? Hask smiled at Marta. Twice.","Juniper was at the outpost past midnight again. Somebody should make that girl sleep.","Elric pretends he doesn't like company. He's a terrible liar."] },
+  kid1:{ meet:["Hi hi hi! I'm Mira! The wardens found me in a hay cart when I was little, so Elric's sort of my dad but he says he isn't!"],
+    day:["Did you tame anything today? Did you?!","Elric let me hold his old contract scroll once. It's blank now. He got sad.","When I grow up I'm gonna have a contract with a dragon. A small one."] },
+  hk_heal:{ meet:["Peace be with you, traveler. Rest your team here whenever you need.","Our order keeps shrines in Duskmoor and Saltmere too. Wherever the road takes you, there'll be a bed and a blessing."],
+    day:["May the light mend what the road breaks.","Rest, and let the shrine do its work.","Brother Ansel writes from Duskmoor. He says to eat more greens."] },
+  hk_mart:{ meet:["Welcome to the Vault Mart! Best prices between here and the sea. My sister Nessa says that about hers too. She's wrong.","My brother Argo runs the Saltmere shop. Between the three of us, we keep half the kingdom in potions."],
+    day:["Fresh stock! Fresher than Nessa's!","Contract Scrolls, potions, rope. Rope's always underrated.","Haggle if you like. I enjoy it."] },
+  hk_hall:{ meet:["Deed Hall. Every plot in Hearthvale is written down here, and every word is true.","When the crown came asking to burn the old land records, I misplaced the key. For eleven years. It's a terrible key."],
+    day:["Your papers are in order. Most people's aren't.","Land is the only thing they can't move out from under you. If it's written down.","Take your time. Deeds outlast hurry."] },
+  hk_decor:{ meet:["Mind the shavings. Every piece here's from fallen wood. I don't cut living trees.","A home should feel like it grew there. That's the whole trick."],
+    day:["Feel that grain. Forty years of weather in it.","New chair in the window. Sat in it myself. Approved.","If you bring a boss trophy, I'll build a frame worth hanging it in."] },
+  hk_jewel:{ meet:["Ah! Come in, come in, the light is perfect.","I trained under Guildmaster Kasimir in Lumenhold. He taught me cutting. I taught myself humility. Mostly."],
+    day:["Every gem has a flaw. The trick is to make it sparkle anyway.","Trophy charms! Monster teeth set in silver. Very fashionable this season.","Hold it to the light. See? It's singing."] },
+  coach_hearth:{ meet:["Dorran. My family's run these carriages for three generations, and only lost one wheel. Well. Two.","Every road's got its gossip. Ride with me, you'll hear it all."],
+    day:["Horses are fed. Where to?","Heard the Duskmoor road's muddy again.","Saltmere fishwives say the tide's been strange. Fishwives say a lot of things."] },
+};
+async function npcGreet(n){
+  const V=VOICE[n.id]; if(!V) return; G.met=G.met||{}; G.greet=G.greet||{};
+  const today=new Date().toDateString();
+  if(!G.met[n.id]){ G.met[n.id]=1; G.greet[n.id]=today; return say(V.meet, n.name, n.portrait); }
+  if(G.greet[n.id]===today || !V.day) return;
+  G.greet[n.id]=today; return say([V.day[Math.floor(Math.random()*V.day.length)]], n.name, n.portrait);
+}
 mkRoom('hearth_tavern','The Hearth & Hound',['hearth',16,28],{ room:'guild', props:[['pr_gfire',1,1,2.3],['pr_decor_5',3.4,1,1.1],['pr_gbar',2.6,3,4.8],['pr_gtable',6.6,4.3,2.25],['pr_mart_7',9.1,4.2,1.3],['pr_hall_6',1,5,1.4,null,'gbank'],['pr_gdoor',8.88,0,1.24,0.02]],
   keeper:{ id:'tv_hask', x:7, y:3, sp:['R',5], vest:'#4a4a4a', name:'Veteran Hask', portrait:'npc_hask', walk:'hask',
     talk:g=>["The board pays fair. Elite marks pay better, if you live.","Climb to C-rank and the receptionist starts posting marks: named monsters, twice as mean as their packs.","The big Guild Hall's up in Lumenhold. This town only gets the outpost and the ale."] }, });
@@ -6307,6 +6348,7 @@ async function interact(){
     if(n.trainer && !G.flags['beat_'+n.id]){ if(!G.team.length) return say(["You don't even have a partner yet? Come back when you do!"], n.name, n.portrait); return trainerBattle(n); }
     if(n.trainer) return say(n.trainer.lose, n.name, n.portrait);
     if(n.id==='warden' && !G.flags.starter) return starterScene();
+    if(VOICE[n.id]) await npcGreet(n);
     if(n.onTalk) return n.onTalk(n);
     return say(n.talk(G), n.name, n.portrait);
   }
@@ -10289,7 +10331,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209020804';   // stamped with a new id on every release
+const BUILD='20261209021524';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
