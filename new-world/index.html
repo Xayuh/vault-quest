@@ -4326,7 +4326,7 @@ function openGuildCard(fresh, who){
   if(who){ const pic=card.querySelector('.gid-pic'), [fx,fy,h]=who.face||[.5,.12,520], im=el('img');
     // zoom into the face and put it in the middle of the photo
     im.onload=()=>{ const w=h*im.naturalWidth/im.naturalHeight; im.style.cssText=`position:absolute;height:${h}px;width:${w}px;max-width:none;left:${pic.clientWidth/2-fx*w}px;top:${pic.clientHeight/2-fy*h}px;pointer-events:none`; };
-    im.className='gid-face'; im.style.cssText='position:absolute;opacity:0'; im.src=`art/${who.portrait}.webp?v=20`; pic.appendChild(im); }
+    im.className='gid-face'; im.style.cssText='position:absolute;opacity:0'; im.src=`art/${who.portrait}.webp?v=21`; pic.appendChild(im); }
   else { const pic=card.querySelector('.gid-pic'); tamerPortrait(pic); const hd=pic.querySelector('.tp-hero')||pic.firstChild;
     // zoom in on the head so the face sits in the middle of the photo
     if(hd){ hd.style.height='250%'; hd.style.bottom='auto'; hd.style.top='calc(50% - 250% * .25 + 33%)'; hd.style.left='calc(50% - 16px)'; hd.style.filter='none'; } }
@@ -5254,7 +5254,7 @@ function say(lines, who, portrait){
   return new Promise(res=>{
     UI_BUSY++;
     const ov=el('div','ov'); const d=el('div','panel dlg');
-    if(portrait){ const pi=el('img','dlg-portrait'+(portrait==='npc_slime'?' small':'')); pi.onerror=()=>pi.remove(); pi.src=`art/${portrait}.webp?v=20`; ov.appendChild(pi); }
+    if(portrait){ const pi=el('img','dlg-portrait'+(portrait==='npc_slime'?' small':'')); pi.onerror=()=>pi.remove(); pi.src=`art/${portrait}.webp?v=21`; ov.appendChild(pi); }
     if(who) d.appendChild(el('div','who',who));
     const txt=el('div'); d.appendChild(txt); d.appendChild(el('div','more','▼'));
     ov.appendChild(d); view().appendChild(ov);
@@ -10467,7 +10467,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209180247';   // stamped with a new id on every release
+const BUILD='20261209200252';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
