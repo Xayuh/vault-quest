@@ -4242,29 +4242,79 @@ async function advTalk(n){
   }
   const ready=activeBounties().filter(qReady);
   if(ready.length){ await say([`Ah, you finished ${ready.length>1?'some jobs':'a job'}. Let me pay you out.`],n.name,n.portrait); for(const q of ready) await finishQuest(q.id); refillBoard(); save(true); return; }
-  const c=await choose(outpost?pick(["Back again? The board's fresh from Lumenhold. Well, fresh-ish.","Hi! Don't mind the stack of forms. Or the other stack. What do you need?","Marta brought me soup again. This town spoils me. Now, how can I help?","Lumenhold sent another inspector's letter. Ignore that. Bounties?"]):"What can the Guild do for you?", ['Bounty board','My Guild ID card','Just visiting'], n.name, n.portrait);
+  const c=await choose(outpost?pick(["Back again? The board's fresh from Lumenhold. Well, fresh-ish.","Hi! Don't mind the stack of forms. Or the other stack. What do you need?","Marta brought me soup again. This town spoils me. Now, how can I help?","Lumenhold sent another inspector's letter. Ignore that. Bounties?"]):"What can the Guild do for you?", ['Bounty board','My Guild ID card'].concat(outpost&&compToRegister().length?['Register a companion']:[]).concat(['Just visiting']), n.name, n.portrait);
   if(c===0) return openBoard(); if(c===1) return openGuildCard();
+  if(c===2 && outpost && compToRegister().length) return registerCompanion(n);
+}
+// ---------- Companions registered by Juniper ----------
+const COMP_REG = [
+  { id:'sune', name:'Sune', portrait:'npc_sune', race:'Kitsune', home:'Mistwood Shrine', can:g=>g.flags.dragon_gone },
+  { id:'nyle', name:'Nyle', portrait:'npc_nyle', race:'Human', home:'Brookhollow', can:g=>g.flags.nyle_friend },
+  { id:'nell', name:'Nell Quickfoot', portrait:'npc_nell', race:'Rabbit-folk', home:'The Weir', can:g=>g.flags.nell_met },
+];
+const compToRegister = () => COMP_REG.filter(c=>c.can(G) && !(G.flags['reg_'+c.id]));
+const compRegistered = () => COMP_REG.filter(c=>G.flags['reg_'+c.id]);
+async function registerCompanion(n){
+  const list=compToRegister(); let c=list[0];
+  if(list.length>1){ const k=await choose('Who are you registering?', list.map(x=>x.name).concat(['Never mind']), n.name, n.portrait); if(k>=list.length) return; c=list[k]; }
+  const J=(l)=>say(l,n.name,n.portrait), S=(l)=>say(l,c.name,c.portrait);
+  if(c.id==='sune'){
+    await J(["Oh! And who's... oh. You're a kitsune."]);
+    await S(["*Her ears flatten.*","Here it comes. Go on. Check your bounty sheet."]);
+    await J(["My what? No, no. I don't keep those. I burn those.","*She pulls a fresh form off the stack.* Name?"]);
+    await S(["...Sune."]);
+    await J(["Home?"]);
+    await S(["A shrine in the Mistwood. It isn't on any map."]);
+    await J(["Then I'll put it on this one.","There. Sune, F-rank adventurer. Anyone who tries to collect a bounty on a registered adventurer answers to the Guild. Even in Lumenhold."]);
+    await S(["*She stares at the card for a long time. Her tail gives one slow wag before she catches it.*","It spelled my name right.","...I'm not crying. It's dusty in here."]);
+    await J(["Sorry, sorry. It's always dusty in here."]);
+  } else if(c.id==='nyle'){
+    await J(["Name?"]); await S(["Nyle."]); await J(["Home village?"]); await S(["Brookhollow."]);
+    await J(["*Her pen stops.*","I read the report. 'Acceptable losses.'","*She sets the pen down.* I'm sorry. They weren't acceptable."]);
+    await S(["...Nobody's ever said that out loud.","Only time anyone wrote my name down before, it was for the harvest tax."]);
+    await J(["Well. Now it's written down for this.","*She writes slowly, carefully.* Nyle of Brookhollow. Axe. F-rank."]);
+    await S(["*a cracked laugh*","F-rank. Ma would've said that's a start."]);
+  } else {
+    await say(["*The outpost door bangs open. Nell Quickfoot, dusty from the north road, ears flat from the wind.*"]);
+    await S(["Don't make a fuss. I was in the area.","I was not in the area. I walked four days.","Word in the Weir is there's a clerk down south who registers rabbit-folk like anyone else. Is that true, or is it a trap?"]);
+    await J(["It's true! Sorry. It's not a trap. Name?"]);
+    await S(["No. Absolutely not.","...","Fine. FINE. Nell Quickfoot. Lamplighter."]);
+    await J(["Home?"]);
+    await S(["Put 'the Weir.' Nobody upstairs knows where that is."]);
+    await J(["Then nobody upstairs will find it on my forms."]);
+    await S(["*Her ears come up, slowly.*","If we send more of ours down here... will you sign them up?"]);
+    await J(["Every one. I'll stay late."]);
+    await S(["You already stay late. Everyone says so."]);
+    await J(["...Sorry."]);
+    G.flags.weir_link=1;
+  }
+  G.flags['reg_'+c.id]=Date.now(); toast(`${c.name} registered (F-rank)`); save(true);
+  return openGuildCard(true, c);
 }
 // ---------- Guild ID card ----------
-function openGuildCard(fresh){
-  guildInit(); const A=G.adv, R=ADV_RANKS[A.rank], nx=ADV_RANKS[A.rank+1];
-  const sc=screen('Guild ID');
+function openGuildCard(fresh, who){
+  guildInit(); const A=who?{rank:0,gp:0}:G.adv, R=ADV_RANKS[A.rank], nx=ADV_RANKS[A.rank+1];
+  const sc=screen(who?`${who.name.split(' ')[0]}'s Guild ID`:'Guild ID');
   if(!G.flags.advJoined){ sc.body.appendChild(el('div','card small',"You aren't registered yet. Visit the Guild Outpost in Hearthvale (or the Guild Hall in Lumenhold) to sign up and get your ID card.")); return; }
-  const id=String(Math.abs([...String(G.name)+(G.flags.advJoinedAt||0)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7))).padStart(8,'0').slice(-8);
-  const party = GLD.g ? `[${GLD.g.tag}] ${GLD.g.name}` : 'No party';
+  const nm = who ? who.name : G.name, joined = who ? G.flags['reg_'+who.id] : G.flags.advJoinedAt;
+  const id=String(Math.abs([...String(nm)+(joined||0)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7))).padStart(8,'0').slice(-8);
+  const party = who ? `Travels with ${G.name}` : (GLD.g ? `[${GLD.g.tag}] ${GLD.g.name}` : 'No party');
   const pct = nx ? Math.max(0,Math.min(100,(A.gp-R.gp)/(nx.gp-R.gp)*100)) : 100;
-  const since = G.flags.advJoinedAt ? new Date(G.flags.advJoinedAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}) : '—';
+  const since = joined ? new Date(joined).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}) : '—';
   const card=el('div','gidcard'+(fresh?' fresh':''));
   card.innerHTML=`<div class="gid-top"><span>ADVENTURERS' GUILD</span><span class="gid-no">No. ${id}</span></div>
     <div class="gid-main"><div class="gid-pic"></div>
-      <div class="gid-info"><div class="gid-lbl">Name</div><div class="gid-name">${String(G.name).replace(/[<>&]/g,'')}</div>
+      <div class="gid-info"><div class="gid-lbl">Name</div><div class="gid-name"${String(nm).length>10?' style="font-size:.8em;padding-right:34px"':''}>${String(nm).replace(/[<>&]/g,'')}</div>${who?`<div class="gid-lbl">Race · Home</div><div class="gid-v">${who.race} · ${who.home}</div>`:''}
         <div class="gid-lbl">Party</div><div class="gid-v">${party.replace(/[<>&]/g,'')}</div>
         <div class="gid-lbl">Registered</div><div class="gid-v">${since}</div></div></div>
     <div class="gid-rank">${rankBadge(A.rank,64)}<div style="flex:1"><div class="gid-rk">${R.r}-RANK ADVENTURER</div>
       <div class="gid-bar"><i style="width:${pct}%"></i></div><div class="gid-v">${A.gp} Guild Points${nx?` · ${nx.gp-A.gp} more for ${nx.r}-rank`:' · Highest rank'}</div></div></div>
     <div class="gid-seal"></div>`;
-  tamerPortrait(card.querySelector('.gid-pic'));
+  if(who){ const im=el('img'); im.src=`art/${who.portrait}.webp?v=19`; im.style.cssText='position:absolute;left:50%;top:0;width:150%;transform:translateX(-50%);pointer-events:none'; card.querySelector('.gid-pic').appendChild(im); }
+  else tamerPortrait(card.querySelector('.gid-pic'));
   sc.body.appendChild(card);
+  if(!who && compRegistered().length){ const row=el('div','row'); row.style.cssText='justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap';
+    compRegistered().forEach(c=>{ const b=el('div','btn sm',`${c.name.split(' ')[0]}'s card`); b.onclick=()=>openGuildCard(false,c); row.appendChild(b); }); sc.body.appendChild(row); }
   sc.body.appendChild(el('div','small','Take bounties at any Guild Outpost or the Guild Hall to earn Guild Points and climb the ranks.')).style.cssText='text-align:center;margin-top:10px;opacity:.85';
 }
 function openBoard(){
@@ -10373,7 +10423,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209154737';   // stamped with a new id on every release
+const BUILD='20261209154920';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
