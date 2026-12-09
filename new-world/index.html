@@ -10091,8 +10091,8 @@ function mpInvitePrompt(d){
 }
 
 // profile pictures: players pick one of these badges (their hero is never used)
-const AVATARS=['Ember Drake','Bubble Slime','Frost Owl','Flame Fox','Grinning Mimic','Crystal Golem','Wisp Lantern','Sun Phoenix','Bat King','Bloom Fairy'];
-function avCss(i){ i=((i|0)%AVATARS.length+AVATARS.length)%AVATARS.length; return `background-image:url(art/avatars.webp?v=2);background-size:500% 200%;background-position:${(i%5)*25}% ${Math.floor(i/5)*100}%`; }
+const AVATARS=['Embrik','Slime','Starhoo','Voltkit','Mimix','Pebblet','Lumora','Glacia','Batty','Pixella'];
+function avCss(i){ i=((i|0)%AVATARS.length+AVATARS.length)%AVATARS.length; return `background-image:url(art/avatars.webp?v=3);background-size:500% 200%;background-position:${(i%5)*25}% ${Math.floor(i/5)*100}%`; }
 function nwAvatar(p, px){ px=px||44; const i=p&&p.avatar!=null?p.avatar:0;
   return `<span class="nwav" style="width:${px}px;height:${px}px;${avCss(i)}" title="${esc(AVATARS[i]||'')}"></span>`; }
 function nwName(id, fallback){ const p=NW.profs[id]; if(p&&p.name) return p.name; const f=NW.fr.find(x=>x.other===id); return (f&&f.names&&f.names[id]) || fallback || 'A friend'; }
@@ -10289,7 +10289,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261208231838';   // stamped with a new id on every release
+const BUILD='20261209020804';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
