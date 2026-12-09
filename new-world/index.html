@@ -5149,7 +5149,7 @@ function say(lines, who, portrait){
   return new Promise(res=>{
     UI_BUSY++;
     const ov=el('div','ov'); const d=el('div','panel dlg');
-    if(portrait){ const pi=el('img','dlg-portrait'+(portrait==='npc_slime'?' small':'')); pi.onerror=()=>pi.remove(); pi.src=`art/${portrait}.webp?v=18`; ov.appendChild(pi); }
+    if(portrait){ const pi=el('img','dlg-portrait'+(portrait==='npc_slime'?' small':'')); pi.onerror=()=>pi.remove(); pi.src=`art/${portrait}.webp?v=19`; ov.appendChild(pi); }
     if(who) d.appendChild(el('div','who',who));
     const txt=el('div'); d.appendChild(txt); d.appendChild(el('div','more','▼'));
     ov.appendChild(d); view().appendChild(ov);
@@ -10331,7 +10331,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209053804';   // stamped with a new id on every release
+const BUILD='20261209134651';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
