@@ -2495,7 +2495,13 @@ function runeAttack(box, id){
 function openRuneShop(){
   if(!G.runes) G.runes={};
   const sc=screen('Rune Shop', ()=>save(true));
-  let sel = G.rune || RUNES[0].id, keep=0;
+  let sel = G.rune || RUNES[0].id, keep=0, curStage=null, flipTo=null;
+  const ORDER=['none'].concat(RUNES.map(r=>r.id));
+  // pick a rune: redraw, keep the list in view, and play its attack straight away
+  const pickRune=(id, reveal)=>{ sel=id; draw(); const st=curStage;
+    if(reveal){ const r=sc.body.querySelector('.rs-scroll .card.row.sel'); if(r) r.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+    if(id!=='none') setTimeout(()=>{ if(curStage===st) runeAttack(st,id); },220); };
+  flipTo=d=>{ const i=ORDER.indexOf(sel); pickRune(ORDER[(i+d+ORDER.length)%ORDER.length], true); };
   // the preview stays pinned at the top; only the rune list below it scrolls
   sc.body.style.cssText+=';display:flex;flex-direction:column;overflow:hidden;gap:8px';
   { const tp=sc.body.parentNode.querySelector('.top'); if(tp){ tp.style.position='relative'; tp.style.zIndex=3; } }
@@ -2511,8 +2517,15 @@ function openRuneShop(){
       info.innerHTML=`${runeIcon(R,48)}<div style="flex:1"><div style="font-weight:900;font-size:17px;color:${R.c}">${R.n}</div><div class="small">Awakens <b>${R.lw}</b>, ${R.wt}</div></div>`;
       const play=el('div','btn sm',ui('play',18)+' Attack'); play.onclick=()=>runeAttack(stage,R.id); info.appendChild(play);
     }
-    pv.style.flex='none'; pv.style.marginTop='-25px'; pv.appendChild(info); sc.body.appendChild(pv);
-    tamerPortrait(stage, sel==='none'?null:sel);
+    pv.style.flex='none'; pv.style.marginTop='-25px'; pv.style.position='relative'; pv.appendChild(info); sc.body.appendChild(pv);
+    tamerPortrait(stage, sel==='none'?null:sel); curStage=stage;
+    // swipe the preview (or tap the arrows) to flip through runes
+    [['‹',-1,'left'],['›',1,'right']].forEach(([t,d,side])=>{ const a=el('div','',t); a.style.cssText=`position:absolute;${side}:6px;top:calc(clamp(200px,33vh,310px) / 2);transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:#0007;color:#f3dcae;font:700 26px/30px Cinzel,serif;text-align:center;cursor:pointer;z-index:2;box-shadow:0 0 0 1px #c9953e66`;
+      a.onclick=e=>{ e.stopPropagation(); flipTo(d); }; pv.appendChild(a); });
+    let sx=null, sy=null;
+    stage.addEventListener('pointerdown',e=>{ sx=e.clientX; sy=e.clientY; });
+    stage.addEventListener('pointerup',e=>{ if(sx==null) return; const dx=e.clientX-sx, dy=e.clientY-sy; sx=null; if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.2) flipTo(dx<0?1:-1); });
+    stage.style.touchAction='pan-y';
     const box=el('div','rs-scroll'); box.style.cssText='flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding-bottom:12px'; sc.body.appendChild(box);
     box.appendChild(el('div','small',`Runes change your Hollowborn's outfit and Lost Weapon. Looks only, no stats. You have <b class="gold">${G.gold.toLocaleString()} g</b>.`)).style.margin='8px 2px';
     // list
@@ -2530,7 +2543,7 @@ function openRuneShop(){
         const c=await choose(`Buy the ${r.n} for ${r.price.toLocaleString()} gold?`,['Buy & equip','Cancel']); if(c!==0) return;
         if(G.gold<r.price) return toast('Not enough gold'); G.gold-=r.price; G.runes[r.id]=1; G.rune=r.id; updateHud(); save(true); toast(r.n+' unlocked!'); draw(); }; }
       d.appendChild(b);
-      d.onclick=()=>{ sel=id; draw(); };
+      d.onclick=()=>pickRune(id);
       return d;
     };
     list.appendChild(row(null)); RUNES.forEach(r=>list.appendChild(row(r)));
@@ -10425,7 +10438,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209160045';   // stamped with a new id on every release
+const BUILD='20261209161906';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
