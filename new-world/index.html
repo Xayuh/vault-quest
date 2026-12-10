@@ -271,6 +271,7 @@ input.name{width:100%;font-size:18px;padding:10px;border-radius:10px;border:2px 
 @keyframes qpulse{50%{transform:scale(1.2)}}
 .tq-npc{display:inline-block;width:24px;height:24px;border-radius:50%;background:#ffd36a;color:#3a2108;font:900 16px/24px Cinzel,serif;text-align:center;box-shadow:0 0 0 2px #6b3f12,0 2px 4px #000a}.tq-npc.rd{background:#7ee06a;color:#123d0c}.tq-npc.sm{width:22px;height:22px;line-height:22px;margin:2px}
 .tl .tl-q{display:block;font-style:normal;font-size:11px;opacity:.8}.tl .tl-q.rd{color:#2f7a1d;opacity:1;font-weight:700}
+.dlg .hl{color:#c0281e;font-weight:800}
 .tl .tl-new{margin-left:auto;font-size:11px;color:#3a2108;background:#ffd36a;border-radius:8px;padding:1px 7px}
 .tmap-me{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ffd36a;border:2px solid #fff;box-shadow:0 0 0 4px #ffd36a88;animation:wmPulse 1.4s infinite}
 .bic{display:inline-block;flex:none}.bic.emo{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6a3a1a,#2a120c);border:2px solid #e0b25a;color:#ffe3a6;box-shadow:0 0 0 1px #000}
@@ -1045,7 +1046,7 @@ const MAPS = {
     warps:[ {x:10,y:21,to:'hearth',tx:10,ty:1}, {x:11,y:21,to:'hearth',tx:11,ty:1}, {x:10,y:0,to:'mistfen',tx:10,ty:12} ],
     npcs:[
       { id:'gate1', x:10, y:1, sp:['R',3], walk:'guard', portrait:'npc_guard', name:'Gate Guard', hideIf:g=>g.flags.crest_cinder,
-        talk:()=>["The marsh beyond is dangerous.","Come back once you've earned the Cinder Crest from the Spire of Cinders."] },
+        talk:()=>["The marsh beyond is dangerous.","Come back once you've earned the ^Cinder Crest^ from the ^Spire of Cinders^."] },
       { id:'tr_pip', x:6, y:10, sp:['Y',10], walk:'pip', walkH:1.35, portrait:'npc_pip', name:'Tamer Pip', trainer:{ team:[['gobbo',4],['batty',5]], gold:180,
         intro:["Hey, mister! Wait up!","Ranger Lyle says I'm not allowed past the trail sign until I've won a real fight. Just one! Pleeease help me train?"], lose:"Okay, okay, you win! I'm telling Lyle I lost to a Hollowborn, though. That totally counts." } },
       { id:'tr_lyle', onTalk:async n=>{ if(!(await offerSkill(n,SKILLS.find(s=>s.trainer==='tr_lyle').id))) await say(["Keep your eyes on the grass after a fight. Monsters drop more than you think."],n.name,n.portrait); }, x:15, y:12, sp:['R',1], walk:'lyle', portrait:'npc_lyle', name:'Ranger Lyle', trainer:{ team:[['hootle',6],['foxfire',6],['gale',7]], gold:320,
@@ -1296,7 +1297,7 @@ const VOICE = {
     day:["Did you tame anything today? Did you?!","Elric let me hold his old contract scroll once. It's blank now. He got sad.","When I grow up I'm gonna have a contract with a dragon. A small one."] },
   hk_heal:{ meet:["Peace be with you, traveler. Rest your team here whenever you need.","Our order keeps shrines in Duskmoor and Saltmere too. Wherever the road takes you, there'll be a bed and a blessing."],
     day:["May the light mend what the road breaks.","Rest, and let the shrine do its work.","Brother Ansel writes from Duskmoor. He says to eat more greens."] },
-  hk_mart:{ meet:["Welcome to the Vault Mart! Best prices between here and the sea. My sister Nessa says that about hers too. She's wrong.","My brother Argo runs the Saltmere shop. Between the three of us, we keep half the kingdom in potions."],
+  hk_mart:{ meet:["Welcome to the Vault Mart! Best prices between here and the sea. My sister Nessa says that about hers too. She's wrong.","My brother Argo runs the Saltmere shop. Between the three of us, we keep half the kingdom in potions.","New in town? Here, take this ^Worn Hatchet^. On the house. Walk up to a tree and press ^A^ to chop it for logs.","When you want a better one, they're at the bottom of my shop under ^Tools^."], gift:()=>{ if(toolBest("hatchet")<0) giveTool("hatchet",0,true); },
     day:["Fresh stock! Fresher than Nessa's!","Contract Scrolls, potions, rope. Rope's always underrated.","Haggle if you like. I enjoy it."] },
   hk_hall:{ meet:["Deed Hall. Every plot in Hearthvale is written down here, and every word is true.","When the crown came asking to burn the old land records, I misplaced the key. For eleven years. It's a terrible key."],
     day:["Your papers are in order. Most people's aren't.","Land is the only thing they can't move out from under you. If it's written down.","Take your time. Deeds outlast hurry."] },
@@ -1309,8 +1310,9 @@ const VOICE = {
 };
 async function npcGreet(n){
   const V=VOICE[n.id]; if(!V) return; G.met=G.met||{}; G.greet=G.greet||{};
+  if(V.gift && G.met[n.id] && toolBest('hatchet')<0){ await say(["Still no hatchet? Here, take this ^Worn Hatchet^. On the house.","Walk up to a tree and press ^A^ to chop it for logs."], n.name, n.portrait); V.gift(); return; }
   const today=new Date().toDateString();
-  if(!G.met[n.id]){ G.met[n.id]=1; G.greet[n.id]=today; return say(V.meet, n.name, n.portrait); }
+  if(!G.met[n.id]){ G.met[n.id]=1; G.greet[n.id]=today; await say(V.meet, n.name, n.portrait); if(V.gift) V.gift(); return; }
   if(G.greet[n.id]===today || !V.day) return;
   G.greet[n.id]=today; return say([V.day[Math.floor(Math.random()*V.day.length)]], n.name, n.portrait);
 }
@@ -1864,6 +1866,24 @@ function setRain(lv){
 // dialogue text speed (characters per 16ms tick; 0 = instant), stored per device
 const TXT_SPEEDS=[['Slow',1],['Normal',2],['Fast',4],['Instant',0]];
 function txtSpeed(){ try{ const v=localStorage.getItem('vq_txt'); return v==null?2:+v; }catch(e){ return 2; } }
+// ---------- Guide: how to play, plus "what should I do next?" ----------
+const GUIDE=[
+  ['What do I do next?', ()=>{ const q=qActive().find(q=>q.tag==='story')||qActive()[0];
+      if(!q) return ['Talk to Warden Elric in the middle of Hearthvale. He always knows what needs doing.'];
+      return [`Your current goal is ^${q.title}^.`, q.blurb, ...q.obj.map((o,i)=>`${qProg(q,i)>=o.n?'✔':'•'} ${qLabel(o)} (${qProg(q,i)}/${o.n})`), 'The box in the top corner of the screen always shows this. Tap ^Quests^ in the Menu to see every quest.']; }],
+  ['Moving and talking', ()=>['Drag the ^stick^ on the left to walk.','Face a person, sign or door and press ^A^ to talk or use it. Press ^B^ to run, or to go back.','Press ^Menu^ for your team, bag, gear, map, quests and settings.']],
+  ['Getting to other towns', ()=>['Open the ^World Map^ from the Menu to see every town and road.','Roads leave each town from its edges: walk off the edge of the map to follow them. Signs at each exit say where they go.','Some roads are blocked until you earn a ^Crest^. Beat the Master at the top of a tower to earn its Crest.','The first road out is ^Whisperwood Trail^, north of Hearthvale. Climb the ^Spire of Cinders^ at its far end, then the gate guard will let you into ^Mistfen Marsh^ and on to ^Duskmoor^.','Once you have visited a town, the ^Stables^ in any town will drive you back there for a fare.']],
+  ['Chopping wood', ()=>['You need a ^hatchet^. ^Merchant Bram^ at the Hearthvale ^Vault Mart^ gives you a Worn Hatchet for free. Better ones are at the bottom of any Vault Mart under ^Tools^.','Walk up to a tree and press ^A^. Logs go into your ^Bag^ under Materials.','Chopped trees grow back after a few minutes.']],
+  ['Mining, fishing and cooking', ()=>['^Mining^: Forgemaster Hadrik in Hearthvale teaches it (quest: Tools of the Trade) and gives you a pickaxe. Face an ore rock and press A.','^Fishing^: Old Pike at the Hearthvale pond teaches it. Face the water and press A.','^Cooking^: Cook Marta at The Hearth & Hound teaches it. Cook from the Menu, then eat from your Bag before a fight.']],
+  ['Battles and taming', ()=>['Walking through ^tall grass^ starts wild battles. Pick ^Attack^ or a skill to fight.','After Elric teaches you the ^Tamer^ skill, weaken a tamable monster and use a ^Contract Scroll^ to make it your partner.','If your team is hurt, rest at a ^Healing Shrine^. Every town has one.']],
+  ['Money and gear', ()=>['Win battles and open chests for gold and gear. Sell gear you do not need at a Vault Mart.','Equip gear from the ^Hollowborn^ screen in the Menu. A ▲ means a piece is better than what you wear.','Register at the ^Guild Outpost^ in Hearthvale to take bounties for extra gold and rank.']],
+];
+function openGuide(){
+  const sc=screen('Guide');
+  sc.body.appendChild(el('div','small','Tap a topic. Words in red are the important ones.'));
+  GUIDE.forEach(([t,f],i)=>{ const b=el('div','card row'+(i===0?' gold':''),`<b style="flex:1">${t}</b><span>›</span>`); b.style.cssText='margin:8px 0;cursor:pointer';
+    b.onclick=()=>{ const p=say(f(),'Guide'); const o=[...view().querySelectorAll('.ov')].pop(); if(o) o.style.zIndex=60; return p; }; sc.body.appendChild(b); });
+}
 function openSound(){
   const sc=screen('Settings');
   const row=(label,key)=>{ const c=el('div','card'); c.innerHTML=`<div class="row" style="justify-content:space-between"><b>${label}</b><span class="small" id="sv_${key}">${Math.round(AUD.opt[key]*100)}%</span></div>
@@ -3521,7 +3541,7 @@ async function workshopTalk(n, kind){
 const QUESTS = [
   { id:'q_elric', title:'Prove Yourself', giver:'Warden Elric', where:'Hearthvale',
     blurb:'Elric won\'t trust a stranger with a contract scroll until you can hold your own out on the trail.',
-    obj:[ {t:'count', f:()=>G.flags.wildWins||0, n:5, label:'Defeat wild monsters'} ], reward:{ skill:'tamer' }, auto:1 },
+    obj:[ {t:'count', f:()=>G.flags.wildWins||0, n:5, label:'Defeat wild monsters on Whisperwood Trail (north of Hearthvale)'} ], reward:{ skill:'tamer' }, auto:1 },
   { id:'q_liora', title:'Bitter Roots', giver:'Apothecary Liora', where:'Hearthvale Apothecary', skill:'alchemist',
     blurb:'Liora\'s herb crates went to rot in the last storm. Restock her shelves and she\'ll teach you to brew.',
     obj:[ {t:'mat', k:'herb', n:6}, {t:'kill', type:'Verdant', n:3, label:'Defeat Verdant monsters'} ],
@@ -5262,6 +5282,10 @@ MAPS.guildroom.props=MAPS.guildroom.baseProps.map(p=>p.slice());
 let UI_BUSY = 0; // >0 while a dialog/screen blocks the overworld
 const view = () => $('#view');
 
+// dialogue highlight: wrap important words in ^carets^ to show them in red
+const hlEsc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const hlPlain=t=>String(t).replace(/\^/g,'');
+function hlHTML(t,n){ let out='', on=false, k=0; for(const part of String(t).split('^')){ if(k>=n) break; const take=part.slice(0,n-k); k+=take.length; out+=on?`<b class="hl">${hlEsc(take)}</b>`:hlEsc(take); on=!on; } return out; }
 function say(lines, who, portrait){
   if(typeof lines==='string') lines=[lines];
   return new Promise(res=>{
@@ -5272,10 +5296,11 @@ function say(lines, who, portrait){
     const txt=el('div'); d.appendChild(txt); d.appendChild(el('div','more','▼'));
     ov.appendChild(d); view().appendChild(ov);
     let i=0, typing=null, full='', done=false;
-    const show=()=>{ full=lines[i]; let n=0; txt.textContent=''; clearInterval(typing); const sp=txtSpeed();
-      if(!sp){ txt.textContent=full; return; }
-      typing=setInterval(()=>{ n+=sp; txt.textContent=full.slice(0,n); if(n>=full.length) clearInterval(typing); },16); };
-    const next=()=>{ if(txt.textContent.length<full.length){ clearInterval(typing); txt.textContent=full; return; }
+    let shown=0;
+    const show=()=>{ full=hlPlain(lines[i]); let n=0; shown=0; txt.innerHTML=''; clearInterval(typing); const sp=txtSpeed(), src=lines[i];
+      if(!sp){ txt.innerHTML=hlHTML(src,1e9); shown=full.length; return; }
+      typing=setInterval(()=>{ n+=sp; shown=Math.min(n,full.length); txt.innerHTML=hlHTML(src,n); if(n>=full.length) clearInterval(typing); },16); };
+    const next=()=>{ if(shown<full.length){ clearInterval(typing); txt.innerHTML=hlHTML(lines[i],1e9); shown=full.length; return; }
       sfx('blip'); i++; if(i>=lines.length){ if(done) return; done=true; ov.remove(); UI_BUSY--; document.removeEventListener('keydown',kd); res(); } else show(); };
     const kd=e=>{ if(['z','Z','Enter',' '].includes(e.key)){ e.preventDefault(); next(); } };
     d.onclick=next; document.addEventListener('keydown',kd); show();
@@ -5371,7 +5396,7 @@ function openMenu(){
   menuGroups().forEach(m=>{ const b=el('div','btn menutile',`${m.ic}<div><div class="mt">${m.t}</div><div class="ms">${m.sub}</div></div>`); b.dataset.k=m.k; b.onclick=()=>openGroup(m.k,0); g.appendChild(b); });
   sc.body.appendChild(g); try{ nwBadge(); }catch(e){}
   const row=el('div','menusettings');
-  [[menuIc(2,'⚙'),'Settings',openSound],[uiIcon(6,26),'Save',()=>save()]].concat((document.fullscreenEnabled||document.webkitFullscreenEnabled)&&window.toggleFS?[['<span style="font-size:18px">⛶</span>','Full screen',()=>{ const x=view().querySelector('.screen .top .btn'); x&&x.click(); toggleFS(); }]]:[]).forEach(([ic,t,f])=>{ const b=el('div','btn sm',`${ic}<span>${t}</span>`); b.onclick=()=>f(); row.appendChild(b); });
+  [['<span style="font-size:18px">📖</span>','Guide',()=>openGuide()],[menuIc(2,'⚙'),'Settings',openSound],[uiIcon(6,26),'Save',()=>save()]].concat((document.fullscreenEnabled||document.webkitFullscreenEnabled)&&window.toggleFS?[['<span style="font-size:18px">⛶</span>','Full screen',()=>{ const x=view().querySelector('.screen .top .btn'); x&&x.click(); toggleFS(); }]]:[]).forEach(([ic,t,f])=>{ const b=el('div','btn sm',`${ic}<span>${t}</span>`); b.onclick=()=>f(); row.appendChild(b); });
   sc.body.appendChild(row);
 }
 
@@ -6656,7 +6681,7 @@ const TOOL_ROW = { pick:0, hatchet:1, rod:2, pan:3, knife:4 };
 const toolIc = (k,tier,px) => { px=px||40; const q=Math.round(px*.86), t=Math.max(0,tier);
   return `<span class="tic" style="--c:${tier>=0?TOOL_TIERS[tier].c:'#5a4a3a'};width:${px}px;height:${px}px"><span style="display:block;width:${q}px;height:${q}px;background:url(art/tool_icons.webp?v=1) ${-t*q}px ${-TOOL_ROW[k]*q}px/${q*6}px ${q*5}px no-repeat;${tier<0?'filter:grayscale(1) brightness(.45);opacity:.6':''}"></span></span>`; };
 function skLevel(sk){ return sk==='cook' ? cookInit().lv : sk==='fish' ? fishInit().lv : (gathInit()[sk]||{lv:1}).lv; }
-function toolHow(k){ return { hatchet:'Buy one at a Vault Mart to start woodcutting.', pick:'Learn Mining from Hadrik ("Tools of the Trade"); it comes with a pickaxe.', rod:'Learn Fishing from Old Pike at the Hearthvale pond.', pan:'Learn Cooking from Cook Marta at The Hearth & Hound in Hearthvale.', knife:'' }[k]; }
+function toolHow(k){ return { hatchet:'Merchant Bram at the Hearthvale Vault Mart gives you a Worn Hatchet. Better ones are sold under Tools in any Vault Mart.', pick:'Learn Mining from Hadrik ("Tools of the Trade"); it comes with a pickaxe.', rod:'Learn Fishing from Old Pike at the Hearthvale pond.', pan:'Learn Cooking from Cook Marta at The Hearth & Hound in Hearthvale.', knife:'' }[k]; }
 function toolsCard(redraw){
   const t=toolsInit(), c=el('div','card toolcard'); c.appendChild(el('div','tt-title','Tools'));
   Object.entries(TOOL_KINDS).forEach(([k,K])=>{ const tr=t.eq[k]!=null?t.eq[k]:-1, T=tr>=0?TOOL_TIERS[tr]:null, n=(t.own[k]||[]).length;
@@ -6738,7 +6763,7 @@ async function harvestNode(n){
   const T=NODE_T[n.t], c=gathInit()[T.k], M=MATS[n.t];
   if(T.k==='mine' && !hasSkill('miner')) return say(["A glittering vein of "+M.n+". You don't know how to read the rock or where to strike.", "Forgemaster Hadrik at the Hearthvale Forge teaches Mining (quest: Tools of the Trade)."]);
   if(T.k==='mine' && toolTier('pick')<0) return say(["The rock is too hard to break with your bare hands.", "Forgemaster Hadrik at the Hearthvale Forge could make you a pickaxe, or a Vault Mart can sell you one."]);
-  if(T.k==='wood' && toolTier('hatchet')<0) return say(["A sturdy tree with good straight wood.", "You'd need a hatchet to fell it. Vault Marts sell them, and Forgemaster Hadrik makes better ones."]);
+  if(T.k==='wood' && toolTier('hatchet')<0) return say(["A sturdy tree with good straight wood.", "You'd need a ^hatchet^ to fell it. The ^Vault Mart^ sells them under ^Tools^, and Forgemaster Hadrik makes better ones."]);
   const W=T.k==='wood';
   if(!nodeReady(n)){ const left=Math.ceil((regrowMs(n)-(Date.now()-G.nodes[nodeKey(n)]))/60000);
     return say([T.k==='mine'?`The vein is picked clean. It should be worth mining again in about ${left} min.`:W?`Only a stump is left. A new tree will be ready in about ${left} min.`:`Only stems are left. It will grow back in about ${left} min.`]); }
@@ -7886,7 +7911,7 @@ async function trainerBattle(n){
     const tk=SKILLS.find(s=>s.trainer===n.id); if(tk) await offerSkill(n,tk.id);
     if(n.master){ G.flags[n.crest]=1; await say([T.lose, `${n.name} hands you the ${n.crestName}!`, `You earned the ${n.crestName}!`], n.name, n.portrait);
       if(n.afterWin) await n.afterWin();
-      else if(n.crest==='crest_cinder') await say(["The gate guard on Whisperwood Trail will let you into Mistfen Marsh now.","The rune stairs behind me will take you straight outside."], n.name, n.portrait);
+      else if(n.crest==='crest_cinder') await say(["The gate guard on Whisperwood Trail will let you into ^Mistfen Marsh^ now. ^Duskmoor^ lies past it, down the bog road.","The rune stairs behind me will take you straight outside."], n.name, n.portrait);
       else await say(["Two Crests… The old sage in Duskmoor speaks of a serpent in the lake. Perhaps it's time you met it."], n.name, n.portrait); }
     else if(n.afterWin) await n.afterWin();
     save(true);
@@ -8163,7 +8188,7 @@ CRESTS.push({ f:'crest_tide', n:'Tide Crest', c:'#2bb3c9', ic:'tide' });
   h.tiles[6]='='+h.tiles[6].slice(1);
   h.tiles[11]=h.tiles[11].slice(0,21)+'=';
   h.warps.push({ x:0, y:6, to:'saltroad', tx:20, ty:7, req:'lore_luna',
-    reqMsg:["The western road runs down toward the sea.","Elric shakes his head from the gate. \"Not yet. Whatever's out west, you're not ready for it. Earn the crests first.\""] });
+    reqMsg:["The western road runs down toward the sea.","Elric shakes his head from the gate. \"Not yet. Whatever's out west, you're not ready for it. ^Earn the crests first.^\""] });
   h.warps.push({ x:21, y:11, to:'thornwood', tx:1, ty:16, req:'salt_done',
     reqMsg:["Past the last fence, the trees grow taller and darker than anything in the Whisperwood.","Your core pulls you back. Something in there isn't ready for you yet."] });
   (h.signs=h.signs||[]).push({ x:1, y:5, text:'WEST — The Saltwind Coast and the port of Saltmere.' }, { x:20, y:10, text:'EAST — The Thornwood Depths. Nobody goes deep. Nobody.' });
@@ -8438,12 +8463,26 @@ const STORY_Q = [
     obj:[ {t:'count', f:()=>G.flags.nyle_friend?1:0, n:1, label:'Reach Brookhollow'},
           {t:'count', f:()=>G.flags.beat_bh_demon?1:0, n:1, label:'Face what waits in the chapel ash'} ], reward:{ gold:4000 } },
 ];
+// the opening chapter, so the tracker always says where to go next
+STORY_Q.unshift(
+  { id:'m_cinder', title:'The Spire of Cinders', giver:'Warden Elric', where:'Whisperwood Trail', tag:'story',
+    blurb:'Every tower has a Master at its summit. The Spire of Cinders stands at the north end of Whisperwood Trail.',
+    obj:[ {t:'count', f:()=>G.flags.crest_cinder?1:0, n:1, label:'Beat the Master of the Spire of Cinders'} ], reward:{ gold:500 } },
+  { id:'m_dusk', title:'Through the Marsh', giver:'Gate Guard', where:'Mistfen Marsh', tag:'story',
+    blurb:'With the Cinder Crest, the gate guard on Whisperwood Trail will let you into Mistfen Marsh. Duskmoor lies beyond it.',
+    obj:[ {t:'count', f:()=>(G.visited&&G.visited.duskmoor)||G.map==='dusk'?1:0, n:1, label:'Cross Mistfen Marsh to the town of Duskmoor'} ], reward:{ gold:600 } },
+  { id:'m_storm', title:'Stormcrown', giver:'Master Kestrel', where:'Duskmoor', tag:'story',
+    blurb:'Stormcrown Tower stands at the north end of Duskmoor. Its Master guards the Storm Crest.',
+    obj:[ {t:'count', f:()=>G.flags.crest_storm?1:0, n:1, label:'Beat the Master of Stormcrown Tower'} ], reward:{ gold:800 } },
+  { id:'m_mist', title:'The Witch in the Mist', giver:'Old Sage John', where:'The Mistwood', tag:'story',
+    blurb:'The Storm Crest opens the Mistwood, east of Duskmoor. Something in there is waiting for you.',
+    obj:[ {t:'count', f:()=>G.flags.crest_void?1:0, n:1, label:"Find a way through the Mistwood and climb Luna's Tower"} ], reward:{ gold:1000 } });
 STORY_Q.forEach(q=>{ QUESTS.push(q); QUEST[q.id]=q; });
 // start / finish story quests whenever their flags change
 function storyCheck(){
   if(!G || !G.flags) return;
   G.quests=G.quests||{};
-  const want = { m_salt:G.flags.lore_luna, m_wish:G.flags.salt_done, m_nyle:G.flags.terran_join };
+  const want = { m_cinder:hasSkill('tamer')&&!G.flags.crest_cinder, m_dusk:G.flags.crest_cinder&&!(G.visited&&G.visited.duskmoor), m_storm:((G.visited&&G.visited.duskmoor)||G.map==='dusk')&&!G.flags.crest_storm, m_mist:G.flags.crest_storm&&!G.flags.crest_void, m_salt:G.flags.lore_luna, m_wish:G.flags.salt_done, m_nyle:G.flags.terran_join };
   for(const id in want){ if(want[id] && !G.quests[id]) startQuest(id); }
   for(const q of STORY_Q){ const st=G.quests[q.id]; if(st && st.s==='active' && qReady(q) && !st.fin){ st.fin=1; finishQuest(q.id); } }
   questHud();
@@ -9484,11 +9523,11 @@ async function starterScene(){
     "Saw the wrecked carriage on the north road, did you? Monsters got to a merchant last night. My wardens are hauling it clear as we speak."],'Warden Elric','npc_elric');
   if(!G.flags.tour){ await say(["But first things first. You'll want to know your way around. Come on, I'll show you the town."],'Warden Elric','npc_elric'); await elricTour(); }
   await say(["Right. Back to business.",
-    "So here's my offer. Head back out to Whisperwood Trail and prove you can handle yourself. Beat five wild monsters — the tall grass is full of them.",
+    "So here's my offer. Head back out to ^Whisperwood Trail^ and prove you can handle yourself. ^Beat five wild monsters^ — the tall grass is full of them.",
     "Come back in one piece, and I'll teach you something the crown has nearly forgotten: how to form a contract with a wild creature.",
     "Out here, we call that being a Tamer."],'Warden Elric','npc_elric');
   addItem('potion',8); G.flags.starter=1; G.flags.wildWins=0; G.skills=G.skills||{};
-  await say(["Take these potions. And if you get hurt, the Healing Shrine is right here in town."],'Warden Elric','npc_elric');
+  await say(["Take these potions. And if you get hurt, the ^Healing Shrine^ is right here in town.","If you ever lose your way, open the ^Menu^ and tap ^Guide^. It tells you where to go next."],'Warden Elric','npc_elric');
   startQuest('q_elric');
 }
 async function shrineHeal(n,spot){
@@ -9517,7 +9556,7 @@ async function elricTalk(n){
     "If it accepts you, it fights beside you. By choice. Never forget that part."],n.name,n.portrait);
   addItem('orb',5); if(G.quests&&G.quests.q_elric) await finishQuest('q_elric'); else { G.skills.tamer=1; flashScreen(); await say(["You learned the Tamer skill!"]); }
   await say(["Elric handed you 5 Contract Scrolls."]);
-  await say(["Your contracted monsters will fight right next to you. Check your Skills in the menu any time.","Now go. The Spire of Cinders stands at the far end of Whisperwood. That's where real adventurers prove themselves."],n.name,n.portrait);
+  await say(["Your contracted monsters will fight right next to you. Check your Skills in the menu any time.","Now go. The ^Spire of Cinders^ stands at the ^north end of Whisperwood Trail^. Beat its Master for the ^Cinder Crest^. That's where real adventurers prove themselves."],n.name,n.portrait);
   save(true);
 }
 
@@ -10491,7 +10530,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261209234316';   // stamped with a new id on every release
+const BUILD='20261210010931';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
