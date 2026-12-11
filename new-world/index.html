@@ -9754,14 +9754,14 @@ function nwSentNote(box, email, ei, before){
   n.querySelector('b').textContent=email;
   n.querySelector('a').onclick=e=>{ e.preventDefault(); ei.focus(); ei.select(); };
 }
-// one email box for both signing in and creating an account (a 6-digit code is emailed either way)
+// one email box for both signing in and creating an account (a code is emailed either way)
 function nwAuthBox(box, onDone){
   let email='';
   box.innerHTML='';
-  box.appendChild(el('div','small','Enter your email. We\'ll send you a 6-digit code. New here? The same code creates your account.'));
+  box.appendChild(el('div','small','Enter your email. We\'ll email you a sign-in code. Type in every digit of it. New here? The same code creates your account.'));
   const ei=el('input','name'); ei.type='email'; ei.placeholder='you@example.com'; ei.autocomplete='email'; ei.style.marginTop='8px'; box.appendChild(ei);
   const sendB=el('div','btn gold','Email me a code'); sendB.style.marginTop='8px'; box.appendChild(sendB);
-  const ci=el('input','name'); ci.inputMode='numeric'; ci.autocomplete='one-time-code'; ci.placeholder='6-digit code'; ci.maxLength=8; ci.style.cssText='margin-top:8px;display:none'; box.appendChild(ci);
+  const ci=el('input','name'); ci.inputMode='numeric'; ci.autocomplete='one-time-code'; ci.placeholder='Code from the email'; ci.maxLength=10; ci.style.cssText='margin-top:8px;display:none'; box.appendChild(ci);
   const ok=el('div','btn gold','Sign in'); ok.style.cssText='margin-top:8px;display:none'; box.appendChild(ok);
   sendB.onclick=async()=>{ email=ei.value.trim(); if(!/^\S+@\S+\.\S+$/.test(email)){ toast('Enter a valid email.'); return; }
     if(!NW.sb){ toast('You seem to be offline.'); return; }
@@ -10554,10 +10554,10 @@ function openMailbox(tab){
       if(!mode){
         const o=el('div','btn','Sign out'); o.onclick=async()=>{ if(!(await confirmBox('Sign out? You\'ll keep playing on this device as a guest. Your hero stays saved in your account.'))) return; save(true); nwCloudSave(true); await new Promise(r=>setTimeout(r,800)); await nwSignOut(); draw(); }; f.appendChild(o);
         return; }
-      f.appendChild(el('div','small',mode==='link'?'We\'ll email you a 6-digit code to confirm it\'s yours.':'Enter the email on your account. We\'ll send you a 6-digit code.'));
+      f.appendChild(el('div','small',mode==='link'?'We\'ll email you a code to confirm it\'s yours.':'Enter the email on your account. We\'ll email you a sign-in code.'));
       const ei=el('input','name'); ei.type='email'; ei.placeholder='you@example.com'; ei.value=email; ei.style.marginTop='6px'; f.appendChild(ei);
       const sendB=el('div','btn gold','Email me a code'); sendB.style.marginTop='8px'; f.appendChild(sendB);
-      const ci=el('input','name'); ci.inputMode='numeric'; ci.placeholder='6-digit code'; ci.maxLength=8; ci.style.cssText='margin-top:8px;display:none'; f.appendChild(ci);
+      const ci=el('input','name'); ci.inputMode='numeric'; ci.placeholder='Code from the email'; ci.maxLength=10; ci.style.cssText='margin-top:8px;display:none'; f.appendChild(ci);
       const ok=el('div','btn gold','Confirm'); ok.style.cssText='margin-top:8px;display:none'; f.appendChild(ok);
       const cancel=el('div','btn sm','Cancel'); cancel.style.marginTop='8px'; cancel.onclick=()=>{ mode=null; drawF(); }; f.appendChild(cancel);
       sendB.onclick=async()=>{ email=ei.value.trim(); if(!/^\S+@\S+\.\S+$/.test(email)){ toast('Enter a valid email.'); return; }
@@ -10582,7 +10582,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261211050319';   // stamped with a new id on every release
+const BUILD='20261211151536';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
