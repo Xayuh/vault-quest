@@ -1004,7 +1004,7 @@ const MAPS = {
         talk:g=>["Stay safe out there."], onTalk:n=>elricTalk(n) },
       { id:'old1', x:9, y:15, sp:['R',9], walk:'fenna', portrait:'npc_fenna', name:'Fenna',
         talk:g=>[ g.house ? "Your place looks lovely, dear. Pell at Hearth & Home has new pieces in, if you ask me. Which you didn't." : "That cottage by the pond's still for sale. Odalys at the Deed Hall has the papers. Don't let her rush you." ],
-        onTalk:async n=>{ await say([...n.talk(G), hasSkill('alchemist')?"Still brewing with Liora? Good. Keep that bench warm.":"Liora's Apothecary down south will teach you to brew your own potions."],n.name,n.portrait); } },
+        onTalk:async n=>{ await say([...n.talk(G), hasSkill('alchemist')?"Still brewing with Liora? Good. Keep that bench warm.":"^Liora's Apothecary^ down south will teach you to brew your own potions."],n.name,n.portrait); } },
     ],
     signs:[ { x:12, y:5, text:'HEARTHVALE — North: Whisperwood Trail' }, { x:17, y:16, text:'Home sweet home.' } ],
     chests:[ { id:'hv1', x:20, y:1, item:'potion', qty:2 } ],
@@ -2821,7 +2821,7 @@ async function useRunestone(id, m){
   const it=ITEMS[id], e=SPECIES[m.sp].evo;
   if(!e || !e[2]) return toast(`${mName(m)} has no further form.`);
   if(e[2]!==it.rs) return toast(`${mName(m)} doesn't resonate with this rune. It needs a ${RUNE_TYPE[e[2]]} Runestone.`);
-  return say([`Runestones only answer at a Tame Altar.`,`Bring ${mName(m)} to the altar in Hearthvale or Duskmoor once its bond reaches a milestone.`]);
+  return say([`Runestones only answer at a Tame Altar.`,`Bring ${mName(m)} to the ^Tame Altar^ in ^Hearthvale^ or ^Duskmoor^ once its bond reaches a milestone.`]);
 }
 
 // opponents only ever bring Tamables: swap any monster for the Tamable family of its element, at the right stage
@@ -3361,7 +3361,7 @@ function rerollGear(g){
   return { val:Math.max(1,Math.round(g.val/old*roll)), roll, ex:rollAffixes(S.id, g.r, g.lvl||5) };
 }
 function openForge(){
-  if(!hasSkill('blacksmith')) return say(["The anvil is cold and heavy. You don't know how to work it yet.","Forgemaster Hadrik could teach you."]);
+  if(!hasSkill('blacksmith')) return say(["The anvil is cold and heavy. You don't know how to work it yet.","^Forgemaster Hadrik^ could teach you."]);
   const sc=screen('Forge', ()=>save(true));
   let inlay=false, inf=null, mode='forge', slot='weapon', style=heroStyle()==='brawler'?'greatsword':heroStyle(), focus='xp', metal=[...METALS].reverse().map(m=>m[0]).find(k=>(G.mats[k]||0)>=3)||'copper';
   const draw=()=>{
@@ -3464,7 +3464,7 @@ const RECIPES = [
   { id:'elixir',      lv:9,  m:{royalgel:1,moonplume:2,crystal:1}, g:300, out:2, tag:'Royal Elixir' },
 ];
 function openAlchemy(){
-  if(!hasSkill('alchemist')) return say(["Bottles, burners and bubbling flasks. You have no idea where to start.","Apothecary Liora could teach you."]);
+  if(!hasSkill('alchemist')) return say(["Bottles, burners and bubbling flasks. You have no idea where to start.","^Apothecary Liora^ could teach you."]);
   const sc=screen('Alchemy Bench', ()=>save(true));
   const draw=()=>{
     const c=craftInit().alch, eff=c.lv+tb('alchLv'), extra=c.lv*3+tb('brewX'); sc.body.innerHTML='';
@@ -3776,7 +3776,21 @@ function questHud(){
   if(box._h!==html){ const changed=box._h!=null && box._q===q.id; box.innerHTML=html; box._h=html; box._q=q.id;
     if(changed){ box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse'); } }
   box.classList.toggle('ready',!!ready);
-  box.onclick=()=>openQuests();
+  box.onclick=()=>openQuestDetail(q);
+}
+// tap the quest box: the full quest, who gave it and where to take it back
+async function openQuestDetail(q){
+  sfx('blip'); const ready=qReady(q), por=giverPortrait(q.giver);
+  const objs=q.obj.map((o,i)=>{ const p=qProg(q,i), f=p>=o.n; return `<div class="qc-o${f?' done':''}"><span>${f?'✔':'◇'} ${hlHTML(qLabel(o),1e9)}</span><b>${Math.min(p,o.n)}/${o.n}</b></div>`; }).join('');
+  const html=`<div class="row" style="gap:10px;align-items:center;margin-bottom:6px">${por?`<div class="q2-por" style="background-image:url(art/${por}.webp?v=22);flex:none"></div>`:''}<div><b style="font-size:16px">${q.title}</b><div class="small">From ${q.giver} · ${q.where}</div></div></div>
+    <div class="small" style="margin-bottom:8px">${q.blurb||''}</div>${objs}
+    <div style="margin-top:8px">${hlHTML(ready?`All done! Go back to ^${q.giver}^ in ^${q.where}^ to finish.`:`When it's done, go back to ^${q.giver}^ in ^${q.where}^.`,1e9)}</div>`;
+  UI_BUSY++; const ov=el('div','ov dim'); ov.style.zIndex=50; const d=el('div','panel dlg'); d.style.cssText='max-height:70%;overflow:auto';
+  d.appendChild(el('div','',html)); const row=el('div','row'); row.style.cssText='gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:flex-end';
+  const close=()=>{ ov.remove(); UI_BUSY--; };
+  [['All quests',()=>openQuests()],['Stop tracking',()=>{ G.track='none'; toast('Quest tracker hidden'); questHud(); save(true); }],['Close',()=>{}]].forEach(([t,f],i)=>{
+    const b=el('div','btn sm'+(i===2?' gold':''),t); b.onclick=()=>{ close(); f(); }; row.appendChild(b); });
+  d.appendChild(row); ov.appendChild(d); ov.onclick=e=>{ if(e.target===ov) close(); }; view().appendChild(ov);
 }
 
 // ---------- Quests screen ----------
@@ -4283,7 +4297,7 @@ async function advTalk(n){
     return openGuildCard(true);
   }
   if(!G.flags.advJoined){
-    await say(["Welcome to the Adventurers' Guild. I'm Maren, I keep the ledgers.","Sign the roster and you can take bounties from the board. Every job earns Guild Points, and points earn rank. Everyone starts at F.","Upstairs are the faction halls. Downstairs, well, this floor, are the crafting guilds and the Guild Registry, where adventurers form their own companies."],n.name,n.portrait);
+    await say(["Welcome to the Adventurers' Guild. I'm Maren, I keep the ledgers.","Sign the roster and you can take ^bounties from the board^. Every job earns Guild Points, and points earn rank. Everyone starts at F.","Upstairs are the faction halls. Downstairs, well, this floor, are the crafting guilds and the Guild Registry, where adventurers form their own companies."],n.name,n.portrait);
     G.flags.advJoined=1; G.flags.advJoinedAt=G.flags.advJoinedAt||Date.now(); refillBoard(); toast('You joined the Adventurers\' Guild (F-rank)'); save(true);
   }
   const ready=activeBounties().filter(qReady);
@@ -5090,8 +5104,20 @@ function openPartsSale(){
     const have=MON_MATS.filter(k=>(G.mats[k]||0)>0);
     sc.body.appendChild(el('div','card small',`Gorran buys monster parts for traders and crafters across the frontier. You have <b class="gold">${G.gold.toLocaleString()} g</b>.`));
     if(!have.length){ sc.body.appendChild(el('div','card small','You have no monster parts to sell. Butcher remains to get them.')); return; }
-    have.forEach(k=>{ const M=MATS[k], n=G.mats[k], c=el('div','card row'); c.style.cssText='gap:10px;align-items:center';
-      c.innerHTML=`${matIc(k,40)}<div style="flex:1;min-width:0"><b>${M.n}</b> ×${n}<div class="small">${M.d||''}</div></div>`;
+    // keep enough of each part for one forge infusion or alchemy recipe; anything above that is extra
+    const need=k=>Math.max(INFUSE[k]?INFUSE[k][2]:0, ...RECIPES.map(r=>r.m[k]||0));
+    const extra=k=>Math.max(0,G.mats[k]-need(k));
+    const allG=have.reduce((t,k)=>t+MATS[k].v*G.mats[k],0), exG=have.reduce((t,k)=>t+MATS[k].v*extra(k),0);
+    const sellAll=async(keepSome)=>{ const g=keepSome?exG:allG; if(!g) return;
+      if(!await confirmBox(keepSome?`Sell your extra parts for ${g.toLocaleString()} g? You keep enough of each for one craft.`:`Sell every monster part you have for ${g.toLocaleString()} g?`)) return;
+      have.forEach(k=>useMat(k, keepSome?extra(k):G.mats[k])); G.gold+=g; sfx('coin'); updateHud(); toast(`Sold for ${g.toLocaleString()} g`); save(true); draw(); };
+    const top=el('div','card'); top.innerHTML=`<div class="small" style="margin-bottom:6px"><b>Sell extras</b> keeps enough of each part for one forge infusion or potion and sells the rest.</div>`;
+    const tr=el('div','row'); tr.style.cssText='gap:8px;flex-wrap:wrap';
+    const bs=el('div','btn sm gold'+(exG?'':' dis'),`Sell extras · ${exG.toLocaleString()} g`); bs.onclick=()=>sellAll(true);
+    const ba=el('div','btn sm',`Sell everything · ${allG.toLocaleString()} g`); ba.onclick=()=>sellAll(false);
+    tr.appendChild(bs); tr.appendChild(ba); top.appendChild(tr); sc.body.appendChild(top);
+    have.forEach(k=>{ const M=MATS[k], n=G.mats[k], c=el('div','card row'); c.style.cssText='gap:10px;align-items:center'; const nd=need(k);
+      c.innerHTML=`${matIc(k,40)}<div style="flex:1;min-width:0"><b>${M.n}</b> ×${n}${nd?` <span class="small" style="color:#ff8a6a;font-weight:800">Crafting needs ${nd}</span>`:''}<div class="small">${M.d||''}</div></div>`;
       const b1=el('div','btn sm',`Sell 1 · ${M.v} g`); b1.onclick=()=>{ useMat(k,1); G.gold+=M.v; sfx('coin'); updateHud(); draw(); };
       const col=el('div',''); col.style.cssText='display:flex;flex-direction:column;gap:4px;flex:none'; col.appendChild(b1);
       if(n>1){ const ba=el('div','btn sm gold',`All · ${(M.v*n).toLocaleString()} g`); ba.onclick=()=>{ useMat(k,n); G.gold+=M.v*n; sfx('coin'); updateHud(); draw(); }; col.appendChild(ba); }
@@ -5117,7 +5143,7 @@ function fishPick(mapId){
   return pick(list);
 }
 async function goFishing(m){
-  if(!hasSkill('fisher')) return say(["The water is clear and full of fish.","You'd need a fishing rod. Old Pike by the Hearthvale pond might lend you one."]);
+  if(!hasSkill('fisher')) return say(["The water is clear and full of fish.","You'd need a ^fishing rod^. ^Old Pike^ by the ^Hearthvale pond^ might lend you one."]);
   const mapId=G.map, f=fishPick(mapId), F=FISH[f], sk=fishInit();
   const res=await fishGame(F, sk.lv);
   if(res==='early') return say(["You yanked the line too soon. The fish darted away."]);
@@ -5232,10 +5258,10 @@ QUESTS.push(
 QUESTS.slice(-2).forEach(q=>{ QUEST[q.id]=q; });
 
 // the two teachers
-MAPS.hearth.npcs.push({ id:'pike', x:9, y:13, sp:['R',1], vest:'#4a6a5a', name:'Old Pike', portrait:'npc_pike', walk:'pike', dir:'left',
+MAPS.hearth.npcs.push({ id:'pike', x:9, y:15, sp:['R',1], vest:'#4a6a5a', name:'Old Pike', portrait:'npc_pike', walk:'pike', dir:'left',
   onTalk:async n=>{ if(await offerSkill(n,'fisher')) return;
     const here=(FISH_WATER[G.map]||[]).filter((f,i,a)=>a.indexOf(f)===i).map(f=>MATS[f].n+(FISH[f].night?' (night)':'')).join(', ');
-    await say(["Face the water and cast. Wait for the float to dip, then strike, then reel when the fish turns.",`In this pond: ${here}. Out east the sea has bigger fish, and the marsh is full of mudcats and eels.`,"Some fish only come up at night. Patience is the whole trick."],n.name,n.portrait); } });
+    await say(["Face the water and cast. Wait for the float to dip, then strike, then reel when the fish turns.",`In this pond: ${here}. Out ^east the sea^ has bigger fish, and the marsh is full of mudcats and eels.`,"Some fish only come up at night. Patience is the whole trick."],n.name,n.portrait); } });
 MAPS.hearth_tavern.npcs.push({ id:'marta', x:5, y:2, sp:['R',6], vest:'#a84a3a', name:'Cook Marta', portrait:'npc_marta', walk:'marta', dir:'left',
   onTalk:async n=>{ if(await offerSkill(n,'cook')) return;
     await say(["Hungry? Cook in the field from your Menu, or right here.","Eat a meal from your Bag before a hard fight. One at a time, mind. Your belly's only so big."],n.name,n.portrait); openCooking(); } });
@@ -5248,7 +5274,7 @@ DAILY_POOL.push(
 // ---------- the Guild Room door and the room itself ----------
 async function guildDoor(){
   const no=lines=>say(lines);
-  if(!nwSignedIn()){ await no(["A heavy oak door with a brass plate: GUILD ROOMS · MEMBERS ONLY.","You need an account and a guild to go in. Sign in from the Mailbox first."]); return false; }
+  if(!nwSignedIn()){ await no(["A heavy oak door with a brass plate: GUILD ROOMS · MEMBERS ONLY.","You need an account and a guild to go in. Sign in from the ^Mailbox^ first."]); return false; }
   let P=null; try{ P=await gldMine(); }catch(e){ await no(["The door won't budge. (Couldn't reach the Registry. Check your connection.)"]); return false; }
   if(!P){ await no(["A heavy oak door with a brass plate: GUILD ROOMS · MEMBERS ONLY.","Found a guild or accept an invite at the Guild Registry to get your key."]); return false; }
   const g=P.g, M=MAPS.guildroom;
@@ -6480,7 +6506,7 @@ async function warpInner(map, x, y, stairs){
 async function enterBuilding(b){
   HELD=null;
   if(b.onEnter) return b.onEnter(b);
-  if(G.story==='walk' && G.map!=='hearth') return say(["Not like this. You need to find people first — there's a road leading south."]);
+  if(G.story==='walk' && G.map!=='hearth') return say(["Not like this. You need to find people first — there's a ^road leading south^."]);
   if(b.to && ['mart','hall','decor','alch','forge','jewel'].includes(b.kind) && !shopsOpen()){
     const mins=Math.ceil((((6*60-tod())+1440)%1440)/SKY_RATE/60);
     return say([`The door is locked. A sign reads: "${b.label} · Open 6:00 to 22:00."`, `It opens in about ${mins} minute${mins===1?'':'s'}.`]); }
@@ -6522,7 +6548,7 @@ async function interact(){
   if(pr && pr[5]==='board') return openBoard();
   if(pr && pr[5]==='gbank') return openPlayerGuild();
   if(pr && pr[5]==='gboard') return openPlayerGuild('board');
-  if(pr && pr[5]==='gwork'){ const o=[]; if(hasSkill('blacksmith')) o.push('Forge'); if(hasSkill('alchemist')) o.push('Brew'); if(!o.length) return say(['The guild workbench: an anvil, a forge and an alchemy table.','Learn Blacksmithing or Alchemy to use it.']); o.push('Cancel'); const i=await choose('Guild workbench',o); if(o[i]==='Forge') return openForge(); if(o[i]==='Brew') return openAlchemy(); return; }
+  if(pr && pr[5]==='gwork'){ const o=[]; if(hasSkill('blacksmith')) o.push('Forge'); if(hasSkill('alchemist')) o.push('Brew'); if(!o.length) return say(['The guild workbench: an anvil, a forge and an alchemy table.','Learn ^Blacksmithing^ or ^Alchemy^ to use it.']); o.push('Cancel'); const i=await choose('Guild workbench',o); if(o[i]==='Forge') return openForge(); if(o[i]==='Brew') return openAlchemy(); return; }
   if(pr && pr[5]==='grest'){ G.team.forEach(healMon); flashScreen(); updateHud(); save(true); return say(['You rest by the guild fire. Your party is fully healed.']); }
   const nd=nodeAt(m,x,y); if(nd) return harvestNode(nd);
   if(altarAt(m,x,y)) return openAltar();
@@ -7104,6 +7130,23 @@ function skyBattleNote(){
 let SKY_C=null, RAIN=[], FLASH=0, THUNDER_AT=0;
 // mask of a building's warm, lit pixels (windows, lanterns, hearths); bloom=1 gives a blurred orange halo version
 const WIN_GLOW={};
+// Only solid patches of light count as windows and lamps: stray bright straw, gold trim, ropes and hay are skipped.
+// NO_GLOW lists spots per building (fractions of the image) that are bright but should never light up at night.
+const NO_GLOW={"decor":[[0.43,0.106,0.468,0.142],[0.45,0.179,0.505,0.212],[0.463,0.205,0.535,0.256],[0.405,0.21,0.468,0.249]],"outpost":[[0.895,0.646,0.92,0.676],[0.632,0.719,0.657,0.753],[0.27,0.755,0.333,0.81],[0.185,0.757,0.24,0.795],[0.158,0.795,0.27,0.857],[0.275,0.832,0.302,0.859]],"barracks":[[0.823,0.629,0.87,0.665],[0.765,0.679,0.865,0.727],[0.875,0.689,0.925,0.718],[0.138,0.725,0.215,0.763]],"stable":[[0.83,0.445,0.902,0.527],[0.31,0.592,0.33,0.674],[0.203,0.824,0.3,0.881],[0.475,0.864,0.635,0.943]],"stable_bh":[[0.223,0.81,0.3,0.84]],"sy_gate":[[0.188,0.005,0.207,0.082],[0.48,0.043,0.51,0.079],[0.802,0.069,0.828,0.115],[0.188,0.084,0.21,0.115],[0.88,0.138,0.905,0.191],[0.1,0.153,0.122,0.191],[0.182,0.436,0.207,0.454],[0.22,0.436,0.242,0.454],[0.765,0.436,0.79,0.454],[0.802,0.436,0.825,0.454]],"sy_house":[[0.485,0.044,0.515,0.081],[0.492,0.21,0.512,0.242],[0.195,0.238,0.225,0.26],[0.495,0.605,0.517,0.627],[0.52,0.804,0.547,0.833],[0.177,0.921,0.198,0.944]],"wr_lift":[[0.738,0.147,0.755,0.19],[0.41,0.285,0.43,0.363],[0.585,0.322,0.603,0.363],[0.585,0.363,0.603,0.393],[0.41,0.378,0.43,0.441],[0.585,0.423,0.605,0.451],[0.583,0.629,0.6,0.704],[0.41,0.665,0.43,0.708],[0.443,0.866,0.565,0.888]],"heal":[[0.517,0.056,0.55,0.079]],"wr_market":[[0.482,0.008,0.512,0.043],[0.652,0.704,0.677,0.798],[0.333,0.712,0.35,0.783]],"alch":[[0.89,0.655,0.925,0.672],[0.938,0.67,0.965,0.692],[0.85,0.673,0.873,0.692],[0.895,0.699,0.922,0.712]],"tavern":[[0.9,0.574,0.938,0.6],[0.88,0.595,0.925,0.656],[0.922,0.623,0.953,0.645]]};
+function glowKeep(L,W,H,no){
+  const D=new Uint8Array(W*H), R=2;   // grow each lit pixel so the panes of one window join up
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(L[y*W+x]) for(let dy=-R;dy<=R;dy++){ const yy=y+dy; if(yy<0||yy>=H) continue; for(let dx=-R;dx<=R;dx++){ const xx=x+dx; if(xx>=0&&xx<W) D[yy*W+xx]=1; } }
+  const lab=new Int32Array(W*H), keep=new Uint8Array(W*H), st=[]; let id=0;
+  for(let s0=0;s0<W*H;s0++){ if(!D[s0]||lab[s0]) continue; id++; lab[s0]=id; st.push(s0); const px=[]; let n=0,x0=W,y0=H,x1=0,y1=0;
+    while(st.length){ const q=st.pop(), x=q%W, y=(q/W)|0; px.push(q);
+      if(L[q]){ n++; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const xx=x+dx, yy=y+dy; if(xx<0||yy<0||xx>=W||yy>=H) continue; const k=yy*W+xx; if(D[k]&&!lab[k]){ lab[k]=id; st.push(k); } } }
+    const w=x1-x0+1, h=y1-y0+1, cx=(x0+x1)/2/W, cy=(y0+y1)/2/H;
+    const ok=n>=12 && Math.min(w,h)>=3 && n/(w*h)>=.15 && !no.some(r=>cx>=r[0]&&cx<=r[2]&&cy>=r[1]&&cy<=r[3]);
+    if(ok) px.forEach(q=>{ if(L[q]) keep[q]=1; }); }
+  return keep;
+}
+
 function winGlow(key, bloom){
   const id=key+(bloom?'|b':''); if(id in WIN_GLOW) return WIN_GLOW[id];
   const im=BLD_IMG[key]; if(!im||!im.complete||!im.naturalWidth) return null;
@@ -7111,7 +7154,10 @@ function winGlow(key, bloom){
     const W=Math.min(400,im.naturalWidth), H=Math.round(W*im.naturalHeight/im.naturalWidth);
     const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); x.drawImage(im,0,0,W,H);
     const d=x.getImageData(0,0,W,H), p=d.data;
-    for(let i=0;i<p.length;i+=4){ const r=p[i],g=p[i+1],bl=p[i+2]; const lit=p[i+3]>200 && r>238 && g>175 && r-bl>80 && g-bl>50;
+    const L=new Uint8Array(W*H);
+    for(let i=0,j=0;i<p.length;i+=4,j++){ const r=p[i],g=p[i+1],bl=p[i+2]; L[j]=p[i+3]>200 && r>238 && g>175 && r-bl>80 && g-bl>50 ? 1:0; }
+    const keep=glowKeep(L,W,H,NO_GLOW[key.replace(/^bld_/,'')]||[]);
+    for(let i=0,j=0;i<p.length;i+=4,j++){ const lit=keep[j];
       if(bloom){ p[i]=255; p[i+1]=170; p[i+2]=70; p[i+3]=lit?255:0; } else { p[i]=p[i+1]=p[i+2]=0; p[i+3]=lit?255:0; } }
     x.putImageData(d,0,0);
     if(bloom){ const o=document.createElement('canvas'); o.width=W; o.height=H; const ox2=o.getContext('2d'); ox2.filter='blur(5px)'; ox2.drawImage(cv,0,0); ox2.filter='none'; ox2.drawImage(cv,0,0); return WIN_GLOW[id]=o; }
@@ -7859,7 +7905,7 @@ async function startBattle(opts){
     const h=G.lastHeal; G.map=h.map; G.x=h.x; G.y=h.y; G.dir='down'; STATIC.key=''; setTimeout(mapMusic,2200);
   } else {
     for(const m of G.team){ const sp=SPECIES[m.sp]; if(m.hero || !sp.evo || m.lvl<sp.evo[0] || m.hp<=0) continue;
-      if(sp.evo[2]){ if(evoState(m)==='ready' && m._readyAt!==m.sp){ m._readyAt=m.sp; await say([`${mName(m)} is glowing with ${RUNE_TYPE[sp.evo[2]]} energy!`,`Your bond has reached a milestone. Bring it and a ${RUNE_TYPE[sp.evo[2]]} Runestone to a Tame Altar to awaken its next form.`,`There's an altar in Hearthvale and another in Duskmoor.`]); } }
+      if(sp.evo[2]){ if(evoState(m)==='ready' && m._readyAt!==m.sp){ m._readyAt=m.sp; await say([`${mName(m)} is glowing with ${RUNE_TYPE[sp.evo[2]]} energy!`,`Your bond has reached a milestone. Bring it and a ^${RUNE_TYPE[sp.evo[2]]} Runestone^ to a ^Tame Altar^ to awaken its next form.`,`There's an altar in Hearthvale and another in Duskmoor.`]); } }
       else await evolve(m); }
     if(drop) await gearFound(drop.g, drop.src);
   }
@@ -7912,7 +7958,7 @@ async function trainerBattle(n){
     if(n.master){ G.flags[n.crest]=1; await say([T.lose, `${n.name} hands you the ${n.crestName}!`, `You earned the ${n.crestName}!`], n.name, n.portrait);
       if(n.afterWin) await n.afterWin();
       else if(n.crest==='crest_cinder') await say(["The gate guard on Whisperwood Trail will let you into ^Mistfen Marsh^ now. ^Duskmoor^ lies past it, down the bog road.","The rune stairs behind me will take you straight outside."], n.name, n.portrait);
-      else await say(["Two Crests… The old sage in Duskmoor speaks of a serpent in the lake. Perhaps it's time you met it."], n.name, n.portrait); }
+      else await say(["Two Crests… The old sage in ^Duskmoor^ speaks of a ^serpent in the lake^. Perhaps it's time you met it."], n.name, n.portrait); }
     else if(n.afterWin) await n.afterWin();
     save(true);
   }
@@ -8074,7 +8120,7 @@ async function wakeInForest(C){
   await N(['Your hand is raw and blistered — but as you watch, the skin is already knitting itself back together. Slowly.',
     'You stare at it. Then at the slime that tried to eat you. It was smiling the whole time.']);
   await say(['…Never trusting a smile again.'],nm);
-  await N(['Far to the south, thin lines of chimney smoke rise above the trees.','A town. People.','Whatever this place is — you need answers.']);
+  await N(['Far to the ^south^, thin lines of chimney smoke rise above the trees.','A town. People.','Whatever this place is — you need answers.']);
   G.story='walk'; save(true);
   toast('Head south toward the chimney smoke');
 }
@@ -8116,7 +8162,7 @@ async function suneTalk(n){
   const P='npc_sune';
   if(G.flags.mist_open){
     if(G.flags.crest_void) return say(["So you actually beat the witch. Huh.","...Come back sometime. It's quieter here than I like."],n.name,P);
-    return say(["The path north-east is clear for you now. The mist only lets through people Luna wants to meet.","Don't make that face. I'm not following you. I'm just... going the same way, sometimes."],n.name,P);
+    return say(["The ^path north-east^ is clear for you now. The mist only lets through people Luna wants to meet.","Don't make that face. I'm not following you. I'm just... going the same way, sometimes."],n.name,P);
   }
   await say(["*The shrine's lanterns flare. A shadow twice your height rises from behind the statue, all teeth and burning eyes.*",
     "LEAVE THIS PLACE, HOLLOWBORN, OR BE DEVOURED!"],'???');
@@ -8145,9 +8191,9 @@ async function lunaLore(){
   await say(["That's what a Hollowborn is. Not a demon wearing a human face. Just someone who fell the wrong way.",
     "The crown knows this. Their crystals flare red near you, and they'd rather call you a monster than admit their circle broke."],L,P);
   await say(["And here's the part you'll like even less.","You weren't the only one who fell."],L,P);
-  await say(["My glass caught another light falling that night. It came down near the western sea, close to Saltmere.",
+  await say(["My glass caught another light falling that night. It came down near the western sea, close to ^Saltmere^.",
     "Whoever it was, they're alone, they're frightened, and the crown's hunters will reach them before long."],L,P);
-  await say(["Go west. Find them before the crown does.","And come back when you have more questions. I have two hundred years of answers, and almost no one to give them to."],L,P);
+  await say(["^Go west^. Find them before the crown does.","And come back when you have more questions. I have two hundred years of answers, and almost no one to give them to."],L,P);
   G.flags.lore_luna=1; save(true);
 }
 
@@ -8163,7 +8209,7 @@ async function pondDream(){
   } else {
     await say(['Again… back at the pond.','I keep waking up here. Whatever this core is, it keeps dragging me back.'],nm);
   }
-  await say(["I can't keep wandering around like this. I need to reach that town to the south and find out what's going on, before I run into anything worse."],nm);
+  await say(["I can't keep wandering around like this. I need to reach ^that town to the south^ and find out what's going on, before I run into anything worse."],nm);
   save(true);
 }
 
@@ -8525,7 +8571,7 @@ async function takumiCave(n){
   await say(["*He pulls a battered sketchbook from his coat and flips it open.*","I drew everyone. Back home. Before.","*It's you, at your desk. The only drawing in the book where you're smiling.*"],T,P);
   await say(["…Something big lives at the bottom of this cave. It's been circling me for two days. Please. I just want to get out."],T,P);
   G.flags.salt_takumi=1; STATIC.key='';
-  await say(["Takumi follows close behind you as you head back toward the light.","(The hero party will be waiting in Saltmere.)"]);
+  await say(["Takumi follows close behind you as you head back toward the light.","(The hero party will be waiting in ^Saltmere^.)"]);
   storyCheck(); save(true);
   await warpTo('saltmere',17,11);
 }
@@ -8619,7 +8665,7 @@ async function vaultEpilogue(){
   await N(["She doesn't smile. She turns to leave.","Behind her, the egg, dormant for as long as anyone can remember…","…pulses once."]);
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   await say(["Her child is in Sylvaris. In the princess's vault.","…Of course it is."],G.name);
-  await say(["(New lead: Warden Elric in Hearthvale has news about the northern hills.)"]);
+  await say(["(New lead: ^Warden Elric^ in ^Hearthvale^ has news about the northern hills.)"]);
 }
 SCENE_BG.vault = 'radial-gradient(ellipse at 50% 60%,#ffe9a8 0%,#c9953e 18%,#3a2a14 55%,#0b0806 100%)';
 SCENE_ART.push('vault');
@@ -8650,8 +8696,8 @@ async function demonAfter(){
   await say(["*Vorgath dissolves into black smoke, still laughing.*","*Nyle lowers his axe, staring at the spot where it stood.*"]);
   await say(["It talked. Demons don't talk. Everybody knows demons don't talk.","…Who decided everybody should know that?"],'Nyle','npc_nyle');
   await say(["Luna would know. Two hundred years of answers, and almost no one to give them to.","And the egg is in Sylvaris. And so is Ren. And the princess."],G.name);
-  await say(["Then we go east. The Silver Road runs straight from here to the capital.","…I buried them. There's nothing keeping me here now. Except them."],'Nyle','npc_nyle');
-  await say(["(New lead: take the east road out of Brookhollow onto the Silver Road.)"]);
+  await say(["Then we go east. The ^Silver Road^ runs straight from here to the capital.","…I buried them. There's nothing keeping me here now. Except them."],'Nyle','npc_nyle');
+  await say(["(New lead: take the ^east road out of Brookhollow^ onto the ^Silver Road^.)"]);
   storyCheck(); save(true);
 }
 
@@ -8661,7 +8707,7 @@ async function demonAfter(){
   const _ot=w.onTalk, _t=w.talk;
   w.onTalk=async n=>{
     if(G.flags.terran_join && !G.flags.elric_north){ G.flags.elric_north=1; save(true);
-      return say(["You came back with a friend. And with something burning in your hands that wasn't there before.","…Listen. Brookhollow, up in the northern hills. Demons have been gathering there for months. The village begged the crown for help.","The crown sent nobody. Then it sent the army, to guard the trade road. The village burned.","There's a survivor up there. Nyle. Big farm boy. Hates the crown and anything called a demon, so he's going to hate you twice.","Take the hill road off the west side of the Whisperwood Trail. Go carefully."],n.name,n.portrait); }
+      return say(["You came back with a friend. And with something burning in your hands that wasn't there before.","…Listen. ^Brookhollow^, up in the ^northern hills^. Demons have been gathering there for months. The village begged the crown for help.","The crown sent nobody. Then it sent the army, to guard the trade road. The village burned.","There's a survivor up there. Nyle. Big farm boy. Hates the crown and anything called a demon, so he's going to hate you twice.","Take the hill road off the west side of the Whisperwood Trail. Go carefully."],n.name,n.portrait); }
     if(_ot) return _ot(n); return say(_t(G),n.name,n.portrait);
   };
 })();
@@ -8858,7 +8904,7 @@ async function halvardScene(n){
   await N(["Behind him, a boy in thin glasses smiles and writes everything down."]);
   await say(["Of course, Your Highness. I'll see that the Huntmaster's courier is… comfortable.","*Yusuke Endo. Class 2-B. He always did take the best notes.*"],'Yusuke Endo','npc_yusuke');
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
-  await say(["(New lead: the Silver Road runs east to Sylvaris. The festival of the two moons begins in five days.)"]);
+  await say(["(New lead: the ^Silver Road^ runs east to ^Sylvaris^. The festival of the two moons begins in five days.)"]);
   storyCheck(); save(true);
 }
 SCENE_BG.moonspire = 'linear-gradient(180deg,#0d1a33 0%,#24406e 40%,#c8d4e8 75%,#f2f4f8 100%)';
@@ -8871,7 +8917,7 @@ SCENE_BG.moonspire = 'linear-gradient(180deg,#0d1a33 0%,#24406e 40%,#c8d4e8 75%,
     if(G.map==='silverroad' && !G.flags.sr_enter){ G.flags.sr_enter=1; await sleep(250);
       await say(["The Silver Road. Wide and paved, running east toward the capital.","Gold-fletched arrows stand in the trees. Burned dens. Brass plaques on every third trunk.","In the ash of one den, a child's red tail-string."]);
       await say(["*You tear the nearest plaque off its tree before you think about it.*"]);
-      await say(["The Gilded Hunt. The crown pays them by the head. Beast, demi-human, it doesn't much care which.","…The arrows all point north, into the Bramble Deeps. Whatever they're chasing, it's in there."],'Nyle','npc_nyle'); storyCheck(); save(true); }
+      await say(["The Gilded Hunt. The crown pays them by the head. Beast, demi-human, it doesn't much care which.","…The arrows all point north, into the ^Bramble Deeps^. Whatever they're chasing, it's in there."],'Nyle','npc_nyle'); storyCheck(); save(true); }
     if(G.map==='bramble2' && !G.flags.br2_enter){ G.flags.br2_enter=1; await sleep(250);
       await say(["Deep in the brambles, the trees open into a bowl.","Hunt tents. A fire-line laid along the rim, waiting to be lit.","And somewhere ahead, something huge, in chains, in pain."]); }
   };
@@ -9184,16 +9230,16 @@ async function kentaScene(){
   if(c===0){ G.flags.sy_path='heist';
     await say(["The heist, then. Wren's lecturing on the Athenaeum steps today. Go and listen. Find out what he's afraid of."],'Kenta','npc_kenta'); }
   else { G.flags.sy_path='letter';
-    await say(["A letter? To the PRINCESS? The one who read the law that named you?","…Okay. Okay. That's either really brave or really stupid. I'll get it to her. Find me down in the Weir."],'Kenta','npc_kenta');
+    await say(["A letter? To the PRINCESS? The one who read the law that named you?","…Okay. Okay. That's either really brave or really stupid. I'll get it to her. Find me down in ^the Weir^."],'Kenta','npc_kenta');
     await say(["*You write it on a page from Kenta's notebook. Short. The egg was stolen. Its mother was betrayed and left to die. You only want to see it. Once.*"]); }
-  await say(["Meet me in the Weir. Nell knows me. Everybody knows me. I'm extremely forgettable."],'Kenta','npc_kenta');
+  await say(["Meet me in ^the Weir^. Nell knows me. Everybody knows me. I'm extremely forgettable."],'Kenta','npc_kenta');
   save(true); storyCheck();
 }
 async function kentaHub(n){
   if(G.flags.festival_ready && !G.flags.festival_done) return say(["Last night of the festival. Ren's parade, the Moonbell, the guard change. Everything happens at once.","Tell Nell when you're ready."],n.name,n.portrait);
   if(G.flags.sy_path==='letter' && !G.flags.aria_reply){ G.flags.aria_reply=1; G.flags.festival_ready=1; STATIC.key='';
     await say(["She answered. She ANSWERED.","*He unfolds a small square of paper sealed with a single silver crescent… no. Two moons over a white spire. The princess's own seal.*"],n.name,n.portrait);
-    await say(["*In neat, careful handwriting:*","\"The last night of the festival. When the Moonbell rings, the servants' stair below the east kitchens will be unguarded for twenty breaths. I will be in the vault. Come alone. Come unarmed. — A.\""]);
+    await say(["*In neat, careful handwriting:*","\"The last night of the festival. When the Moonbell rings, the ^servants' stair below the east kitchens^ will be unguarded for twenty breaths. I will be in the vault. Come alone. Come unarmed. — A.\""]);
     await say(["Twenty breaths. That's how long the wards sleep when the Moonbell rings. Wren told the court that once.","Tell Nell when you're ready. I'll be your eyes upstairs."],n.name,n.portrait);
     save(true); return storyCheck(); }
   if(G.flags.sy_path==='heist' && !G.flags.wren_done) return say(["Master Wren. Athenaeum steps. He's the key to the wards. Listen to what he says, and what he doesn't."],n.name,n.portrait);
@@ -9248,7 +9294,7 @@ async function festivalNight(){
   await N(["The last night of the festival. Two full moons over the white city.","On the Dawn Terrace: Kenta's lantern-moths. Mio and Mei, the twins. Yusuke. Prince Valerian. Haruto, with two chained shadow-hounds."]);
   await say(["*The Hero of Light's parade blazes across the terraces. Ren, golden, smiling, waving.*","*Rina projects his face onto the waterfalls. Somewhere in the crowd, someone whispers: furniture.*"]);
   if(path==='heist') await say(["Five steps. One: Nyle draws the guards. Two: Sune blinds the gate stone. Three: Terran and Nell take the Old Cistern. Four: the Moonbell rings. Five: we walk out with an egg.","…Nothing ever goes five steps."],'Terran','npc_terran');
-  else await say(["Servants' stair, below the east kitchens. When the Moonbell rings. Twenty breaths.","…She said come alone. Nyle's going to start a fight anyway. For cover."],'Kenta','npc_kenta');
+  else await say(["^Servants' stair, below the east kitchens^. When the ^Moonbell^ rings. Twenty breaths.","…She said come alone. Nyle's going to start a fight anyway. For cover."],'Kenta','npc_kenta');
   await say(["*In the square below, a drunk farmer in a paper-wolf mask picks a fight with three guards and the Lantern Gate empties. Daiki goes in the fountain.*","*Sune's mist-glass vial blinds the gate stone. You walk through.*"]);
   await say(["*Then Pudding drops onto your shoulder with a note in Kenta's handwriting, too late:*","THE PAPER WOLVES. THEIR EYES ARE DETECTION CRYSTALS."]);
   await say(["*Every paper wolf over the terrace turns red-eyed. Every stone flares.*","*Guards. Ember Von Ashford. Haruto's hounds. And somewhere, a shadow that moves on its own.*"]);
@@ -9547,9 +9593,9 @@ async function elricTalk(n){
   if(!G.flags.starter) return starterScene();
   if(!G.flags.tour){ const c=await choose("Town's changed a bit since you got here. Want the tour?",['Show me around','Maybe later'],n.name,n.portrait); if(c===0) return elricTour(); G.flags.tour=1; }
   if(hasSkill('tamer') && G.flags.crest_cinder && await offerSkill(n,'guardian')) return;
-  if(hasSkill('tamer')) return say(["Every tower in the kingdom has a Master at its summit. Beat one and you earn its Crest.","And keep your contracts close. A creature that chose you will never leave your side."],n.name,n.portrait);
+  if(hasSkill('tamer')) return say(["Every tower in the kingdom has a Master at its summit. Beat one and you earn its ^Crest^.","And keep your contracts close. A creature that chose you will never leave your side."],n.name,n.portrait);
   const w=G.flags.wildWins||0;
-  if(w<5) return say([`${w} of 5 so far. The tall grass on Whisperwood Trail is where they hide.`,"Come back when you've shown me you can handle yourself."],n.name,n.portrait);
+  if(w<5) return say([`${w} of 5 so far. The tall grass on ^Whisperwood Trail^ is where they hide.`,"Come back when you've shown me you can handle yourself."],n.name,n.portrait);
   await say(["Five, and you're still standing. Alright — a deal's a deal.",
     "A contract isn't a cage. You weaken a tamable creature to show it your strength, then offer it a Contract Scroll — your bond, written in your core's own light.",
     "Only the tamable ones, mind you. You'll know them when you see them. The rest have no bond to give. Offer one a contract and it'll laugh at you, if it doesn't eat the scroll.",
@@ -10530,7 +10576,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261210010931';   // stamped with a new id on every release
+const BUILD='20261211044300';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
