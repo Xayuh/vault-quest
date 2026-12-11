@@ -5975,8 +5975,11 @@ Object.assign(DECO_SZ,{ sv_plaque:1.3,sv_milestone:1.1,sv_den:1.4,sv_wagon:1.7,s
   sy_lamp:1.55,sy_wolf:1.4,sy_banner:1.7,sy_stone:1.3,sy_bench:1.4,sy_fountain:1.9,sy_urn:1.2,sy_stall:1.8,sy_lanternline:1.9,sy_statue:1.6,sy_wisteria:1.6,sy_hedge:1.3,sy_crates:1.3,sy_notice:1.5,sy_planter:1.3,sy_guardpost:1.6,
   wr_lantern:1.45,wr_bell:1.7,wr_pot:1.3,wr_laundry:1.7,wr_barrels:1.3,wr_crates:1.3,wr_grate:1.1,wr_ropepost:1.4,wr_stall:1.8,wr_nets:1.6,wr_bunk:1.7,wr_pipe:1.6,wr_moss:1.2,wr_bucket:1.1,wr_sign:1.3,wr_fishrack:1.5 });
 const DECO_REG = {}; Object.entries(REGION).forEach(([r,o])=>(o.deco||[]).forEach((k,i)=>DECO_REG[k]=[r,i]));
-function regImg(m,part){ const r=m&&m.region; if(!r) return null; const f = part==='base'?`tiles_${r}`: part==='deco'?`decor_${r}` : `tiles_${r}_${part}`; const im=loadImg(`art/${f}.webp`); return im.complete&&im.naturalWidth?im:null; }
-function regSig(m){ if(!m||!m.region) return ''; return ['base','road','shore','dun','int','deco'].map(k=>{ const r=m.region, f=k==='base'?`tiles_${r}`:k==='deco'?`decor_${r}`:`tiles_${r}_${k}`, im=loadImg(`art/${f}.webp`); return im.complete ? (im.naturalWidth?'1':'0') : '?'; }).join(''); }
+// which regional sheets a map can use, by kind: dungeons use _dun, rooms use _int, everything else the outdoor sheets.
+// Only those are ever requested, so a region never asks for a sheet it has no use for.
+function regParts(m){ const k=m&&m.kind; return ['dungeon','tower','cave'].includes(k)?['dun']:k==='interior'?['int']:['base','road','shore','deco']; }
+function regImg(m,part){ const r=m&&m.region; if(!r || !regParts(m).includes(part)) return null; const f = part==='base'?`tiles_${r}`: part==='deco'?`decor_${r}` : `tiles_${r}_${part}`; const im=loadImg(`art/${f}.webp`); return im.complete&&im.naturalWidth?im:null; }
+function regSig(m){ if(!m||!m.region) return ''; return regParts(m).map(k=>{ const r=m.region, f=k==='base'?`tiles_${r}`:k==='deco'?`decor_${r}`:`tiles_${r}_${k}`, im=loadImg(`art/${f}.webp`); return im.complete ? (im.naturalWidth?'1':'0') : '?'; }).join(''); }
 function drawRegionTile(c,img,t,X,Y,s,m){
   const x=X*s, y=Y*s, T=img.naturalWidth/4, h=hash(X,Y,11);
   let idx;
@@ -10576,7 +10579,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261211045353';   // stamped with a new id on every release
+const BUILD='20261211045735';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
