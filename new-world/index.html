@@ -5992,15 +5992,18 @@ function drawRegionTile(c,img,t,X,Y,s,m){
   if(t==='~'){ const S=regImg(m,'shore'); if(S){ quadTile(c,S,QMAP.water,X,Y,x,y,s,(dx,dy)=>tileAt(m,X+dx,Y+dy)!=='~', h<.15?7:5); } else drawShore(c,X,Y,x,y,s,m); }
 }
 const ITILE = loadImg('art/tiles_interior.webp?v=1');
+// per-region room style: how often the second floor tile shows, and the colors of the side and bottom walls
+const INT_STYLE={ weir:{ alt:.12, edge:['#1c1b1f','#55504a'] } };
 function drawInterior(c,t,X,Y,s,m){
+  const IS=(regImg(m,'int')&&INT_STYLE[m.region])||{}, ALT=IS.alt!=null?1-IS.alt:.55;
   const IT=regImg(m,'int')||ITILE, x=X*s, y=Y*s, T=IT.naturalWidth/4, W=m.tiles[0].length, H=m.tiles.length;
   const di=i=>c.drawImage(IT,(i%4)*T,Math.floor(i/4)*T,T,T,x,y,s+.5,s+.5);
   if(t==='p'){ if(Y===H-1){ di(0); const g=c.createLinearGradient(0,y,0,y+s); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.7)'); c.fillStyle=g; c.fillRect(x,y,s+.5,s+.5); return; }
-    di(X===(m.doorX!=null?m.doorX:4)&&Y===H-2 ? 12 : (hash(X,Y,2)<.55?0:1)); return; }
-  if(t==='R'){ di(hash(X,Y,2)<.55?0:1); return; }
-  if(t==='c'){ di(hash(X,Y,2)<.55?0:1); if(!m.props||!m.props.some(p=>p[2]===Y)) drawCounter(c,x,y,s,X,m); return; }
+    di(X===(m.doorX!=null?m.doorX:4)&&Y===H-2 ? 12 : (hash(X,Y,2)<ALT?0:1)); return; }
+  if(t==='R'){ di(hash(X,Y,2)<ALT?0:1); return; }
+  if(t==='c'){ di(hash(X,Y,2)<ALT?0:1); if(!m.props||!m.props.some(p=>p[2]===Y)) drawCounter(c,x,y,s,X,m); return; }
   if(Y===0){ di(X===0?9 : X===W-1?10 : [4,7,5,6,4,5,7,4,6,5][X-1]||4); return; }
-  const mrb=IT!==ITILE; c.fillStyle=mrb?'#3c3850':'#3a2215'; c.fillRect(x,y,s+.5,s+.5); c.fillStyle=mrb?'#cfc9da':'#5a3620';
+  const mrb=IT!==ITILE; c.fillStyle=IS.edge?IS.edge[0]:mrb?'#3c3850':'#3a2215'; c.fillRect(x,y,s+.5,s+.5); c.fillStyle=IS.edge?IS.edge[1]:mrb?'#cfc9da':'#5a3620';
   if(Y===H-1) c.fillRect(x,y,s+.5,s*.22); else if(X===0) c.fillRect(x+s*.78,y,s*.22+.5,s+.5); else c.fillRect(x,y,s*.22,s+.5);
 }
 // wooden balustrade between guild corners: rails run toward railing neighbours, newel posts at the ends
@@ -9146,7 +9149,7 @@ MAPS.oldcistern = genDungeon('oldcistern', 31415, { name:'The Old Cistern', bg:'
 MAPS.oldcistern.entry=MAPS.oldcistern.start;
 // regional tilesets for Act II (see REGION): each map switches to its own art as the files arrive
 Object.entries({ silverroad:'silver', silverroad2:'silver', brookhollow:'ashen', sylvaris_gate:'sylvaris', sylvaris:'sylvaris', weir:'weir',
-  bramble1:'bramble', bramble2:'bramble', oldcistern:'cistern', wren_study:'sylvaris', sy_vault:'sylvaris', sy_hall:'sylvaris' }).forEach(([k,r])=>{ if(MAPS[k]) MAPS[k].region=r; });
+  bramble1:'bramble', bramble2:'bramble', oldcistern:'cistern', weir_heal:'weir', weir_mart:'weir', wren_study:'sylvaris', sy_vault:'sylvaris', sy_hall:'sylvaris' }).forEach(([k,r])=>{ if(MAPS[k]) MAPS[k].region=r; });
 { const g=MAPS.oldcistern, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
   let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
   g.npcs.push({ id:'oc_shaft', x:bx, y:by, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran', walk:'terran', hideIf:g=>g.flags.hatched||!g.flags.festival_done, onTalk:()=>cisternShaft() }); }
@@ -10579,7 +10582,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261211050042';   // stamped with a new id on every release
+const BUILD='20261211050319';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
