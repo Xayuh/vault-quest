@@ -104,3 +104,8 @@ Everything below is already wired into the game. Until the art exists, the game 
 | ✅ icons_buildings.webp | 4x3 town-map icon sheet: shrine, shop, guild, blacksmith, alchemist, jeweler, decor, home, tower, dungeon, inn/tavern, exit |
 | ✅ icons_menu.webp | Journal, Party, Settings menu icons |
 | ✅ fx_w_<weapon>.webp ×11 (all done) · ✅ fx_r_<rune>.webp ×10 · ✅ fx_lw_<rune>.webp ×10 | Attack effects without characters: one swing/strike per weapon, one burst per rune element, combined in code for all 110 rune×weapon pairs |
+
+## Act III, Chapter 6 (The Law Changes Hands)
+- Portraits: Commander Ronald, Natsuki (Swordmaster), Ithiel the Royal Steward, King Valerian crowned (optional variant)
+- Walk sheets: Kiyoha, Riku (both now stand in Oldroot)
+- Scenes (optional; gradients used for now): the ash of Oldroot at dusk, the Hall of Two Moons coronation, the Weir grate under Greyhold

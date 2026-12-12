@@ -10098,7 +10098,7 @@ async function a3Ch5End(){
     await N(["You stop feeling for anyone's colors."]);
   });
   G.flags.a3_ch5=1; G.flags.oldroot_burned=1; save(true); storyCheck();
-  await say(["(End of ^Act III, Chapter 5: The Burning of Oldroot^. ^Sune^ now has ^three tails^. Chapter 6, The Law Changes Hands, is coming soon. Thank you for playing!)"]);
+  await say(["(End of ^Act III, Chapter 5: The Burning of Oldroot^. ^Sune^ now has ^three tails^. Sit by ^Oldroot's spring^ when you're ready for Chapter 6, The Law Changes Hands.)"]);
 }
 
 // Chapter 5 starts when you rest at Oldroot's spring after the capital chapters
@@ -10116,6 +10116,200 @@ MAPS.oldroot.npcs.forEach(n=>{
   const orig=n.onTalk;
   n.onTalk=nn=>G.flags.oldroot_burned ? say(after,nn.name,nn.portrait) : orig(nn);
 });
+
+
+// ---------- Act III, Chapter 6: The Law Changes Hands ----------
+// Days 52-54. The king dies, Valerian is crowned, and in one night his prisons empty.
+const P6={ ...P3, ...P5, kiyoha:'npc_kiyoha', aiko:'npc_aiko', riku:'npc_riku', marina:'npc_marina' };
+STORY_Q.push({ id:'m_lawchange', title:'The Law Changes Hands', giver:'Nell Quickfoot', where:'Oldroot', tag:'story',
+  blurb:'Valerian is king, and Aria is to be questioned in Greyhold. Terran, Kiyoha and thirty-one wards are still behind its walls.',
+  obj:[ {t:'count', f:()=>G.flags.a6_nell?1:0, n:1, label:'Hear Nell\'s news from the capital'},
+        {t:'count', f:()=>G.flags.a6_ride?1:0, n:1, label:'Take the Road relay to Greyhold (the horses by the Low Gate)'},
+        {t:'count', f:()=>G.flags.a6_grate?1:0, n:1, label:'Cut the Weir grate under the cliff'},
+        {t:'count', f:()=>G.flags.a6_wards?1:0, n:1, label:'Free Kiyoha and the lower row'},
+        {t:'count', f:()=>G.flags.a6_stair?1:0, n:1, label:'Hold the stair. Nobody dies tonight'},
+        {t:'count', f:()=>G.flags.a3_ch6?1:0, n:1, label:'Bring everyone home to the ash'} ], reward:{ gold:20000, items:[['greatorb',5]] } });
+{ const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+
+async function a3Ch6Capital(){
+  await a3Interlude('ash', async()=>{
+    await N(["Day 52, after dark. You haven't moved from the ash.","Through your core, over and over: BE FREE. OWE THEM NOTHING."]);
+  });
+  await a3Interlude('moonspire', async()=>{
+    await N(["Before that same dawn, in the Moonspire, King Thandriel lies in the Long Sleep.","At the third bell the Vault Keeper's hands stay folded on his keys. The king is dead."]);
+    await say(["*Aria finds the moonwater bowl full, and the cloth beside it dry.*"],'Princess Aria',P6.aria);
+    await say(["Every night, Highness. As always."],'Ithiel, the Royal Steward');
+    await say(["He's still warm."],'Princess Aria',P6.aria);
+    await say(["So is the throne."],'Prince Valerian',P6.val);
+    await N(["At noon, in the Hall of Two Moons, Ithiel sets the crown on Valerian's head. Rina's moon-glasses carry it to every tavern in the city."]);
+    await say(["My first decree.","My sister has been compromised by the Hollowborn. She will be confined through the rites, then questioned in Greyhold.","The law is plain, sister. And you are bound by it."],'King Valerian',P6.val);
+    await say(["I won't arrest the princess without a trial. Not on my name."],'Commander Ronald');
+    await N(["Ronald loses his badge where he stands.","Captain Aiko walks Aria out of the hall, \"by the law.\" Sora leaves for her rounds. In the gallery, a hooded hare slips out a side door."]);
+  });
+  await a3Interlude('ariaroom', async()=>{
+    await N(["That evening. Ronald gives Ember back the page he once locked away. It says: \"The demon spoke.\""]);
+    await say(["I tore this out because it didn't fit the law."],'Commander Ronald');
+    await N(["They plan for the king's vigil night, when two of Aria's four door guards will be Ember's men.","Ember hangs a lantern at the Spill shrine, and asks Nell for a road out of the city."]);
+    await say(["For two.","…Wherever he is."],'Ember Von Ashford',P6.ember);
+  });
+  await a3Interlude('ash', async()=>{
+    await N(["Dawn, Day 53. A relay horse comes into Oldroot lathered white. Nell is on it."]);
+    await say(["The king's dead. Valerian's crowned.","And his first decree was the princess. They're taking her to Greyhold. As a prisoner."],'Nell Quickfoot',P6.nell);
+    await say(["Then she finds out what her law feels like."],G.name);
+    await say(["*Nell's ears flatten.*","She read every word, Snowtop. Ma's petition, the healer's oath, all of it.","And then she went to her brother. To his face."],'Nell Quickfoot',P6.nell);
+    await N(["You remember what you told her, under the festival lanterns. \"Ask the one who didn't sign.\"","She asked."]);
+    await say(["*Through your core: BE FREE.*"]);
+    const c=await choose('BE FREE, the core says. OWE THEM NOTHING.',['"That\'s not free. That\'s just alone."','Say nothing']);
+    if(c===1) await say(["*Sune watches you for a long moment. Then she just waits.*"],'Sune',P6.sune);
+    await say(["That's not free. That's just alone."],G.name);
+    await say(["*Sune's three tails lift.*","Terran's in there. And Mama.","We're going."],'Sune',P6.sune);
+    await say(["Six days of walking is half a day by relay. The horses are at the Low Gate.","Bring back more than you take."],'Lady Ilvaine',P6.ilv);
+    await say(["*Tamsin holds out her arms for the hatchling. Then she hands its lead back to you.*","I'll keep him safe. You keep you safe. Deal?"],'Tamsin',P6.tam);
+  });
+  G.flags.a6_nell=1; G.quests=G.quests||{}; if(!G.quests.m_lawchange) startQuest('m_lawchange'); G.track='m_lawchange'; questHud(); save(true); storyCheck();
+  await say(["(Take the ^Road relay^ from the horses by Oldroot's ^Low Gate^.)"]);
+}
+
+async function a3Ride(){
+  if(!G.flags.a6_nell || G.flags.a6_ride) return say(["*A string of Road relay horses, saddled and steaming. One of them is already glaring at you.*"]);
+  const c=await choose('Ride the relay east to Greyhold tonight?',['Ride','Not yet']); if(c!==0) return;
+  G.flags.a6_ride=1; save(true);
+  await a3Interlude('dawnhills', async()=>{
+    await N(["Station to station along the Lantern Road, a fresh horse every few hours.","Six days of walking becomes half a day of riding."]);
+    await say(["Your horse hates you, Snowtop."],'Nell Quickfoot',P6.nell);
+    await say(["Everybody's horse hates me."],G.name);
+  });
+  await a3Interlude('greyhold', async()=>{
+    await N(["Night, Day 53. Greyhold. Sora brings Terran the news through the bars."]);
+    await say(["You let them take you because you said it was the law.","Whose law is it now, Terran?"],'Sora',P6.sora);
+    await N(["He works the root in his crack until the old rock finally answers. It splits his chain's floor-ring, and opens the wall toward the humming."]);
+    await say(["My grandfather said roots keep the ground from washing away.","He never mentioned they crack stone too."],'Terran',P6.terran);
+    await say(["I'm the Saint. I go where people are hurt."],'Sora',P6.sora);
+  });
+  await a3Grate();
+}
+
+async function a3Grate(){
+  await a3Interlude('lowrow', async()=>{
+    await N(["Under the cliff, the Weir's black water runs out through an iron grate as thick as your wrist.","Sune pulled at this grate for nine years of nights. It never moved."]);
+    const c=await choose('The Weir grate. How do you open it?',['A thread of dark flame','Pull it with Sune']);
+    if(c===1) await say(["*You both pull until your palms bleed. It doesn't move.*","*Then you stop pulling, and let the core burn instead.*"]);
+    await say(["*You draw one thin thread of dark flame across the bars. They part like wax.*"]);
+    await say(["…Nine years.","Show-off."],'Sune',P6.sune);
+  });
+  G.flags.a6_grate=1; save(true); storyCheck();
+  await a3Vigil();
+}
+
+async function a3Vigil(){
+  await a3Interlude('ariaroom', async()=>{
+    await N(["The same night, in the Moonspire. The king's vigil.","At Aria's door, Holm and Wick \"didn't see a thing.\""]);
+    await say(["If I run, I prove him right."],'Princess Aria',P6.aria);
+    await say(["A law with no trial is a leash, Highness."],'Commander Ronald');
+    await say(["…Then I'm not running.","I'm taking the evidence somewhere it can be heard."],'Princess Aria',P6.aria);
+    await N(["Ronald holds the tower corridor alone, his blade edged in deep-red flame.","When Captain Aiko comes, he lays the sword down at her feet."]);
+    await say(["So someone has to hold a trial, Paladin.","Take me in. By the law."],'Commander Ronald');
+    await N(["Nell meets Ember and Aria at the Spill shrine."]);
+    await say(["I didn't say that two."],'Nell Quickfoot',P6.nell);
+    await N(["The princess goes down into the Weir, where half her city lives."]);
+  });
+  await a3Wards();
+}
+
+async function a3Wards(){
+  await a3Interlude('lowrow', async()=>{
+    await N(["Inside Greyhold, the lower row. You find Terran already out of his cell."]);
+    await say(["Hello, Xayuh."],'Sora',P6.sora);
+    await say(["You gave me my notebook back."],G.name);
+    await say(["I left without permission this time."],'Terran',P6.terran);
+    await N(["The last door. Sune puts her forehead to the iron and sings, very quietly."]);
+    await say(["Hush now, little foxfire…"],'Sune',P6.sune);
+    await say(["…the moon will keep the road."],'Kiyoha',P6.kiyoha);
+    await say(["Mama…!"],'Sune',P6.sune);
+    await say(["My Sune. You read the lanterns.","I taught you the lanterns."],'Kiyoha',P6.kiyoha);
+    await say(["*She won't step out of the cell.*","Not without the children."],'Kiyoha',P6.kiyoha);
+    const c=await choose('Every cell door is held shut by a ward paper with the crescent seal.',['Burn the seals','Tear them down']);
+    if(c===0) await say(["*Your flame runs down the row and eats the crescent off every paper at once.*"]);
+    else await say(["*You start tearing. Then your flame catches up and eats the crescent off every paper on the row.*"]);
+    await say(["*Nyle tears what's left with his own hands.*","Brookhollow got a paper with this seal on it too."],'Nyle',P6.nyle);
+    await N(["Thirty-one wards. Nine of them children. Every door on the row stands open."]);
+  });
+  G.flags.a6_wards=1; save(true); storyCheck();
+  await a3Stair();
+}
+
+async function a3Stair(){
+  await a3Interlude('greyhold', async()=>{
+    await N(["Then the alarm bell. Boots on the stair above you."]);
+    await say(["*Two of your classmates are already on the landing. Natsuki and Riku, weapons turned flat-side out.*","Nobody dies tonight!"],'Riku',P6.riku);
+  });
+  const gp=mkFoePerson({ id:'gh_guard', name:'Greyhold Wardens', portrait:'npc_soldier', sp:['R',2] },[{sp:'dreadarmor',lvl:58},{sp:'gargant',lvl:58}],false);
+  await say(["(Hold the stair. Riku and Natsuki fight with the flats of their weapons: knock them down, don't kill.)"]);
+  await startBattle({ kind:'trainer', team:[gp], summons:[mkMon('dreadarmor',58),mkMon('gargant',58)], trainer:{ name:'Greyhold Wardens', gold:5000, lose:'*The wardens fall back up the stair.*' }, bg:'bgx_thornwood', noLose:1 });
+  a3Heal();
+  G.flags.a6_stair=1; save(true); storyCheck();
+  await a3Interlude('greyhold', async()=>{
+    await N(["A little summoned slime called Pudding squeezes under the wardens' boots with a note."]);
+    await say(["\"STAIR'S HELD. WE'RE COMING TOO. DON'T ARGUE. —K\""],'Pudding');
+    await N(["Kenta, Kaito and Takumi come down the stair behind it."]);
+    await say(["Still want that real fight, Hollowborn.","…Later."],'Natsuki');
+    await say(["We flinched once. Not twice."],'Kaito',P6.kaito);
+    await say(["I brought the sketchbook. Somebody has to draw this."],'Takumi',P6.takumi);
+    await N(["At dawn, Greyhold takes in one prisoner, Ronald. Its lower row is empty."]);
+    await say(["Let them all gather in one place.","It will save the Hunt a great deal of walking."],'King Valerian',P6.val);
+  });
+  await a3Ch6End();
+}
+
+async function a3Ch6End(){
+  await a3Interlude('ash', async()=>{
+    await N(["Sunset, Day 54. The riders come back to the ash with more than they took."]);
+    await say(["*A ward child hides behind Tamsin's legs when you walk past.*","Don't be scared of him. He's Hollowborn.","Like me."],'Tamsin',P6.tam);
+    await N(["An hour behind you come two more riders."]);
+    await say(["*Aria looks at the second rider's face.*","…House Thessary. Their last daughter died of a fever."],'Princess Aria',P6.aria);
+    await say(["The rolls say a lot of things."],'Lady Ilvaine',P6.ilv);
+    await say(["*Ember stops in front of you.*","I told you I'd bring you in myself.","*She sheathes her sword.*","…I didn't say where."],'Ember Von Ashford',P6.ember);
+    await say(["*Aria opens the satchel, and puts Marina's leaf charm back into her hand.*"],'Princess Aria',P6.aria);
+    await say(["Two nights ago I said the crown could have you.","I was wrong."],G.name);
+    await say(["So was I.","For much longer."],'Princess Aria',P6.aria);
+    await N(["Everyone in the ash, under both moons. Sylvaris is tiny on the horizon, and one island hangs low."]);
+    await say(["By law, you belonged to the crown. I spent my whole life obeying that law.","Now I'm going to write a better one."],'Princess Aria',P6.aria);
+  });
+  G.flags.a3_ch6=1; G.flags.act3_done=1; save(true); storyCheck();
+  await say(["(End of ^Act III: Hollowborn^. ^Terran^, ^Sora^, ^Kiyoha^, ^Aria^, ^Ember^ and five classmates now live in Oldroot. Act IV is coming soon. Thank you for playing!)"]);
+}
+
+// Chapter 6 starts when you rest at the spring after the burning
+(function(){
+  const _sp=a3Spring;
+  a3Spring=async function(){ await _sp(); if(G.flags.a3_ch5 && !G.flags.a6_nell){
+    const c=await choose('Sit by the spring through the night?',['Stay','Not yet']); if(c===0) await a3Ch6Capital(); } };
+  const _soa=storyOnArrive;
+  storyOnArrive=async function(){ await _soa(); if(!G) return;
+    if(G.map==='oldroot' && G.flags.a3_ch5 && !G.flags.a6_nell && !G.flags.a6_hint){ G.flags.a6_hint=1; await sleep(300);
+      await say(["(The ash is still warm. ^Sit by the spring^ when you're ready for what comes next.)"]); } };
+})();
+MAPS.oldroot.npcs.push(
+  { id:'or_relay', x:17, y:5, sp:['R',9], vest:'#4a5a3a', name:'Road Relay Rider', dir:'left', hideIf:g=>!g.flags.a6_nell||g.flags.a6_ride, onTalk:()=>a3Ride() },
+  { id:'or_aria', x:7, y:6, sp:['R',6], walk:'aria', name:'Princess Aria', portrait:'npc_aria', dir:'down', hideIf:g=>!g.flags.a3_ch6,
+    talk:["I'm writing it already. A law with a trial in it. Every time.","…Your friend Nyle has opinions about the first page. Loud ones."] },
+  { id:'or_ember', x:2, y:4, sp:['R',3], walk:'ember', name:'Ember Von Ashford', portrait:'npc_ember', dir:'right', hideIf:g=>!g.flags.a3_ch6,
+    talk:["I'm standing over here. It's not personal.","…I'm still deciding where I stand. Give me a few days."] },
+  { id:'or_kiyoha', x:12, y:6, sp:['R',6], name:'Kiyoha', portrait:'npc_kiyoha', dir:'down', hideIf:g=>!g.flags.a3_ch6,
+    talk:["Nine years I sang that song to a wall. Tonight I sing it to my daughter.","Thank you for opening the door, little flame."] },
+  { id:'or_sora', x:8, y:10, sp:['R',6], walk:'sora', name:'Sora', portrait:'npc_sora', dir:'up', hideIf:g=>!g.flags.a3_ch6,
+    talk:["Thirty-one people. I'm checking every one of them twice.","You dropped something once, and I picked it up. I'm glad I did."] },
+  { id:'or_terran', x:9, y:10, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'up', hideIf:g=>!g.flags.a3_ch6,
+    talk:["I planted the root from my cell by the spring. It's the only green thing in the ash.","…My grandfather would've liked this place. Even burned."] },
+  { id:'or_kenta', x:4, y:8, sp:['R',1], walk:'kenta', name:'Kenta', portrait:'npc_kenta', dir:'right', hideIf:g=>!g.flags.a3_ch6,
+    talk:["Pudding wants you to know he held the stair personally.","…I'm sorry. For the classroom. All of it."] },
+  { id:'or_kaito', x:5, y:8, sp:['R',1], walk:'kaito', name:'Kaito', portrait:'npc_kaito', dir:'right', hideIf:g=>!g.flags.a3_ch6,
+    talk:["I flinched at the festival. You didn't.","I'm done flinching."] },
+  { id:'or_takumi', x:6, y:8, sp:['R',1], walk:'takumi', name:'Takumi', portrait:'npc_takumi', dir:'right', hideIf:g=>!g.flags.a3_ch6,
+    talk:["I'm drawing everyone in the ash. You're next.","Try to smile. You did it once. I have proof."] },
+  { id:'or_riku', x:16, y:8, sp:['R',2], name:'Riku', portrait:'npc_riku', dir:'left', hideIf:g=>!g.flags.a3_ch6,
+    talk:["Which desk was yours? I asked everyone. Nobody knew.","…I'll remember now. Window seat. Right?"] },
+);
 
 // ===================== MAIN =====================
 let BUSY_CLS=false;
@@ -11274,7 +11468,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212154801';   // stamped with a new id on every release
+const BUILD='20261212160459';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
