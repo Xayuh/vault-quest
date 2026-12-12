@@ -9452,6 +9452,7 @@ setTimeout(()=>{ try{ if(G && G.story==='done') storyCheck(); }catch(e){} }, 400
 // Chapter 1: Oldroot. The Lantern Road west, the Marrowlands, the refuge in the ribcage.
 // Stand-in art: Ilvaine, Odo, Tamsin and the lookouts use generated pixel sprites and no portraits yet.
 // =====================================================================
+SCENE_ART.push('ferry','marrow','oldroot','greyhold','greywater','lowrow','ariaroom','lab');
 SCENE_BG.marrow  = 'linear-gradient(180deg,#d9a46a 0%,#a8573a 38%,#5a2a1e 62%,#1e1210 100%)';
 SCENE_BG.oldroot = 'radial-gradient(ellipse at 50% 70%,#ffb45a 0%,#8a4a24 22%,#3a2a1e 55%,#120c08 100%)';
 SCENE_BG.ferry   = 'linear-gradient(180deg,#1a2238 0%,#24304a 45%,#16202e 46%,#0a1018 100%)';
@@ -11140,7 +11141,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212073056';   // stamped with a new id on every release
+const BUILD='20261212073728';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
