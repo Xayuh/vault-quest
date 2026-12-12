@@ -2046,7 +2046,7 @@ function pxFromSp(sp, id){
 }
 
 const WALK={}; const WALK_ROW={down:0,left:1,right:2,up:3}, WALK_COL=[1,0,2];
-const POR_V={ npc_dorne:24, npc_ilvaine:23, npc_marina:23, npc_kiyoha:23, npc_odo:23, npc_brask:23, npc_corvin:23, npc_venn:23 };   // bump a portrait here when its art is replaced
+const POR_V={ npc_dorne:24, npc_ilvaine:23, npc_marina:23, npc_kiyoha:23, npc_odo:23, npc_brask:23, npc_corvin:23, npc_venn:23, npc_aiko:23, npc_riku:23, npc_genji:23, npc_tamsin:23 };   // bump a portrait here when its art is replaced
 const WALK_V={ ilvaine:2, odo:2, tamsin:2 };   // bump a sheet here when its art is replaced
 function walkImg(k){ if(!WALK[k]){ WALK[k]=retryImg(new Image(), `art/walk_${k}.webp?v=${WALK_V[k]||5}`); } const im=WALK[k]; return im.complete&&im.naturalWidth?im:null; }
 function drawPx(c, opt, dir, frame, cx, by, tile){
@@ -11274,7 +11274,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212145505';   // stamped with a new id on every release
+const BUILD='20261212145833';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
