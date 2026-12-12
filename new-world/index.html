@@ -9533,9 +9533,9 @@ Object.assign(MAPS, {
     ],
     warps:[ {x:21,y:6,to:'marrowlands',tx:1,ty:6} ],
     npcs:[
-      { id:'or_ilvaine', x:5, y:2, sp:['R',8], vest:'#5a6a8a', name:'Lady Ilvaine', dir:'down', onTalk:n=>a3Ilvaine(n) },
-      { id:'or_odo', x:16, y:2, sp:['R',1], vest:'#5a3a2a', name:'Odo Barrowtusk', dir:'down', onTalk:n=>a3Odo(n) },
-      { id:'or_tamsin', x:14, y:9, sp:['Y',3], vest:'#8a6a3a', walkH:1.3, name:'Tamsin', dir:'left', onTalk:n=>a3Tamsin(n) },
+      { id:'or_ilvaine', x:5, y:2, sp:['R',8], vest:'#5a6a8a', name:'Lady Ilvaine', portrait:'npc_ilvaine', dir:'down', onTalk:n=>a3Ilvaine(n) },
+      { id:'or_odo', x:16, y:2, sp:['R',1], vest:'#5a3a2a', name:'Odo Barrowtusk', portrait:'npc_odo', dir:'down', onTalk:n=>a3Odo(n) },
+      { id:'or_tamsin', x:14, y:9, sp:['Y',3], vest:'#8a6a3a', walkH:1.3, name:'Tamsin', portrait:'npc_tamsin', dir:'left', onTalk:n=>a3Tamsin(n) },
       { id:'or_look1', x:19, y:5, sp:['R',4], vest:'#6a7a4a', name:'Lizard-tailed Lookout', dir:'right', talk:["Stop there. Who brought you?","…The Road did. Fine. Hood down inside. ^Not in here.^ Never in here."] },
       { id:'or_look2', x:19, y:7, sp:['R',5], vest:'#7a5a4a', name:'Horned Lookout', dir:'right', talk:["Two hundred of us live in these ribs. No crystals. Not one.","You're the one off the poster. White Flame. …Huh. Shorter than the drawing."] },
       { id:'or_spring', x:10, y:8, sp:['M2',3], invis:1, name:'The Spring', onTalk:()=>a3Spring() },
@@ -9610,24 +9610,24 @@ async function a3Spring(){
 }
 async function a3Odo(n){
   if(!G.flags.a3_odo){ G.flags.a3_odo=1; save(true);
-    await say(["*The hatchling dives out of Nyle's hood straight into the forge coals and starts eating them.*","*A broad man with two small tusks watches it. The bristles down his spine stand up, then settle.*","Hungry one."],n.name);
-    await say(["Boar."],n.name);
+    await say(["*The hatchling dives out of Nyle's hood straight into the forge coals and starts eating them.*","*A broad man with two small tusks watches it. The bristles down his spine stand up, then settle.*","Hungry one."],n.name,n.portrait);
+    await say(["Boar."],n.name,n.portrait);
     const c=await choose('He points at you.',['"Wolf. …Mostly."','"Does it matter?"']);
-    await say(c===0?["*He nods, as if that settles everything.*"]:["Not here."],n.name);
+    await say(c===0?["*He nods, as if that settles everything.*"]:["Not here."],n.name,n.portrait);
     return;
   }
-  await say(G.flags.a3_council?["Ember-tin. Keeps two days. For the hungry one."]:["Hold the hollow. Eat."],n.name);
+  await say(G.flags.a3_council?["Ember-tin. Keeps two days. For the hungry one."]:["Hold the hollow. Eat."],n.name,n.portrait);
 }
 async function a3Tamsin(n){
-  if(G.flags.a3_tamsin) return say(["It pushed. I breathed. Then I said what I wanted.","*Her tabby ears are still out. She doesn't seem to mind anymore.*"],n.name);
-  if(!G.flags.a3_oldroot) return say(["Who are you? …Are you staying?"],n.name);
-  await say(["*A freckled girl with a missing front tooth sits on a rope bridge between two ribs, swinging her too-big boots.*","I'm Tamsin. I'm nine. I've got a core too. A hedge-cat. Last winter. Nothing's come out yet."],n.name);
-  await say(["*Then the shadow-hounds slip through the Low Gate. Tamsin sees them, and it happens all at once: claws, and tabby ears, on a swaying rope bridge.*","Don't look! DON'T LOOK! I'm a monster!"],n.name);
+  if(G.flags.a3_tamsin) return say(["It pushed. I breathed. Then I said what I wanted.","*Her tabby ears are still out. She doesn't seem to mind anymore.*"],n.name,n.portrait);
+  if(!G.flags.a3_oldroot) return say(["Who are you? …Are you staying?"],n.name,n.portrait);
+  await say(["*A freckled girl with a missing front tooth sits on a rope bridge between two ribs, swinging her too-big boots.*","I'm Tamsin. I'm nine. I've got a core too. A hedge-cat. Last winter. Nothing's come out yet."],n.name,n.portrait);
+  await say(["*Then the shadow-hounds slip through the Low Gate. Tamsin sees them, and it happens all at once: claws, and tabby ears, on a swaying rope bridge.*","Don't look! DON'T LOOK! I'm a monster!"],n.name,n.portrait);
   await say(["*You let your own claws out, slowly, so she can see. Then you put them away.*"]);
   const c=await choose('What do you tell her?',['"It\'s gonna push. You don\'t have to go where it pushes."','"Calm down. You\'re fine."']);
-  if(c===1) await say(["I'm NOT fine! I'm gonna FALL!"],n.name);
+  if(c===1) await say(["I'm NOT fine! I'm gonna FALL!"],n.name,n.portrait);
   await say(["It's gonna push. You don't have to go where it pushes.","Breathe. Then say what you want."],G.name);
-  await say(["…I want to not fall off this bridge."],n.name);
+  await say(["…I want to not fall off this bridge."],n.name,n.portrait);
   await say(["Good one. Start there."],G.name);
   await say(["*Her claws slide back in. Her ears stay out.*","*The two hounds settle at the end of the bridge, on either side of her, and don't leave. From that night on, they stay near Tamsin.*"]);
   G.flags.a3_tamsin=1; save(true);
@@ -9635,23 +9635,23 @@ async function a3Tamsin(n){
 }
 async function a3Ilvaine(n){
   if(!G.flags.a3_oldroot) return;
-  if(G.flags.a3_council) return say(["Bring me something the law can't burn.","Greywater is ^two days east^: a dry riverbed, then a Road barge. Marina keeps a hospice by the ^lower mill bridge^."],n.name);
-  if(!G.flags.a3_tamsin) return say(["Settle in. Eat something Odo didn't burn. We talk tonight.","…And someone find out why Tamsin's hiding on the bridge again."],n.name);
+  if(G.flags.a3_council) return say(["Bring me something the law can't burn.","Greywater is ^two days east^: a dry riverbed, then a Road barge. Marina keeps a hospice by the ^lower mill bridge^."],n.name,n.portrait);
+  if(!G.flags.a3_tamsin) return say(["Settle in. Eat something Odo didn't burn. We talk tonight.","…And someone find out why Tamsin's hiding on the bridge again."],n.name,n.portrait);
   $('#hud').style.display='none'; await fade(true); sceneBg('oldroot'); await sleep(300); await fade(false);
   await N(["Night. Ilvaine's map hall, along the curve of the highest rib. Maps on every wall. Your bounty notice, pinned with a knife."]);
   await say(["*You tell them everything: the dragon, the egg, the vault. The testimony and its four names.*"]);
-  await say(["Read the fourth line again.","\"Marina, healer. Unsworn. Taken ill.\"","Unsworn. The one who wouldn't put her name to the lie."],n.name);
+  await say(["Read the fourth line again.","\"Marina, healer. Unsworn. Taken ill.\"","Unsworn. The one who wouldn't put her name to the lie."],n.name,n.portrait);
   await say(["I don't care about lines. Give me a guide back to Greyhold. Tonight."],'Sune','npc_sune');
-  await say(["You'll go back with an army or not at all."],n.name);
+  await say(["You'll go back with an army or not at all."],n.name,n.portrait);
   await N(["Later, at the spring, Sune won't look at you."]);
   const c=await choose('Sune is waiting for an answer.',['"Then we stop being three people."','"Your mother can wait a few more days."']);
   if(c===1) await say(["*Her tails go stiff. You try again.*"]);
   await say(["Then we stop being three people. And we start with a witness the law can't call a demon."],G.name);
   await say(["…Fine. A witness. Then Greyhold."],'Sune','npc_sune');
   await N(["A hawk flies east.","At dawn on Day 42 the Road reports back."]);
-  await say(["A healer called ^Marina^, near thirty, keeps a hospice by the ^lower mill bridge in Greywater^. She's patched up my runners for years and never asked a question.","Odo has something for your hungry one. And Tamsin made you a promise.","Go. Bring me something the law can't burn."],n.name);
-  await say(["Ember-tin. Keeps two days."],'Odo Barrowtusk');
-  await say(["I'll practice. Every day. Breathe, then say what I want."],'Tamsin');
+  await say(["A healer called ^Marina^, near thirty, keeps a hospice by the ^lower mill bridge in Greywater^. She's patched up my runners for years and never asked a question.","Odo has something for your hungry one. And Tamsin made you a promise.","Go. Bring me something the law can't burn."],n.name,n.portrait);
+  await say(["Ember-tin. Keeps two days."],'Odo Barrowtusk','npc_odo');
+  await say(["I'll practice. Every day. Breathe, then say what I want."],'Tamsin','npc_tamsin');
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.a3_council=1; save(true); storyCheck();
   await say(["(End of ^Act III, Chapter 1: Oldroot^. Chapter 2, The Healer of Greywater, is coming soon. Thank you for playing!)"]);
@@ -9674,9 +9674,9 @@ async function a3Ilvaine(n){
     if(G.map==='oldroot' && !G.flags.a3_oldroot){ G.flags.a3_oldroot=1; save(true); await sleep(250);
       $('#hud').style.display='none'; await fade(true); sceneBg('oldroot'); await sleep(300); await fade(false);
       await N(["Day forty-one. Oldroot.","A ribcage the size of hills. A great tree's roots grown down through the spine. Homes cut into the rib arches, rope bridges between them, a forge glowing in the heart-hollow, a spring under the breastbone.","Two hundred people live here. There is no detection crystal anywhere."]);
-      await say(["*At the Low Gate, a tall elf with silver hair waits for you. Gray-brown hawk feathers grow among the strands.*","Hood."],'Lady Ilvaine');
+      await say(["*At the Low Gate, a tall elf with silver hair waits for you. Gray-brown hawk feathers grow among the strands.*","Hood."],'Lady Ilvaine','npc_ilvaine');
       await say(["*You lower it. For the first time in this world, you stand under open sky with your face bare.*"]);
-      await say(["Nobody here is a demon. Everybody here's been called one.","I'm Ilvaine Thessary. A dying stormhawk fell into my garden in Silverbough. A month later the feathers came, and the Courts announced I'd died of a fever.","Lovely funeral, I'm told.","The crown knows elves can be Hollowborn. It's decided nobody else should."],'Lady Ilvaine');
+      await say(["Nobody here is a demon. Everybody here's been called one.","I'm Ilvaine Thessary. A dying stormhawk fell into my garden in Silverbough. A month later the feathers came, and the Courts announced I'd died of a fever.","Lovely funeral, I'm told.","The crown knows elves can be Hollowborn. It's decided nobody else should."],'Lady Ilvaine','npc_ilvaine');
       await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
       storyCheck(); await say(["(Look around ^Oldroot^. Someone on the rope bridge could use a hand.)"]); }
   };
@@ -10849,7 +10849,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212041831';   // stamped with a new id on every release
+const BUILD='20261212042234';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
