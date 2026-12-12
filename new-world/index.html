@@ -9850,7 +9850,7 @@ async function a3Ch2End(){
   await N(["Nell goes east. Marina goes west.","Downriver, a scaled hand claws up out of the mud.","The river took him under. It didn't keep him."]);
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.a3_ch2=1; save(true); storyCheck();
-  await say(["(End of ^Act III, Chapter 2: The Healer of Greywater^. Chapters 3 and 4, in the capital, are coming soon. Thank you for playing!)"]);
+  await say(["(End of ^Act III, Chapter 2: The Healer of Greywater^.)"]);
 }
 
 (function(){
@@ -9877,6 +9877,111 @@ STORY_Q.push({ id:'m_greywater', title:'The Healer of Greywater', giver:'Lady Il
         {t:'count', f:()=>G.flags.a3_ch2?1:0, n:1, label:'Protect Marina'} ], reward:{ gold:16000 } });
 { const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
 (function(){ const _sc=storyCheck; storyCheck=function(){ if(G && G.flags && G.flags.a3_council){ G.quests=G.quests||{}; if(!G.quests.m_greywater){ startQuest('m_greywater'); G.track='m_greywater'; setTimeout(()=>{ try{ questHud(); }catch(e){} },0); } } _sc(); }; })();
+
+
+// ---------- Act III, Chapters 3 and 4: the capital interludes (the player isn't in them) ----------
+SCENE_BG.greyhold = 'linear-gradient(180deg,#1a1c22 0%,#2a2c34 50%,#101116 100%)';
+SCENE_BG.lowrow   = 'radial-gradient(ellipse at 50% 40%,#5a2020 0%,#2a1414 30%,#0c0808 100%)';
+SCENE_BG.ariaroom = 'radial-gradient(ellipse at 50% 60%,#e8d8b0 0%,#8a7a5a 25%,#2a2418 70%,#0e0c08 100%)';
+SCENE_BG.lab      = 'radial-gradient(ellipse at 50% 50%,#ffffff 0%,#d8dce8 30%,#6a6e7a 70%,#1a1c22 100%)';
+const P3={ terran:'npc_terran', sora:'npc_sora', ember:'npc_ember', aria:'npc_aria', takumi:'npc_takumi', wren:'npc_wren', val:'npc_valerian', yusuke:'npc_yusuke', ren:'npc_ren', nell:'npc_nell', daiki:'npc_daiki', haruto:'npc_haruto', kenta:'npc_kenta', kaito:'npc_kaito' };
+
+async function a3Interlude(bgKey, fn){
+  $('#hud').style.display='none'; await fade(true); sceneBg(bgKey); await sleep(300); await fade(false);
+  try{ await fn(); } finally { await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false); }
+}
+
+async function a3Ch3(){
+  await a3Interlude('greyhold', async()=>{
+    await N(["Meanwhile. Greyhold, the crown's prison in the cliffs below the capital.","Days 36 to 47, while you walked the Lantern Road."]);
+    await N(["Terran's cell sits at the head of the stair to the lower row. Every ward led past turns his door crystal red.","At night a woman hums through the crack in his wall. He knows the song. Sune hummed it on the road."]);
+    await say(["…Somebody's mother is down there."],'Terran',P3.terran);
+    await N(["Day 37. Commander Ronald posts Ember Von Ashford to Greyhold's outer watch, \"because you caught it.\""]);
+    await say(["Inside these doors is the prince's office."],'Warden Venn');
+    await say(["Inside these doors are the crown's prisoners."],'Ember Von Ashford',P3.ember);
+    await N(["Day 38. Greyhold gets its first healer in three years."]);
+    await say(["*Sora picks up Terran's tin cup from the floor and holds it out.*","You dropped this."],'Sora',P3.sora);
+    await say(["I saw Ren kick a servant behind a curtain. I wasn't surprised when he cut the guard.","I knew. And I read my book."],'Sora',P3.sora);
+    await a3SceneSwap('lowrow');
+    await N(["Days 39 and 40. Against the warden's wishes, Ember inspects the lower row.","Children, held under ward papers: \"Held for study, at the crown's pleasure.\" Sealed with the prince's single crescent."]);
+    await say(["*A badger-eared man. The father turned away at the West Gate during the festival.*","His paper says \"No papers.\"","He had none. So now he has ours."],'Warden Venn');
+    await say(["And this one?"],'Ember Von Ashford',P3.ember);
+    await say(["A fox with three tails. Nine years. The mages are very fond of her."],'Warden Venn');
+    await N(["That night Ember hates something for the first time. She doesn't know yet what to call it. Only that it signed its name.","She orders blankets for every cell, and copies all thirty-one names into her own notebook. Nine of them are children."]);
+    await say(["Reading isn't against the law."],'Ember Von Ashford',P3.ember);
+    await a3SceneSwap('greyhold');
+    await N(["Day 41. A thin root from the terrace gardens has put out a green shoot in Terran's crack. The only green in Greyhold.","He gives it half his water. Then he tells Sora what he hasn't told anyone."]);
+    await say(["My grandfather died of his heart the summer before the summoning. In his garden, on a Sunday. The hose was still running.","…He'd have liked you. You pick things up."],'Terran',P3.terran);
+    await N(["Sora gets ten minutes on the lower row, and meets Kiyoha."]);
+    await say(["Only old hurts. The boy upstairs hums it back now.","…Wrong in the middle."],'Kiyoha');
+    await N(["Day 42. Captain Aiko argues law through the bars."]);
+    await say(["The law says collar him and skip the trial. Does that sound like law to you? Or just a rule?"],'Terran',P3.terran);
+    await say(["Rules are what stop people like Ren."],'Captain Aiko');
+    await say(["You put up the anti-bullying posters yourself. …You'll lose."],'Terran',P3.terran);
+    await say(["Probably. But I'll be standing up when I do."],'Captain Aiko');
+    await N(["She still marks him absent at roll every morning. Nobody has told her otherwise.","Night, Day 45. Terran and Kiyoha hum the lullaby through the wall. He almost says Sune's name, and stops."]);
+    await say(["Someone's coming back for this row. I promise."],'Terran',P3.terran);
+    await a3SceneSwap('lab');
+    await N(["Day 46. The white laboratory under the Moonspire. Valerian learns the alchemist Emi sent her grafting paper to the Athenaeum, and that Wren asked for a copy."]);
+    await say(["No more copies."],'Prince Valerian',P3.val);
+    await say(["*Ren walks in.*","I want them to stop laughing."],'Ren',P3.ren);
+    await N(["The inner door closes. Only a line of sun-gold light shows under it."]);
+    await a3SceneSwap('greyhold');
+    await N(["Night, Day 47. A hare-eared girl climbs out of the Weir at the foot of Greyhold's stair."]);
+    await say(["For Ember Von Ashford. By her hand to the princess. Nobody else's.","A man came to kill the healer two nights back. And the big one sent the village letter himself."],'Nell Quickfoot',P3.nell);
+    await N(["Ember lets her go. The petition from Brookhollow carries the same seal as the ward papers.","Ember Von Ashford had carried a great many orders in her life. This was the first thing anyone had ever trusted her with."]);
+  });
+  G.flags.a3_ch3=1; save(true); storyCheck();
+  await say(["(End of ^Act III, Chapter 3: Greyhold^. Head back to ^Oldroot^. The Road bargeman at the Greywater landing will take you.)"]);
+}
+async function a3SceneSwap(k){ await fade(true); sceneBg(k); await sleep(250); await fade(false); }
+
+async function a3Ch4(){
+  await a3Interlude('ariaroom', async()=>{
+    await N(["Meanwhile, the capital. Days 47 to 50.","In one night and three days, Aria's quiet inquiry becomes a case against her brother."]);
+    await say(["*Ember sets the packet on the princess's desk.*","A girl in a patched cloak. She didn't give a name. I didn't ask for one."],'Ember Von Ashford',P3.ember);
+    await say(["\"There was no tomb.\"","…The healer's signature. Unsworn.","Not anymore."],'Princess Aria',P3.aria);
+    await say(["The petition carries your brother's seal. I've seen it this week, Highness. On children.","And there's something I left out of my report. I watched the farm boy carry his family up the hill.","The Hollowborn dug beside him. All day."],'Ember Von Ashford',P3.ember);
+    await say(["You'll be my own guard from tonight. Tell him the princess asked. Quietly."],'Princess Aria',P3.aria);
+    await N(["At dawn, Takumi is waiting at her door with his sketchbook."]);
+    await say(["The poster's wrong. I'm an artist. I know when a drawing lies.","Your line on the bounty is empty. So I thought you might look."],'Takumi',P3.takumi);
+    await N(["Inside is the only drawing anyone has of him smiling. Black-haired, at a classroom window."]);
+    await say(["Bring it back."],'Takumi',P3.takumi);
+    await N(["Ember counts. Three people have now brought the princess the same boy.","The Royal Steward shows Aria the heroes' roll. Terran's name is struck through: DESERTER. Nobody told her, though the roll is hers.","In Yusuke's tidy files she finds the order. \"The princess need not be troubled with it. —V.\" And beneath it: \"Carried and done. Y. Endo.\""]);
+    await say(["*They pass Yusuke on the stair. He bows, exactly as deep as he should.*"],'Yusuke',P3.yusuke);
+    await a3SceneSwap('moonspire');
+    await N(["That night, at the Athenaeum. Aria lays the old sworn scroll beside Marina's testimony. Then the leaf charm.","Aldous Wren cracks."]);
+    await say(["She was alive. She healed us. I drew Corvin where her heart-stone sat.","The sacred tomb was my own invention. Crowds love a tomb. I knew that before I knew anything else.","I wrote to Corvin at Greywater. I sent him the alchemist's paper."],'Aldous Wren',P3.wren);
+    await say(["And the treasury rolls. Seven Root-works entries for seven islands. Each one held up by a dragon's heart.","A column of figures, written every ten years for four hundred years.","It only ever gets smaller."],'Aldous Wren',P3.wren);
+    await N(["He swears it all again, before the princess. Holm is posted at his door.","Day 49. Captain Aiko reads the inquiry's request at morning roll: every hero is to write what they knew of the Hollowborn before the summoning.","For the first time, Class 2-B argues out loud, around the bare floor by the window where a twenty-first desk should be."]);
+    await say(["He made me beg. On my knees. That's my statement."],'Daiki',P3.daiki);
+    await say(["…Nobody ever picked me either."],'Haruto',P3.haruto);
+    await say(["We saw him at the festival. He wasn't hunting anyone.","…I flinched. He didn't."],'Kaito',P3.kaito);
+    await say(["Terran isn't a traitor."],'Sora',P3.sora);
+    await say(["Which desk was his?","…I didn't know his."],'Riku');
+    await say(["Different king. Same game. I'm out."],'Genji');
+    await N(["That evening Genji hangs his circlet on the Moonspire gate. \"Somewhere nobody's king.\"","Rina replays Takumi's redrawn sketch in a tavern moon-glass, and half the city sees him smile."]);
+    await a3SceneSwap('lab');
+    await N(["Day 50. Aria lays everything before Valerian. He denies none of it."]);
+    await say(["Brookhollow. Thirty houses on a road we needed.","Do you know how far the islands have sunk in your lifetime, sister? I do.","Every village I let burn kept Sylvaris in the sky."],'Prince Valerian',P3.val);
+    await say(["An egg is a core that hasn't been spent yet.","And the vessel… will come home on his own."],'Prince Valerian',P3.val);
+    await say(["The council will hear where your papers came from. The Hollowborn's friends, sister. All of them."],'Prince Valerian',P3.val);
+    await N(["That night, in the white laboratory, a detection crystal on Emi's bench flares red at Ren.","Yusuke drapes a cloth over it."]);
+    await say(["*A mane of white-gold light to his waist. Gold eyes. A light-blade scorching the ceiling.*","Now they'll all have to look up."],'Ren',P3.ren);
+    await N(["There was a word for what he was now. Nobody in the Moonspire said it."]);
+  });
+  G.flags.a3_ch4=1; save(true); storyCheck();
+  await say(["(End of ^Act III, Chapter 4: The Sketchbook^. Chapter 5, The Burning of Oldroot, is coming soon. Thank you for playing!)"]);
+}
+
+// Chapter 3 follows Greywater straight away; Chapter 4 plays when you get back to Oldroot
+(function(){
+  const _end=a3Ch2End;
+  a3Ch2End=async function(){ await _end(); if(!G.flags.a3_ch3) await a3Ch3(); };
+  const _soa=storyOnArrive;
+  storyOnArrive=async function(){ await _soa(); if(!G) return;
+    if(G.map==='oldroot' && G.flags.a3_ch3 && !G.flags.a3_ch4){ await sleep(300); await a3Ch4(); } };
+})();
 
 // ===================== MAIN =====================
 let BUSY_CLS=false;
@@ -11035,7 +11140,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212071436';   // stamped with a new id on every release
+const BUILD='20261212071850';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
