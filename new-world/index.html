@@ -10139,17 +10139,17 @@ async function a3Ch6Capital(){
   await a3Interlude('moonspire', async()=>{
     await N(["Before that same dawn, in the Moonspire, King Thandriel lies in the Long Sleep.","At the third bell the Vault Keeper's hands stay folded on his keys. The king is dead."]);
     await say(["*Aria finds the moonwater bowl full, and the cloth beside it dry.*"],'Princess Aria',P6.aria);
-    await say(["Every night, Highness. As always."],'Ithiel, the Royal Steward');
+    await say(["Every night, Highness. As always."],'Ithiel, the Royal Steward','npc_ithiel');
     await say(["He's still warm."],'Princess Aria',P6.aria);
     await say(["So is the throne."],'Prince Valerian',P6.val);
     await N(["At noon, in the Hall of Two Moons, Ithiel sets the crown on Valerian's head. Rina's moon-glasses carry it to every tavern in the city."]);
     await say(["My first decree.","My sister has been compromised by the Hollowborn. She will be confined through the rites, then questioned in Greyhold.","The law is plain, sister. And you are bound by it."],'King Valerian',P6.val);
-    await say(["I won't arrest the princess without a trial. Not on my name."],'Commander Ronald');
+    await say(["I won't arrest the princess without a trial. Not on my name."],'Commander Ronald','npc_ronald');
     await N(["Ronald loses his badge where he stands.","Captain Aiko walks Aria out of the hall, \"by the law.\" Sora leaves for her rounds. In the gallery, a hooded hare slips out a side door."]);
   });
   await a3Interlude('ariaroom', async()=>{
     await N(["That evening. Ronald gives Ember back the page he once locked away. It says: \"The demon spoke.\""]);
-    await say(["I tore this out because it didn't fit the law."],'Commander Ronald');
+    await say(["I tore this out because it didn't fit the law."],'Commander Ronald','npc_ronald');
     await N(["They plan for the king's vigil night, when two of Aria's four door guards will be Ember's men.","Ember hangs a lantern at the Spill shrine, and asks Nell for a road out of the city."]);
     await say(["For two.","…Wherever he is."],'Ember Von Ashford',P6.ember);
   });
@@ -10206,10 +10206,10 @@ async function a3Vigil(){
   await a3Interlude('ariaroom', async()=>{
     await N(["The same night, in the Moonspire. The king's vigil.","At Aria's door, Holm and Wick \"didn't see a thing.\""]);
     await say(["If I run, I prove him right."],'Princess Aria',P6.aria);
-    await say(["A law with no trial is a leash, Highness."],'Commander Ronald');
+    await say(["A law with no trial is a leash, Highness."],'Commander Ronald','npc_ronald');
     await say(["…Then I'm not running.","I'm taking the evidence somewhere it can be heard."],'Princess Aria',P6.aria);
     await N(["Ronald holds the tower corridor alone, his blade edged in deep-red flame.","When Captain Aiko comes, he lays the sword down at her feet."]);
-    await say(["So someone has to hold a trial, Paladin.","Take me in. By the law."],'Commander Ronald');
+    await say(["So someone has to hold a trial, Paladin.","Take me in. By the law."],'Commander Ronald','npc_ronald');
     await N(["Nell meets Ember and Aria at the Spill shrine."]);
     await say(["I didn't say that two."],'Nell Quickfoot',P6.nell);
     await N(["The princess goes down into the Weir, where half her city lives."]);
@@ -10253,7 +10253,7 @@ async function a3Stair(){
     await N(["A little summoned slime called Pudding squeezes under the wardens' boots with a note."]);
     await say(["\"STAIR'S HELD. WE'RE COMING TOO. DON'T ARGUE. —K\""],'Pudding');
     await N(["Kenta, Kaito and Takumi come down the stair behind it."]);
-    await say(["Still want that real fight, Hollowborn.","…Later."],'Natsuki');
+    await say(["Still want that real fight, Hollowborn.","…Later."],'Natsuki','npc_natsuki');
     await say(["We flinched once. Not twice."],'Kaito',P6.kaito);
     await say(["I brought the sketchbook. Somebody has to draw this."],'Takumi',P6.takumi);
     await N(["At dawn, Greyhold takes in one prisoner, Ronald. Its lower row is empty."]);
@@ -10461,7 +10461,7 @@ async function a4Crack(){
   await a3Interlude('vaultgold', async()=>{
     await N(["Dusk, Day 59. In Sylvaris, Mei rides Master Ithiel's own shadow down into the royal vault.","The silver cradle is empty. The golden shell is gone."]);
     await say(["Eleven nights."],'King Valerian',P7.val);
-    await say(["The line under the window held exactly as I cut it, Majesty."],'Ithiel, the Royal Steward');
+    await say(["The line under the window held exactly as I cut it, Majesty."],'Ithiel, the Royal Steward','npc_ithiel');
     await N(["The Root Gate will open for its key, under the Conjunction.","Mei cuts open a ward-silver casket and takes what's inside: a shard of the summoning circle."]);
     await say(["*To a palace girl in the dark, Mio:*","Someone cut the line under his desk. On purpose."],'Mei',P7.mei);
     await N(["She rides the Lantern Road relay all night. She was the figure at the mist."]);
@@ -10486,9 +10486,9 @@ async function a4Emi(){
   a3Heal();
   G.flags.a4_emi=1; save(true); storyCheck();
   await a3Interlude('dawnhills', async()=>{
-    await say(["*A small woman in a lab coat peeks out of the cart.*","Is this a kidnapping?","…Good."],'Emi');
+    await say(["*A small woman in a lab coat peeks out of the cart.*","Is this a kidnapping?","…Good."],'Emi','npc_emi');
     await say(["Tell him we've got his alchemist."],'Sune',P7.sune);
-    await say(["*Emi turns the shard over in her hands, delighted.*","The truth should be peer-reviewed.","…I left a copy of my circle notes with Yusuke. That may have been a mistake."],'Emi');
+    await say(["*Emi turns the shard over in her hands, delighted.*","The truth should be peer-reviewed.","…I left a copy of my circle notes with Yusuke. That may have been a mistake."],'Emi','npc_emi');
   });
   await a4Circle();
 }
@@ -10496,12 +10496,12 @@ async function a4Emi(){
 async function a4Circle(){
   await a3Interlude('circle4', async()=>{
     await N(["Day 62. A dark round room in Luna's tower, one lamp.","The shard throws the whole circle across the floor: twenty-one seats, laid out like Class 2-B."]);
-    await say(["Every real crack branches. Like ice.","This one doesn't."],'Emi');
+    await say(["Every real crack branches. Like ice.","This one doesn't."],'Emi','npc_emi');
     await N(["The line under the window seat runs straight. Cut with a ward-chisel, and signed with Ithiel's key glyph."]);
-    await say(["I saw his design notes. Countersigned with Valerian's crescent.","Every other line lifts a soul up, into the palace.","That one drops a soul down. Through the Hollow. Past what lies across its mouth."],'Emi');
+    await say(["I saw his design notes. Countersigned with Valerian's crescent.","Every other line lifts a soul up, into the palace.","That one drops a soul down. Through the Hollow. Past what lies across its mouth."],'Emi','npc_emi');
     await say(["…So it comes up carrying something.","A vessel. And by law, a vessel belongs to the crown."],'Lady Ilvaine',P7.ilv);
     await N(["Threads of light run between the seats. The circle weighed who would be missed.","Ren's seat is a bright knot. The window seat has one thread. Hair-thin."]);
-    await say(["The circle was cut to choose the emptiest seat."],'Emi');
+    await say(["The circle was cut to choose the emptiest seat."],'Emi','npc_emi');
     await say(["We made you easy to miss.","I'm sorry. That's not a bit."],'Kaito',P7.kaito);
     await N(["Terran looks at the one thread, and knows it's his. He looks away, out of habit.","Then he turns back."]);
     await say(["You came back. At the hole.","You were the only one."],G.name);
@@ -10510,9 +10510,9 @@ async function a4Circle(){
     if(c===1) await say(["*One thread. Terran's. It's enough to stand on.*"]);
     await say(["So I'm not hiding anymore."],G.name);
     await say(["Count again, Snowtop."],'Sune',P7.sune);
-    await say(["One more thing. A forced core fights its vessel for months. Yours went in clean. One beat.","That doesn't happen.","…Unless it let go."],'Emi');
+    await say(["One more thing. A forced core fights its vessel for months. Yours went in clean. One beat.","That doesn't happen.","…Unless it let go."],'Emi','npc_emi');
     await say(["He wasn't taken.","He chose you. A boy who knew what it was to be used."],'Luna',P7.luna);
-    await say(["The cut line has a twin, in the Root Gate's ward. The Gate opens only under the Twin Conjunction.","Eight nights from now."],'Emi');
+    await say(["The cut line has a twin, in the Root Gate's ward. The Gate opens only under the Twin Conjunction.","Eight nights from now."],'Emi','npc_emi');
     await say(["We reach the Gate first. Or he walks in on purpose.","Not alone. And not because someone decided for him."],'Lady Ilvaine',P7.ilv);
     await say(["Then we march."],'Princess Aria',P7.aria);
   });
@@ -10592,7 +10592,7 @@ async function a4LakeAria(){
     await say(["Go on. I'd write it down as fair."],'Huntmaster Dorne',P7.dorne);
     await say(["*Nyle remembers Van letting him up, once.*","*He ties Dorne with his own trophy cord.*","…You're coming in alive."],'Nyle',P7.nyle);
     await N(["The last line in Dorne's ledger, in someone else's handwriting: Taken alive. By the farmer.","In Greyhold, Terran, Sora and Nell come up through the Weir and open Ronald's cell wall through the stone."]);
-    await say(["Where's my daughter?"],'Commander Ronald');
+    await say(["Where's my daughter?"],'Commander Ronald','npc_ronald');
   });
   await a3Interlude('islands', async()=>{
     await N(["On the lower terraces, Mother Grieve breaks the truce. For Sune alone."]);
@@ -10630,7 +10630,7 @@ async function a4Islands(){
   await a3Interlude('lake', async()=>{
     await N(["Before dawn, Ithiel comes for the drained vessel. An eyeless guard. A quiet collar. And Mio, brought from the palace as his Oracle."]);
     await N(["Mio pulls free and steps in front of you. The guard swings at her.","Mei kills him with one shadow-blade."]);
-    await say(["The white wolf stands at the door.","He can open it, or close it.","Either way, he walks out on his own feet."],'Mio');
+    await say(["The white wolf stands at the door.","He can open it, or close it.","Either way, he walks out on his own feet."],'Mio','npc_mio');
     await N(["Ithiel flees on his keys."]);
     await say(["The Gate only shuts from where the key stands.","So I'll let him take me there.","Not because she said it. Because I want to be at that door."],G.name);
     await say(["You walk out on your own feet.","Or I come down there and drag you out by your stupid white hair."],'Sune',P7.sune);
@@ -10650,7 +10650,7 @@ async function a4Gate(){
     await say(["*You hold out your wrists for the ward-silver manacles.*","You need me at the door. So do I."],G.name);
     await N(["Ithiel's key opens a stair under the empty cradle. The egg had been sitting on top of the way down."]);
     await say(["You cut the line under my desk."],G.name);
-    await say(["I cut it under the emptiest seat."],'Ithiel, the Royal Steward');
+    await say(["I cut it under the emptiest seat."],'Ithiel, the Royal Steward','npc_ithiel');
     await say(["I was sitting in it."],G.name);
   });
   await a3Interlude('rootgate', async()=>{
@@ -10687,7 +10687,7 @@ async function a4RenEnd(){
     await say(["*Yuna holds Ren. Daiki lifts him and carries him up the stair.*","…You could've finished him."],'Daiki',P7.daiki);
     await say(["Yeah."],G.name);
     await say(["Rina. Cut the sight."],'King Valerian',P7.val);
-    await say(["No.","They should see all of it."],'Rina');
+    await say(["No.","They should see all of it."],'Rina','npc_rina');
     await say(["*Haruto opens his hand. His chains dissolve.*","…Go on, then."],'Haruto',P7.haruto);
     await N(["The moons overlap. Doubled moonlight falls down the shaft onto the Gate's seam.","Guards grab your arms."]);
     await say(["Let go. I'll walk.","It's not for you."],G.name);
@@ -10758,7 +10758,7 @@ async function a4Hollow(){
   });
   await a3Interlude('march', async()=>{
     await N(["The same night. A roofless throne hall in the Sunless March.","Halvard kneels."]);
-    await say(["*A man in a faded black gakuran. Tarnished gold buttons, the same buttons as yours.*","*He opens ordinary dark-brown eyes.*","The door opened for a moment.","I saw him."],'The First');
+    await say(["*A man in a faded black gakuran. Tarnished gold buttons, the same buttons as yours.*","*He opens ordinary dark-brown eyes.*","The door opened for a moment.","I saw him."],'The First','npc_first');
     await N(["To be continued."]);
   });
   G.flags.act4_done=1; save(true); storyCheck();
@@ -11933,7 +11933,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212162318';   // stamped with a new id on every release
+const BUILD='20261212164605';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
