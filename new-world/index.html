@@ -9533,9 +9533,9 @@ Object.assign(MAPS, {
     ],
     warps:[ {x:21,y:6,to:'marrowlands',tx:1,ty:6} ],
     npcs:[
-      { id:'or_ilvaine', x:5, y:2, sp:['R',8], vest:'#5a6a8a', name:'Lady Ilvaine', portrait:'npc_ilvaine', dir:'down', onTalk:n=>a3Ilvaine(n) },
-      { id:'or_odo', x:16, y:2, sp:['R',1], vest:'#5a3a2a', name:'Odo Barrowtusk', portrait:'npc_odo', dir:'down', onTalk:n=>a3Odo(n) },
-      { id:'or_tamsin', x:14, y:9, sp:['Y',3], vest:'#8a6a3a', walkH:1.3, name:'Tamsin', portrait:'npc_tamsin', dir:'left', onTalk:n=>a3Tamsin(n) },
+      { id:'or_ilvaine', x:5, y:2, sp:['R',8], vest:'#5a6a8a', walk:'ilvaine', walkH:1.65, name:'Lady Ilvaine', portrait:'npc_ilvaine', dir:'down', onTalk:n=>a3Ilvaine(n) },
+      { id:'or_odo', x:16, y:2, sp:['R',1], vest:'#5a3a2a', walk:'odo', walkH:1.75, name:'Odo Barrowtusk', portrait:'npc_odo', dir:'down', onTalk:n=>a3Odo(n) },
+      { id:'or_tamsin', x:14, y:9, sp:['Y',3], vest:'#8a6a3a', walk:'tamsin', walkH:1.2, name:'Tamsin', portrait:'npc_tamsin', dir:'left', onTalk:n=>a3Tamsin(n) },
       { id:'or_look1', x:19, y:5, sp:['R',4], vest:'#6a7a4a', name:'Lizard-tailed Lookout', dir:'right', talk:["Stop there. Who brought you?","…The Road did. Fine. Hood down inside. ^Not in here.^ Never in here."] },
       { id:'or_look2', x:19, y:7, sp:['R',5], vest:'#7a5a4a', name:'Horned Lookout', dir:'right', talk:["Two hundred of us live in these ribs. No crystals. Not one.","You're the one off the poster. White Flame. …Huh. Shorter than the drawing."] },
       { id:'or_spring', x:10, y:8, sp:['M2',3], invis:1, name:'The Spring', onTalk:()=>a3Spring() },
@@ -10849,7 +10849,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212042234';   // stamped with a new id on every release
+const BUILD='20261212042620';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
