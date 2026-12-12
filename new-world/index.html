@@ -9897,28 +9897,28 @@ async function a3Ch3(){
     await N(["Terran's cell sits at the head of the stair to the lower row. Every ward led past turns his door crystal red.","At night a woman hums through the crack in his wall. He knows the song. Sune hummed it on the road."]);
     await say(["…Somebody's mother is down there."],'Terran',P3.terran);
     await N(["Day 37. Commander Ronald posts Ember Von Ashford to Greyhold's outer watch, \"because you caught it.\""]);
-    await say(["Inside these doors is the prince's office."],'Warden Venn');
+    await say(["Inside these doors is the prince's office."],'Warden Venn','npc_venn');
     await say(["Inside these doors are the crown's prisoners."],'Ember Von Ashford',P3.ember);
     await N(["Day 38. Greyhold gets its first healer in three years."]);
     await say(["*Sora picks up Terran's tin cup from the floor and holds it out.*","You dropped this."],'Sora',P3.sora);
     await say(["I saw Ren kick a servant behind a curtain. I wasn't surprised when he cut the guard.","I knew. And I read my book."],'Sora',P3.sora);
     await a3SceneSwap('lowrow');
     await N(["Days 39 and 40. Against the warden's wishes, Ember inspects the lower row.","Children, held under ward papers: \"Held for study, at the crown's pleasure.\" Sealed with the prince's single crescent."]);
-    await say(["*A badger-eared man. The father turned away at the West Gate during the festival.*","His paper says \"No papers.\"","He had none. So now he has ours."],'Warden Venn');
+    await say(["*A badger-eared man. The father turned away at the West Gate during the festival.*","His paper says \"No papers.\"","He had none. So now he has ours."],'Warden Venn','npc_venn');
     await say(["And this one?"],'Ember Von Ashford',P3.ember);
-    await say(["A fox with three tails. Nine years. The mages are very fond of her."],'Warden Venn');
+    await say(["A fox with three tails. Nine years. The mages are very fond of her."],'Warden Venn','npc_venn');
     await N(["That night Ember hates something for the first time. She doesn't know yet what to call it. Only that it signed its name.","She orders blankets for every cell, and copies all thirty-one names into her own notebook. Nine of them are children."]);
     await say(["Reading isn't against the law."],'Ember Von Ashford',P3.ember);
     await a3SceneSwap('greyhold');
     await N(["Day 41. A thin root from the terrace gardens has put out a green shoot in Terran's crack. The only green in Greyhold.","He gives it half his water. Then he tells Sora what he hasn't told anyone."]);
     await say(["My grandfather died of his heart the summer before the summoning. In his garden, on a Sunday. The hose was still running.","…He'd have liked you. You pick things up."],'Terran',P3.terran);
     await N(["Sora gets ten minutes on the lower row, and meets Kiyoha."]);
-    await say(["Only old hurts. The boy upstairs hums it back now.","…Wrong in the middle."],'Kiyoha');
+    await say(["Only old hurts. The boy upstairs hums it back now.","…Wrong in the middle."],'Kiyoha','npc_kiyoha');
     await N(["Day 42. Captain Aiko argues law through the bars."]);
     await say(["The law says collar him and skip the trial. Does that sound like law to you? Or just a rule?"],'Terran',P3.terran);
-    await say(["Rules are what stop people like Ren."],'Captain Aiko');
+    await say(["Rules are what stop people like Ren."],'Captain Aiko','npc_aiko');
     await say(["You put up the anti-bullying posters yourself. …You'll lose."],'Terran',P3.terran);
-    await say(["Probably. But I'll be standing up when I do."],'Captain Aiko');
+    await say(["Probably. But I'll be standing up when I do."],'Captain Aiko','npc_aiko');
     await N(["She still marks him absent at roll every morning. Nobody has told her otherwise.","Night, Day 45. Terran and Kiyoha hum the lullaby through the wall. He almost says Sune's name, and stops."]);
     await say(["Someone's coming back for this row. I promise."],'Terran',P3.terran);
     await a3SceneSwap('lab');
@@ -9958,8 +9958,8 @@ async function a3Ch4(){
     await say(["…Nobody ever picked me either."],'Haruto',P3.haruto);
     await say(["We saw him at the festival. He wasn't hunting anyone.","…I flinched. He didn't."],'Kaito',P3.kaito);
     await say(["Terran isn't a traitor."],'Sora',P3.sora);
-    await say(["Which desk was his?","…I didn't know his."],'Riku');
-    await say(["Different king. Same game. I'm out."],'Genji');
+    await say(["Which desk was his?","…I didn't know his."],'Riku','npc_riku');
+    await say(["Different king. Same game. I'm out."],'Genji','npc_genji');
     await N(["That evening Genji hangs his circlet on the Moonspire gate. \"Somewhere nobody's king.\"","Rina replays Takumi's redrawn sketch in a tavern moon-glass, and half the city sees him smile."]);
     await a3SceneSwap('lab');
     await N(["Day 50. Aria lays everything before Valerian. He denies none of it."]);
@@ -11140,7 +11140,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212071850';   // stamped with a new id on every release
+const BUILD='20261212073056';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
