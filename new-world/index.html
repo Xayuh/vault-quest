@@ -9972,7 +9972,7 @@ async function a3Ch4(){
     await N(["There was a word for what he was now. Nobody in the Moonspire said it."]);
   });
   G.flags.a3_ch4=1; save(true); storyCheck();
-  await say(["(End of ^Act III, Chapter 4: The Sketchbook^. Chapter 5, The Burning of Oldroot, is coming soon. Thank you for playing!)"]);
+  await say(["(End of ^Act III, Chapter 4: The Sketchbook^. Rest at ^Oldroot's spring^ when you're ready.)"]);
 }
 
 // Chapter 3 follows Greywater straight away; Chapter 4 plays when you get back to Oldroot
@@ -9983,6 +9983,138 @@ async function a3Ch4(){
   storyOnArrive=async function(){ await _soa(); if(!G) return;
     if(G.map==='oldroot' && G.flags.a3_ch3 && !G.flags.a3_ch4){ await sleep(300); await a3Ch4(); } };
 })();
+
+
+// ---------- Act III, Chapter 5: The Burning of Oldroot ----------
+// Stand-in art: Dorne, the hunters, demon Corvin and grafted Ren reuse existing art until their own arrives.
+SCENE_BG.burning = 'radial-gradient(ellipse at 50% 80%,#ff7a2a 0%,#a8381a 25%,#3a1410 60%,#0c0606 100%)';
+SCENE_BG.ash     = 'linear-gradient(180deg,#3a3634 0%,#24201e 55%,#100e0c 100%)';
+const P5={ ilv:'npc_ilvaine', odo:'npc_odo', tam:'npc_tamsin', sune:'npc_sune', nyle:'npc_nyle', ren:'npc_ren', haruto:'npc_haruto', corvin:'npc_corvin' };
+
+function a3Heal(){ G.team.forEach(m=>{ if(m.hp<=0) m.hp=1; }); }
+async function a3Ch5(){
+  if(G.flags.a3_ch5) return;
+  await a3Interlude('oldroot', async()=>{
+    await N(["Day 52. An hour before dawn.","\"They say demons are beasts that cannot speak. They say a lot of things.\""]);
+    await say(["*You're on a rope bridge with Tamsin, watching the sky go gray, when you feel it.*","*Red. Dozens of them. And black, all aimed at Oldroot.*"]);
+    await say(["Van? What is it?"],'Tamsin',P5.tam);
+  });
+  await a3Interlude('burning', async()=>{
+    await N(["On the ridge: the Gilded Hunt, the crown's vanguard now. They followed the trail of the Greywater fight all the way home.","Huntmaster Dorne unrolls the prince's terms and reads them aloud."]);
+    await say(["The vessel, breathing. The little dragon, in a cage.","The rest is kindling."],'Huntmaster Dorne');
+    await N(["Fire arrows fall on the ribs.","Lady Ilvaine calls lightning out of a clear sky, and the second volley breaks apart in the air."]);
+    await say(["Children to the spring cave! Bone doesn't burn!"],'Lady Ilvaine',P5.ilv);
+    await say(["*Odo hefts his hammer and plants himself in the heart-hollow.*","Forge holds."],'Odo Barrowtusk',P5.odo);
+    await say(["*The first hunters come over the Low Gate.*"]);
+  });
+  // wave 1: the Hunt at the Low Gate
+  const hn={ id:'or_hunters', name:'Gilded Hunt Riders', portrait:'npc_soldier', sp:['R',2] };
+  const hp=mkFoePerson(hn,[{sp:'hornfiend',lvl:56},{sp:'gargant',lvl:56}],false);
+  await startBattle({ kind:'trainer', team:[hp], summons:[mkMon('hornfiend',56),mkMon('gargant',56)], trainer:{ name:'Gilded Hunt Riders', gold:4000, lose:'*The riders fall back over the gate.*' }, bg:'bgx_thornwood', noLose:1 });
+  a3Heal();
+  await a3Interlude('burning', async()=>{
+    await N(["Then a light lands on the spine of the ribcage. Too bright to look at."]);
+    await say(["*A mane of white-gold light to his waist. Gold eyes.*","*Through your core you feel it: BE ABOVE EVERYONE.*","That's not him. That's a core."],G.name);
+    await say(["*Ilvaine meets him on the rib-tops, lightning crawling up her arms.*","Do they call you Hollowborn yet?"],'Lady Ilvaine',P5.ilv);
+    await say(["I'm the HERO OF LIGHT!"],'Ren',P5.ren);
+    await N(["Below, Haruto comes through the smoke with three chained gloamstalkers. He wants his hounds back."]);
+    await say(["Come here. COME HERE. I fed you!"],'Haruto',P5.haruto);
+    await say(["*His chains pass straight through the hounds' smoke. One of them bites a chain in half.*","*They stand over Tamsin. Their eyes have gone gold.*"]);
+  });
+  // wave 2: Haruto's gloamstalkers, with the freed hounds on your side
+  const hh=mkFoePerson({ id:'or_haruto', name:'Haruto', portrait:'npc_haruto', sp:['R',2] },[{sp:'wraithe',lvl:57}],false);
+  const gl=[0,1,2].map(()=>{ const m=mkMon('wraithe',57); m.nick='Gloamstalker'; return m; });
+  await say(["*The two shadow-hounds lunge at the gloamstalkers beside you.*","(Haruto's freed hounds fight on your side: their bites weaken the gloamstalkers.)"]);
+  gl.forEach(m=>{ m.hp=Math.round(m.hp*.7); });
+  await startBattle({ kind:'trainer', team:[hh], summons:gl, trainer:{ name:'Haruto', gold:4500, lose:'*The gloamstalkers scatter into the smoke.*' }, bg:'bgx_thornwood', noLose:1 });
+  a3Heal();
+  await a3Interlude('burning', async()=>{
+    await N(["The ground ripples. Through your core: SWALLOW.","Corvin Hale comes up out of the clay, reaching for the hatchling."]);
+    await say(["*At his throat hangs the rusted tip of a knight's sword.*","I left the rest of it in her chest."],'Corvin Hale',P5.corvin);
+    await N(["At the spring, hunters corner Sune and the children."]);
+    await say(["Nobody burns my kids."],'Sune',P5.sune);
+    await say(["*Her third tail wakes.*","*Her foxfire locks into a solid dome over the spring, and a falling, burning root bounces off it.*"]);
+    await N(["The hatchling slips out of the dome. Corvin catches it.","It sneezes gold sparks straight into his eyes, and you take it back."]);
+    G.flags.sune_tail3=1;
+    await say(["*Beaten, bleeding, Corvin laughs.*","Seventeen. The knights' gate. \"Lowborn don't carry the crown's sword.\"","Everyone tells Corvin Hale what he'll never be.","…So I'll stop asking."],'Corvin Hale',P5.corvin);
+    await say(["*His intention goes one pure red. Like a beast.*","*Horns. Scales. A serpent from the waist down. Still his face.*"]);
+    await say(["…I was a knight."],'Corvin Hale',P5.corvin);
+    await say(["*Gray comes back under the red. Layered. That means a person.*"]);
+    await say(["Demons don't talk…","…unless they used to be somebody."],'Nyle',P5.nyle);
+    await say(["Three hundred years I've carried a core…","…and that's what it could make of me."],'Lady Ilvaine',P5.ilv);
+    await N(["On the ridge, Dorne writes in his ledger: \"The finder, Hale. Hollowborn. Became a demon. And it spoke.\""]);
+  });
+  await a3Demon();
+}
+
+async function a3Demon(){
+  await say(["*The demon swims down into the earth and comes up under you, again and again. It throws you into a rib.*"]);
+  await say(["Bone don't swim!"],'Odo Barrowtusk',P5.odo);
+  const c=await choose('The demon moves through earth. Where do you fight it?',['Out in the clay','On the breastbone']);
+  const dp=mkFoePerson({ id:'or_demon', name:'Corvin, the Demon', portrait:'npc_corvin', sp:['M2',0] },[{sp:'dreadarmor',lvl:59}],true);
+  const st=stats(dp);
+  if(c===0){ await say(["*It sinks into the clay and strikes from below. You can't land a clean hit.*"]); dp.coopStats={ ...st, hp:Math.round(st.hp*1.5), def:Math.round(st.def*1.6) }; }
+  else { await say(["*You lure it up onto the great breastbone. It dives, and slams into solid bone. It can't sink.*"]); dp.coopStats={ ...st, hp:Math.round(st.hp*1.15) }; }
+  dp.hp=dp.coopStats.hp;
+  const r=await startBattle({ kind:'boss', team:[dp], bg:'bgx_thornwood', noLose:1, boss:{ lose:'*The demon reels back against the bone.*', gold:12000, drop:['greatorb',6] } });
+  if(r!=='win'){ await say(["*It drops back into the clay.*","(It can't swim through ^bone^. Fight it on the ^breastbone^.)"]); a3Heal(); return a3Demon(); }
+  a3Heal(); await a3Ch5End();
+}
+
+async function a3Ch5End(){
+  await a3Interlude('burning', async()=>{
+    await N(["You drive a flame-wrapped, stone-hard fist into its chest. It's beaten.","Then the hunger, with nothing left to eat, turns inward."]);
+    await say(["…It doesn't stop.","It never stopped."],'Corvin Hale',P5.corvin);
+    await say(["*His last look is at the hatchling.*","…It has her eyes."],'Corvin Hale',P5.corvin);
+    await N(["The body goes stone-gray. His core rolls to your feet and starts to sink into the clay."]);
+    await say(["*Through your core: TAKE IT. IT'S STRONG. IT'S YOURS.*"]);
+    const c=await choose('Corvin\'s core is sinking into the clay.',['"You were a person. I don\'t eat people."','Reach for it']);
+    if(c===1) await say(["*Your hand stops an inch above it. You think of the hatchling's eyes.*"]);
+    await say(["You were a person. I don't eat people."],G.name);
+    await N(["It sinks toward the dark. For one breath, something silver-white aches, deep inside you."]);
+    await say(["You killed a demon. Doing MY job."],'Ren',P5.ren);
+    await say(["I didn't. His hunger did.","And I felt yours. You're Hollowborn, Ren."],G.name);
+    await say(["Look up at me, furniture."],'Ren',P5.ren);
+  });
+  // grafted Ren: a fight you can't win
+  const rp=mkFoePerson({ id:'or_ren', name:'Ren, the Sunmaned', portrait:'npc_ren', sp:['R',1] },[{sp:'solfowl',lvl:66}],true);
+  const st=stats(rp); rp.coopStats={ ...st, hp:Math.round(st.hp*4), atk:Math.round(st.atk*1.3), def:Math.round(st.def*1.8) }; rp.hp=rp.coopStats.hp;
+  await startBattle({ kind:'boss', team:[rp], bg:'bgx_thornwood', noLose:1, boss:{ lose:'*Ren\'s light flickers.*', gold:0 } });
+  a3Heal();
+  await a3Interlude('burning', async()=>{
+    await N(["Ilvaine drops a burning root between you and him."]);
+    await say(["We came for a boy and a lizard, and found a talking demon.","The price has changed. Fall back!"],'Huntmaster Dorne');
+    await say(["Next time, Rina's eyes are on us. The whole city watches.","And you kneel."],'Ren',P5.ren);
+    await say(["*Haruto leaves alone. He looks back once, at the two hounds standing over Tamsin.*","…Good dogs."],'Haruto',P5.haruto);
+    await N(["Oldroot burns anyway."]);
+  });
+  await a3Interlude('ash', async()=>{
+    await N(["Evening. Sune's dome drops, and she collapses where she stands.","Ilvaine writes the names of the dead in charcoal on a blackened rib."]);
+    await say(["*Tamsin sits beside you in the ash.*","Am I gonna turn into that?"],'Tamsin',P5.tam);
+    await say(["Not if you keep choosing.","He stopped. That's all it was."],G.name);
+    await say(["…D'you think the princess is reading Ma's petition right now?"],'Nyle',P5.nyle);
+    await say(["Her law calls Tamsin a demon.","…The crown can have Aria, for all I care."],G.name);
+    await N(["You stop feeling for anyone's colors."]);
+  });
+  G.flags.a3_ch5=1; G.flags.oldroot_burned=1; save(true); storyCheck();
+  await say(["(End of ^Act III, Chapter 5: The Burning of Oldroot^. ^Sune^ now has ^three tails^. Chapter 6, The Law Changes Hands, is coming soon. Thank you for playing!)"]);
+}
+
+// Chapter 5 starts when you rest at Oldroot's spring after the capital chapters
+(function(){
+  const _sp=a3Spring;
+  a3Spring=async function(){ await _sp(); if(G.flags.a3_ch4 && !G.flags.a3_ch5){
+    const c=await choose('Rest by the spring until morning?',['Rest','Not yet']); if(c===0) await a3Ch5(); } };
+})();
+// Oldroot after the burning
+MAPS.oldroot.npcs.forEach(n=>{
+  const after={ or_ilvaine:["Thirty-one names on that rib. I'll know every one of them by morning.","…Rest. Tomorrow we decide what Oldroot is now."],
+                or_odo:["Forge held.","…Not much else did."],
+                or_tamsin:["Breathe. Then say what I want. I did it the whole time. Even when the fire came.","The hounds stayed with me. They're good dogs."] }[n.id];
+  if(!after) return;
+  const orig=n.onTalk;
+  n.onTalk=nn=>G.flags.oldroot_burned ? say(after,nn.name,nn.portrait) : orig(nn);
+});
 
 // ===================== MAIN =====================
 let BUSY_CLS=false;
@@ -11141,7 +11273,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212073928';   // stamped with a new id on every release
+const BUILD='20261212075103';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
