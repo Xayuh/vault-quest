@@ -9741,7 +9741,7 @@ Object.assign(MAPS, {
 });
 // the Road barge at Oldroot (after the council) runs downriver to Greywater
 MAPS.oldroot.npcs.push({ id:'or_barge', x:17, y:9, sp:['R',9], vest:'#4a5a3a', name:'Road Bargeman', dir:'left', hideIf:g=>!g.flags.a3_council, onTalk:()=>a3Barge(true) });
-MAPS.oldroot.npcs.push({ id:'or_marina', x:12, y:8, sp:['R',6], vest:'#8a8a7a', name:'Marina', portrait:'npc_marina', hideIf:g=>!g.flags.a3_ch2,
+MAPS.oldroot.npcs.push({ id:'or_marina', x:12, y:8, sp:['R',6], vest:'#8a8a7a', walk:'marina', name:'Marina', portrait:'npc_marina', hideIf:g=>!g.flags.a3_ch2,
   onTalk:n=>{ say(["I'm Oldroot's healer now. Ilvaine says nobody here asks where your money came from.","…I still tell them. Every one of them. It's the least I owe her."],n.name,n.portrait); } });
 
 async function a3Barge(toGreywater){
@@ -11035,7 +11035,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212045058';   // stamped with a new id on every release
+const BUILD='20261212071436';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
