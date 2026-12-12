@@ -2046,7 +2046,8 @@ function pxFromSp(sp, id){
 }
 
 const WALK={}; const WALK_ROW={down:0,left:1,right:2,up:3}, WALK_COL=[1,0,2];
-function walkImg(k){ if(!WALK[k]){ WALK[k]=retryImg(new Image(), `art/walk_${k}.webp?v=5`); } const im=WALK[k]; return im.complete&&im.naturalWidth?im:null; }
+const WALK_V={ ilvaine:2, odo:2, tamsin:2 };   // bump a sheet here when its art is replaced
+function walkImg(k){ if(!WALK[k]){ WALK[k]=retryImg(new Image(), `art/walk_${k}.webp?v=${WALK_V[k]||5}`); } const im=WALK[k]; return im.complete&&im.naturalWidth?im:null; }
 function drawPx(c, opt, dir, frame, cx, by, tile){
   if(opt.walk){ const im=walkImg(opt.walk); if(im){ const cw=im.naturalWidth/3, ch=im.naturalHeight/4, h=tile*(opt.walkH||1.55), w=h*cw/ch;
     c.imageSmoothingEnabled=false; c.drawImage(im, WALK_COL[frame||0]*cw, (WALK_ROW[dir]||0)*ch, cw, ch, Math.round(cx-w/2), Math.round(by-h+tile*.04), Math.round(w), Math.round(h)); c.imageSmoothingEnabled=true; return; } }
@@ -10849,7 +10850,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212042620';   // stamped with a new id on every release
+const BUILD='20261212042907';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
