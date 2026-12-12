@@ -10001,7 +10001,7 @@ async function a3Ch5(){
   });
   await a3Interlude('burning', async()=>{
     await N(["On the ridge: the Gilded Hunt, the crown's vanguard now. They followed the trail of the Greywater fight all the way home.","Huntmaster Dorne unrolls the prince's terms and reads them aloud."]);
-    await say(["The vessel, breathing. The little dragon, in a cage.","The rest is kindling."],'Huntmaster Dorne');
+    await say(["The vessel, breathing. The little dragon, in a cage.","The rest is kindling."],'Huntmaster Dorne','npc_dorne');
     await N(["Fire arrows fall on the ribs.","Lady Ilvaine calls lightning out of a clear sky, and the second volley breaks apart in the air."]);
     await say(["Children to the spring cave! Bone doesn't burn!"],'Lady Ilvaine',P5.ilv);
     await say(["*Odo hefts his hammer and plants himself in the heart-hollow.*","Forge holds."],'Odo Barrowtusk',P5.odo);
@@ -10083,7 +10083,7 @@ async function a3Ch5End(){
   a3Heal();
   await a3Interlude('burning', async()=>{
     await N(["Ilvaine drops a burning root between you and him."]);
-    await say(["We came for a boy and a lizard, and found a talking demon.","The price has changed. Fall back!"],'Huntmaster Dorne');
+    await say(["We came for a boy and a lizard, and found a talking demon.","The price has changed. Fall back!"],'Huntmaster Dorne','npc_dorne');
     await say(["Next time, Rina's eyes are on us. The whole city watches.","And you kneel."],'Ren',P5.ren);
     await say(["*Haruto leaves alone. He looks back once, at the two hounds standing over Tamsin.*","…Good dogs."],'Haruto',P5.haruto);
     await N(["Oldroot burns anyway."]);
@@ -11273,7 +11273,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212075103';   // stamped with a new id on every release
+const BUILD='20261212142742';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
