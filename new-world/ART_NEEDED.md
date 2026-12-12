@@ -109,3 +109,8 @@ Everything below is already wired into the game. Until the art exists, the game 
 - Portraits: Commander Ronald, Natsuki (Swordmaster), Ithiel the Royal Steward, King Valerian crowned (optional variant)
 - Walk sheets: Kiyoha, Riku (both now stand in Oldroot)
 - Scenes (optional; gradients used for now): the ash of Oldroot at dusk, the Hall of Two Moons coronation, the Weir grate under Greyhold
+
+## Act IV (The Hollow)
+- Portraits: Emi (alchemist), Mio (Oracle), Mother Grieve (nine-tailed fox demon, ember-red foxfire), Ithiel the Royal Steward, Commander Ronald, Rina, Yuna, Natsuki, The First (faded black gakuran, tarnished gold buttons), Queen Aria (crowned), Valerian as Hollowborn (velvet antler nubs, moss-green ring eyes)
+- Scenes (gradients used for now): Luna's mist meadow, the Gray Chronicle (sepia), the circle in Luna's dark room, the Weeping Stones, the lakeshore camp, the islands falling, the Root Gate chamber, the Hollow, the Hall of Two Moons coronation, the Sunless March throne hall
+- Tiles (optional): Gloaming Hills and the lakeshore reuse existing regions

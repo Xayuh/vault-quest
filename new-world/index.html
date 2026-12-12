@@ -1508,6 +1508,7 @@ function learnset(id){
   const out=[]; for(const c of chain) for(const e of SPECIES[c].L) out.push(e);
   return out;
 }
+const LV_CAP=80; // raised from 60 for Act IV
 function xpFor(L){ return L<=1 ? 0 : Math.floor(0.8*L*L*L); }
 function stats(m){
   if(m.coopStats) return m.coopStats;
@@ -7753,7 +7754,7 @@ async function gainXp(defeated){
     if(amt<=0) continue;
     m.xp+=amt;
     if(isP) await bMsg(`${mName(m)} gained ${amt} XP!`,800);
-    while(m.lvl<60 && m.xp>=xpFor(m.lvl+1)){
+    while(m.lvl<LV_CAP && m.xp>=xpFor(m.lvl+1)){
       const oldMax=stats(m).hp; m.lvl++; m.hp+=stats(m).hp-oldMax; if(m.hero) toast('+1 skill point · open your Skill Tree');
       if(m===P()||m===C()){ bRefresh(); playFx(m===P()?'p':'c','lvl'); }
       playJingle('lvup'); await bMsg(`${mName(m)} grew to Lv ${m.lvl}!`,1000);
@@ -10276,7 +10277,7 @@ async function a3Ch6End(){
     await say(["By law, you belonged to the crown. I spent my whole life obeying that law.","Now I'm going to write a better one."],'Princess Aria',P6.aria);
   });
   G.flags.a3_ch6=1; G.flags.act3_done=1; save(true); storyCheck();
-  await say(["(End of ^Act III: Hollowborn^. ^Terran^, ^Sora^, ^Kiyoha^, ^Aria^, ^Ember^ and five classmates now live in Oldroot. Act IV is coming soon. Thank you for playing!)"]);
+  await say(["(End of ^Act III: Hollowborn^. ^Terran^, ^Sora^, ^Kiyoha^, ^Aria^, ^Ember^ and five classmates now live in Oldroot. Talk to ^Aria^ in Oldroot to begin ^Act IV: The Hollow^.)"]);
 }
 
 // Chapter 6 starts when you rest at the spring after the burning
@@ -10309,6 +10310,470 @@ MAPS.oldroot.npcs.push(
     talk:["I'm drawing everyone in the ash. You're next.","Try to smile. You did it once. I have proof."] },
   { id:'or_riku', x:16, y:8, sp:['R',2], name:'Riku', portrait:'npc_riku', dir:'left', hideIf:g=>!g.flags.a3_ch6,
     talk:["Which desk was yours? I asked everyone. Nobody knew.","…I'll remember now. Window seat. Right?"] },
+);
+
+
+// ===================== ACT IV: THE HOLLOW (Book 5) =====================
+// Days 58-71, then four weeks later. The truth about the summoning, the islands come down, the Root Gate is locked.
+SCENE_BG.mist      = 'radial-gradient(ellipse at 50% 60%,#d8d8e0 0%,#9a9aa8 35%,#4a4a58 75%,#1a1a22 100%)';
+SCENE_BG.chronicle = 'radial-gradient(ellipse at 50% 50%,#e8d4a8 0%,#b8986a 35%,#6a5030 75%,#2a1e10 100%)';
+SCENE_BG.circle4   = 'radial-gradient(ellipse at 50% 55%,#3a2a5a 0%,#1a1230 40%,#08060e 100%)';
+SCENE_BG.stones    = 'linear-gradient(180deg,#2a2a34 0%,#3a3440 45%,#1a1418 100%)';
+SCENE_BG.lake      = 'linear-gradient(180deg,#1a2440 0%,#2a3a5a 45%,#1a2a3a 70%,#0a1018 100%)';
+SCENE_BG.islands   = 'linear-gradient(180deg,#3a2a4a 0%,#8a5a6a 40%,#2a3a5a 75%,#0a1018 100%)';
+SCENE_BG.rootgate  = 'radial-gradient(ellipse at 50% 45%,#d8e0f0 0%,#6a7080 18%,#1a1c22 55%,#060608 100%)';
+SCENE_BG.hollow    = 'radial-gradient(ellipse at 50% 90%,#ff8a3a 0%,#8a2a10 18%,#1a0a08 55%,#000000 100%)';
+SCENE_BG.coronation= 'radial-gradient(ellipse at 50% 30%,#fff0c8 0%,#c8b080 30%,#5a4a30 70%,#1a140a 100%)';
+SCENE_BG.march     = 'radial-gradient(ellipse at 50% 20%,#3a3048 0%,#1a1420 55%,#060408 100%)';
+const P7={ ...P6, luna:'npc_luna', mei:'npc_mei', halvard:'npc_halvard', dorne:'npc_dorne', genji:'npc_genji', aiko:'npc_aiko', kenta:'npc_kenta' };
+
+STORY_Q.push({ id:'m_hollow', title:'The Hollow', giver:'Princess Aria', where:'Oldroot', tag:'story',
+  blurb:'The movement has nowhere left to hide, and too many questions. Luna has a book nobody was ever meant to read.',
+  obj:[ {t:'count', f:()=>G.flags.a4_mist?1:0, n:1, label:'March the movement to Luna\'s mist'},
+        {t:'count', f:()=>G.flags.a4_c1?1:0, n:1, label:'Hear the Gray Chronicle'},
+        {t:'count', f:()=>G.flags.a4_emi?1:0, n:1, label:'Take the alchemist off the Silver Road'},
+        {t:'count', f:()=>G.flags.a4_c2?1:0, n:1, label:'Read the summoning circle'},
+        {t:'count', f:()=>G.flags.a4_c3?1:0, n:1, label:'Answer the Named at the Weeping Stones (Gloaming Hills, west of Oldroot)'},
+        {t:'count', f:()=>G.flags.a4_lake?1:0, n:1, label:'March east to the lakeshore below Sylvaris'},
+        {t:'count', f:()=>G.flags.a4_c4?1:0, n:1, label:'Bring the islands down'},
+        {t:'count', f:()=>G.flags.a4_c5?1:0, n:1, label:'Walk to the Root Gate'},
+        {t:'count', f:()=>G.flags.act4_done?1:0, n:1, label:'Lock the door'} ], reward:{ gold:40000, items:[['greatorb',10]] } });
+{ const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+
+// ---------- new places: the Gloaming Hills and the lakeshore below Sylvaris ----------
+Object.assign(MAPS, {
+  gloaming: {
+    name:'The Gloaming Hills', kind:'route', bg:'bgx_brookhollow', region:'ashen',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'Tr..,,,,r...r,,,,..r.T',
+      'T...,,,,.....,,,,....T',
+      'T.r.......rr.......r.T',
+      'T....,,,......,,,....T',
+      'T....,,,..rr..,,,....T',
+      'T....=================',
+      'T.r..,,,......,,,..r.T',
+      'T....,,,..rr..,,,....T',
+      'T...r..............r.T',
+      'T..,,,,..r..r..,,,,..T',
+      'Tr.,,,,..........,,.rT',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    enc:{ rate:.15, list:[['hornfiend',60,64,24],['dreadarmor',61,65,22],['lichlord',61,65,18],['warchief',60,64,16],['wraithe',61,65,14],['geolith',64,66,6]] },
+    warps:[ {x:21,y:6,to:'oldroot',tx:1,ty:6} ],
+    npcs:[
+      { id:'gl_stones', x:3, y:6, sp:['M2',3], invis:1, name:'The Weeping Stones', onTalk:()=>a4Stones() },
+      { id:'gl_relay', x:19, y:5, sp:['R',9], vest:'#4a5a3a', name:'Road Relay Rider', dir:'left', hideIf:g=>!g.flags.a4_c2, onTalk:()=>a4RelayMist() },
+    ],
+    signs:[ { x:6, y:5, text:'Gray rock and grayer grass. Past these hills, the maps stop drawing roads.' } ],
+    deco:[ ['statue',2,5],['statue',2,7],['statue',4,4],['statue',4,8],['stonelantern',7,5],['stonelantern',7,7] ],
+    chests:[ { id:'gl1', x:1, y:1, item:'maxpotion', qty:4 }, { id:'gl2', x:20, y:11, item:'greatorb', qty:3 } ],
+  },
+  lakeshore: {
+    name:'The Lakeshore below Sylvaris', kind:'route', bg:'bgx_silverroad', region:'silver',
+    tiles:[
+      'TTTTTTTTTTT=TTTTTTTTTT',
+      'T.,,,,.....=.....,,,,T',
+      'T.,,,,..r..=...r.,,,,T',
+      'T..........=.........T',
+      'T..r....,,,=,,,,...r.T',
+      'T.......,,,=,,,,.....T',
+      'T..........=.........T',
+      'T.r........=.......r.T',
+      'T~~~~......=......~~~T',
+      'T~~~~~~...........~~~T',
+      'T~~~~~~~~~~~~~~~~~~~~T',
+      'T~~~~~~~~~~~~~~~~~~~~T',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    enc:{ rate:.14, list:[['lichlord',64,68,24],['warchief',64,68,22],['dreadarmor',65,69,20],['gargant',64,68,18],['wraithe',65,69,12],['geolith',67,70,4]] },
+    warps:[ {x:11,y:0,to:'silverroad2',tx:11,ty:11} ],
+    npcs:[
+      { id:'ls_aria', x:6, y:6, sp:['R',6], walk:'aria', name:'Princess Aria', portrait:'npc_aria', dir:'down', hideIf:g=>!g.flags.a4_lake||g.flags.act4_done, onTalk:()=>a4LakeAria() },
+      { id:'ls_sune', x:14, y:6, sp:['Y',4], walk:'sune', walkH:1.45, name:'Sune', portrait:'npc_sune', dir:'down', hideIf:g=>!g.flags.a4_lake||g.flags.act4_done,
+        onTalk:n=>say(G.flags.a4_c4?["You walk out on your own feet.","Or I come down there and drag you out by your stupid white hair."]:["Five days of staring at that cliff.","…He's waiting for us. I can feel it in my tails."],n.name,n.portrait) },
+      { id:'ls_stair', x:11, y:1, sp:['M2',3], invis:1, name:'The Climb to Sylvaris', hideIf:g=>!g.flags.a4_c4||g.flags.act4_done, onTalk:()=>a4Gate() },
+    ],
+    signs:[ { x:9, y:3, text:'Below the white cliffs of Sylvaris, the lakes. Above them, seven islands of stone that should not still be in the sky.' } ],
+    deco:[ ['woodpile',3,3],['woodpile',17,3],['lamp',5,4],['lamp',16,4],['crates',2,7],['barrels',19,7] ],
+    chests:[ { id:'ls1', x:1, y:1, item:'maxpotion', qty:5 } ],
+  },
+});
+Object.assign(ANIMAL_POOL, { gloaming:['deer','fowl'], lakeshore:['fowl','crab'] });
+// the Gloaming Hills open west of Oldroot, the lakeshore south of the Silver Road
+MAPS.oldroot.tiles[6]='='+MAPS.oldroot.tiles[6].slice(1);
+MAPS.oldroot.warps.push({ x:0, y:6, to:'gloaming', tx:20, ty:6, req:'a4_c2', reqMsg:["West of Oldroot the land turns gray and empty. Ilvaine says nobody goes that way without a reason."] });
+MAPS.silverroad2.tiles[12]=MAPS.silverroad2.tiles[12].slice(0,11)+'='+MAPS.silverroad2.tiles[12].slice(12);
+MAPS.silverroad2.warps.push({ x:11, y:12, to:'lakeshore', tx:11, ty:1, req:'a4_lake', reqMsg:["A goat path drops toward the lakes below the cliffs. Crown patrols watch it from the walls."] });
+
+// ---------- Chapter 1: The Gray Chronicle ----------
+async function a4Start(){
+  if(G.flags.a4_mist) return;
+  const c=await choose('Aria looks at the ash, and the two hundred people in it. "We can\'t stay. Where do we go?"',['"Luna\'s mist. It turns everyone around."','Not yet']);
+  if(c!==0) return;
+  G.quests=G.quests||{}; if(!G.quests.m_hollow) startQuest('m_hollow'); G.track='m_hollow';
+  await a3Interlude('mist', async()=>{
+    await N(["Four days east out of the Marrowlands, two hundred people walk into the mist.","The mist turns everyone around. Even soldiers. But anyone holding on to you gets through."]);
+    await N(["So more than two hundred people link hands. Ember stands apart, until Tamsin takes her hand without asking."]);
+    await say(["*You shut your eyes and follow the ache.*","*The mist rolls back from the whole line at once, into a meadow around a crooked tower.*"]);
+    await say(["*The kettle is already whistling.*","I've had it on for four days. Sit, all of you. Somewhere. Anywhere. Mind the books."],'Luna',P7.luna);
+    await N(["Her intention is still gold. The gray seam through it is wider than before."]);
+    await say(["*To Kiyoha:* I spilled most of my mother's milk at four. You'd have liked her.","*To Aria:* You've got her chin."],'Luna',P7.luna);
+    await say(["Whose chin?"],'Princess Aria',P7.aria);
+    await N(["Luna doesn't answer. That night she pulls the fourth step from the top out of her book-stair."]);
+  });
+  G.flags.a4_mist=1; save(true);
+  await warpTo('mistwood',16,6);
+  await a4Chronicle();
+}
+
+async function a4Chronicle(){
+  await a3Interlude('chronicle', async()=>{
+    await N(["Day 59. The whole movement sits in the meadow. Luna opens a gray book."]);
+    await say(["Three answers. That's always been my rule.","Today you get the whole book. Call it a debt."],'Luna',P7.luna);
+    await N(["In the beginning there were the great beasts, and under the world, the Hollow, where every core goes when its body is done.","Something had to lie across the Hollow's mouth, or the cores would drift back up, hungry.",
+      "A wolf lay down there. The White Wolf, Fenrir. And Queen Saelith made the First Pact with him: he would keep the door, and the crown would keep every people safe. Not just the elves. Every people."]);
+    await N(["Then the crown built its sky. Seven islands, held up by seven dragon hearts.","Then the crown broke its half. Hunts. Warding stones. Hollowborn law.","And when the Wolf grew old in the dark, the crown reached across worlds for something that could carry his heart. The First Summoning."]);
+    await say(["*She lays her hand over the page at the first hero.*","He fled north. That's where I stop."],'Luna',P7.luna);
+    await say(["Did he get home?"],'Riku',P7.riku);
+    await N(["Luna doesn't answer.","The Gray Chronicle was the Quiet Archive's confession: one copy of everything it ever burned, \"so we could never pretend we hadn't.\""]);
+    await say(["The last archivist owned this tower. She took me in.","I was ten. I watched the Wolf fall from that window."],'Luna',P7.luna);
+    await say(["Who brought him down?"],'Princess Aria',P7.aria);
+    await say(["…Your father, Highness. Thandriel."],'Luna',P7.luna);
+    await N(["The last page is an ink copy of a carving that no longer exists. Queen Saelith and the White Wolf, brow to brow."]);
+    await say(["She bowed."],'Princess Aria',P7.aria);
+    await say(["She promised. That's worse, for a crown."],'Luna',P7.luna);
+    await say(["*You touch the page. The silver-white ache floods brighter than it ever has.*"]);
+    const c=await choose('The ache has a shape now. What does it want?',['"Not revenge. A home."','"…I don\'t know."']);
+    if(c===1) await say(["*You stay with it a long time. Then you know.*"]);
+    await say(["Not revenge. A home.","Where everybody's kept safe."],G.name);
+    await say(["…It was a law, once."],'Princess Aria',P7.aria);
+    await say(["*Terran opens his mouth.*","Why him? Out of twenty-one of us, why did the circle—"],'Terran',P7.terran);
+    await say(["That's tomorrow's answer."],'Luna',P7.luna);
+    await N(["At the mist's edge, someone stands perfectly still, watching."]);
+  });
+  G.flags.a4_c1=1; save(true); storyCheck();
+  await a4Crack();
+}
+
+// ---------- Chapter 2: The Crack Under the Desk ----------
+async function a4Crack(){
+  await a3Interlude('vaultgold', async()=>{
+    await N(["Dusk, Day 59. In Sylvaris, Mei rides Master Ithiel's own shadow down into the royal vault.","The silver cradle is empty. The golden shell is gone."]);
+    await say(["Eleven nights."],'King Valerian',P7.val);
+    await say(["The line under the window held exactly as I cut it, Majesty."],'Ithiel, the Royal Steward');
+    await N(["The Root Gate will open for its key, under the Conjunction.","Mei cuts open a ward-silver casket and takes what's inside: a shard of the summoning circle."]);
+    await say(["*To a palace girl in the dark, Mio:*","Someone cut the line under his desk. On purpose."],'Mei',P7.mei);
+    await N(["She rides the Lantern Road relay all night. She was the figure at the mist."]);
+  });
+  await a3Interlude('mist', async()=>{
+    await N(["Day 60. Nell brings Mei up the book-stair."]);
+    await say(["*The shard's crack flares black-violet every time you come near it.*"]);
+    await say(["The first night, they told me \"the vessel survived.\"","I never asked what it meant."],'Princess Aria',P7.aria);
+    await say(["Nobody alive can read a summoning circle except Emi.","My hawks found her on the Silver Road. Sent west, to look at Corvin's body."],'Lady Ilvaine',P7.ilv);
+    await say(["Then we borrow her."],'Sune',P7.sune);
+  });
+  await a4Emi();
+}
+
+async function a4Emi(){
+  await a3Interlude('dawnhills', async()=>{
+    await N(["Day 61. A crown cart on the Silver Road, four riders around it."]);
+    await say(["Flats only. Nobody dies."],'Riku',P7.riku);
+  });
+  const ep=mkFoePerson({ id:'a4_escort', name:'Crown Escort', portrait:'npc_soldier', sp:['R',2] },[{sp:'warchief',lvl:60},{sp:'gargant',lvl:60}],false);
+  await startBattle({ kind:'trainer', team:[ep], summons:[mkMon('warchief',60),mkMon('gargant',60)], trainer:{ name:'Crown Escort', gold:6000, lose:'*The riders scatter.*' }, bg:'bgx_silverroad', noLose:1 });
+  a3Heal();
+  G.flags.a4_emi=1; save(true); storyCheck();
+  await a3Interlude('dawnhills', async()=>{
+    await say(["*A small woman in a lab coat peeks out of the cart.*","Is this a kidnapping?","…Good."],'Emi');
+    await say(["Tell him we've got his alchemist."],'Sune',P7.sune);
+    await say(["*Emi turns the shard over in her hands, delighted.*","The truth should be peer-reviewed.","…I left a copy of my circle notes with Yusuke. That may have been a mistake."],'Emi');
+  });
+  await a4Circle();
+}
+
+async function a4Circle(){
+  await a3Interlude('circle4', async()=>{
+    await N(["Day 62. A dark round room in Luna's tower, one lamp.","The shard throws the whole circle across the floor: twenty-one seats, laid out like Class 2-B."]);
+    await say(["Every real crack branches. Like ice.","This one doesn't."],'Emi');
+    await N(["The line under the window seat runs straight. Cut with a ward-chisel, and signed with Ithiel's key glyph."]);
+    await say(["I saw his design notes. Countersigned with Valerian's crescent.","Every other line lifts a soul up, into the palace.","That one drops a soul down. Through the Hollow. Past what lies across its mouth."],'Emi');
+    await say(["…So it comes up carrying something.","A vessel. And by law, a vessel belongs to the crown."],'Lady Ilvaine',P7.ilv);
+    await N(["Threads of light run between the seats. The circle weighed who would be missed.","Ren's seat is a bright knot. The window seat has one thread. Hair-thin."]);
+    await say(["The circle was cut to choose the emptiest seat."],'Emi');
+    await say(["We made you easy to miss.","I'm sorry. That's not a bit."],'Kaito',P7.kaito);
+    await N(["Terran looks at the one thread, and knows it's his. He looks away, out of habit.","Then he turns back."]);
+    await say(["You came back. At the hole.","You were the only one."],G.name);
+    await say(["*Through your core: NO ONE WILL LOOK FOR YOU.*"]);
+    const c=await choose('NO ONE WILL LOOK FOR YOU, the core says.',['"So I\'m not hiding anymore."','Look at the one thread']);
+    if(c===1) await say(["*One thread. Terran's. It's enough to stand on.*"]);
+    await say(["So I'm not hiding anymore."],G.name);
+    await say(["Count again, Snowtop."],'Sune',P7.sune);
+    await say(["One more thing. A forced core fights its vessel for months. Yours went in clean. One beat.","That doesn't happen.","…Unless it let go."],'Emi');
+    await say(["He wasn't taken.","He chose you. A boy who knew what it was to be used."],'Luna',P7.luna);
+    await say(["The cut line has a twin, in the Root Gate's ward. The Gate opens only under the Twin Conjunction.","Eight nights from now."],'Emi');
+    await say(["We reach the Gate first. Or he walks in on purpose.","Not alone. And not because someone decided for him."],'Lady Ilvaine',P7.ilv);
+    await say(["Then we march."],'Princess Aria',P7.aria);
+  });
+  await a3Interlude('moonspire', async()=>{
+    await say(["*In Sylvaris, Valerian hears the news and doesn't look up from his desk.*","A key that knows its door will walk to it."],'King Valerian',P7.val);
+  });
+  G.flags.a4_c2=1; save(true); storyCheck();
+  await a4Named0();
+}
+
+// ---------- Chapter 3: The Named ----------
+async function a4Named0(){
+  await a3Interlude('mist', async()=>{
+    await N(["Day 63. Nell rides in hard."]);
+    await say(["The Gloaming Hills are full of demons. Hundreds.","And one of them spoke. Tall. Polite. Wore a mask.","He left this at a waystation."],'Nell Quickfoot',P7.nell);
+    await say(["*The snapped-off tip of a horn. Halvard's left horn.*","\"Tell the pup the hills are full and the moons are close. We'd like a word.\"","\"The Weeping Stones. Bring the fox.\""]);
+  });
+  await say(["(The ^Weeping Stones^ are in the ^Gloaming Hills^, west of ^Oldroot^. A ^Road relay rider^ waits at the edge of the mist.)"]);
+}
+async function a4RelayMist(){
+  const here=G.map==='mistwood';
+  const c=await choose(here?'Ride the relay west to the Gloaming Hills?':'Ride the relay back to Luna\'s mist?',['Ride','Not yet']); if(c!==0) return;
+  if(here) await warpTo('gloaming',19,6); else await warpTo('mistwood',17,6);
+}
+async function a4Stones(){
+  if(!G.flags.a4_c2) return say(["A ring of tall gray stones, streaked dark where water runs down them. They look like they've been crying for a very long time."]);
+  if(G.flags.a4_c3) return say(["The ring is empty now. Hundreds of footprints lead east."]);
+  await a3Interlude('stones', async()=>{
+    await N(["Night, Day 64. Hundreds of demons stand in a ring around the Weeping Stones. None of them make a sound."]);
+    await say(["Pup. You came. And you brought the fox.","I've brought a friend."],'Halvard',P7.halvard);
+    await say(["*A nine-tailed fox demon steps out of the ring. Her foxfire smolders ember-red.*","Mine was blue, once."],'Mother Grieve');
+    await say(["Which grave did you grow your third tail over, little one?"],'Mother Grieve');
+    await say(["None.","I grew it over kids I got out alive."],'Sune',P7.sune);
+    await say(["What were you?"],G.name);
+    await say(["I was a mother. That's all the name I kept."],'Mother Grieve');
+    await N(["The winter Fenrir fell. A blue dome over four kits at dawn. It fails.","A man in black gives her a core."]);
+    await say(["The king will open the door with you in the lock. We know.","So let us open it first. Give the Hollow's cores to the hunted.","Help us open the door, and the elves will never hunt your kind again."],'Mother Grieve');
+    await say(["*They both mean it. You can feel that they mean it.*","*Then you feel what comes after. Grieve: BURN THEM FIRST. ALL OF THEM. Halvard: patience. Just patience.*","*Your own core: SAY YES.*"]);
+    await say(["*And under it, the silver-white ache. Not just your people. All the peoples.*"]);
+    const c=await choose('"Help us open the door."',['"You\'d stop the hunting by making everyone hungry."','Say yes']);
+    if(c===1) await say(["*Yes is on your tongue. You think of Tamsin in the ash, asking if she'll turn into that.*","*You swallow it.*"]);
+    await say(["You'd stop the hunting by making everyone hungry.","That's not safe. That's just a different cage."],G.name);
+    await say(["Here's mine: nobody opens the Gate. Not you. Not me. Not him."],G.name);
+    await say(["*He laughs, and shakes your hand.*","The First said you'd say that."],'Halvard',P7.halvard);
+    await say(["Bring all your tails, little one. All of them."],'Mother Grieve');
+    await N(["The demons move east, \"to watch.\""]);
+  });
+  await a3Interlude('mist', async()=>{
+    await say(["A truce costs him nothing if someone else opens the door."],'Terran',P7.terran);
+    await say(["*Aria reads the exact words back, slowly.*","They offered it with a door.","I'll do it with a law."],'Princess Aria',P7.aria);
+    await N(["Day 66. The movement marches east under a new banner: a white wolf curled around a dragon's tail, flying from Riku's spear.","Nell's Lantern Road comes. Twelve royal guards under Sergeant Holm and Wick come. Tamsin, the ward children and a few elders stay in the mist."]);
+  });
+  G.flags.a4_c3=1; G.flags.a4_lake=1; save(true); storyCheck();
+  await warpTo('lakeshore',11,3);
+  await say(["(The movement camps on the ^lakeshore below Sylvaris^. Talk to ^Aria^ when you're ready.)"]);
+}
+
+// ---------- Chapter 4: The Islands Fall ----------
+async function a4LakeAria(){
+  if(G.flags.a4_c4) return say(["The city's watching. Every moon-glass in it.","…Come back up those stairs, Xayuh. That's an order from someone with no crown."],'Princess Aria',P7.aria);
+  const c=await choose('Three days on the lakeshore. The crown hasn\'t come out.',['"He wants us here."','Wait a while longer']);
+  if(c!==0) return say(["*You can feel the islands breathing harder every hour.*"]);
+  await a3Interlude('lake', async()=>{
+    await say(["He wants us here."],G.name);
+    await N(["Moonrise, Day 69. The eve of the Conjunction. The trap springs.","The Gilded Hunt closes the Silver Road behind you. The guard pours out of the West Gate in front."]);
+    await say(["*At a Moonspire window:*","Keep Ren back for the vault. The vessel will walk into the middle to save them.","He always does."],'King Valerian',P7.val);
+    await say(["Teams! Stair, rear, and the Weir! Go!"],'Princess Aria',P7.aria);
+  });
+  const hp=mkFoePerson({ id:'a4_hunt', name:'The Gilded Hunt', portrait:'npc_hunter', sp:['R',3] },[{sp:'lichlord',lvl:66},{sp:'warchief',lvl:66}],false);
+  await startBattle({ kind:'trainer', team:[hp], summons:[mkMon('lichlord',66),mkMon('warchief',66),mkMon('hornfiend',66)], trainer:{ name:'The Gilded Hunt', gold:9000, lose:'*The line holds. Barely.*' }, bg:'bgx_silverroad', noLose:1 });
+  a3Heal();
+  await a3Interlude('lake', async()=>{
+    await N(["The West Gate stair. Ember and Natsuki fight back to back. They beat Daiki, and let him run."]);
+    await say(["Go tell Ren."],'Ember Von Ashford',P7.ember);
+    await say(["*Genji walks out of the crowd and flattens a hunter who's kicking a fallen porter.*","Didn't pick a side. Picked him."],'Genji',P7.genji);
+    await N(["The Hunt's rear. Nyle cuts through to Dorne himself, breaks his sword, and has him under the axe."]);
+    await say(["Go on. I'd write it down as fair."],'Huntmaster Dorne',P7.dorne);
+    await say(["*Nyle remembers Van letting him up, once.*","*He ties Dorne with his own trophy cord.*","…You're coming in alive."],'Nyle',P7.nyle);
+    await N(["The last line in Dorne's ledger, in someone else's handwriting: Taken alive. By the farmer.","In Greyhold, Terran, Sora and Nell come up through the Weir and open Ronald's cell wall through the stone."]);
+    await say(["Where's my daughter?"],'Commander Ronald');
+  });
+  await a3Interlude('islands', async()=>{
+    await N(["On the lower terraces, Mother Grieve breaks the truce. For Sune alone."]);
+    await say(["*Sune's fourth tail wakes. Her foxfire throws long as a whip.*"],'Sune',P7.sune);
+    await N(["Grieve's blast throws the hatchling off the terrace edge.","It opens its wings. It flies, for the first time."]);
+    await say(["*Its wordless call goes up and up, to the seven cores in the sky.*","*They answer. They want to come down.*","*All seven islands start to sink at once.*"]);
+    await say(["GO! Get him! I've got her!"],'Sune',P7.sune);
+    await say(["They caged your mother nine years. Burn for it, little one. BURN."],'Mother Grieve');
+    await say(["*For one breath, the tips of Sune's fire go red.*","*Then cold. And a fifth tail.*","They did. And I got her back.","I'm not you."],'Sune',P7.sune);
+    await say(["*Halvard lifts Grieve away.*","She never touched the Gate. The truce is kept."],'Halvard',P7.halvard);
+  });
+  await a4Islands();
+}
+
+async function a4Islands(){
+  await a3Interlude('islands', async()=>{
+    await say(["We can't hold them up. We can bring them down gently.","Into the lakes."],'Lady Ilvaine',P7.ilv);
+    await say(["Everyone off the islands! Every island, every house! Move!"],'Princess Aria',P7.aria);
+    await N(["You stand on the third island with your hand flat on the stone."]);
+  });
+  const c1=await choose('The island\'s core is screaming in its cage. What do you ask it?',['"Go slow."','"Hold still."']);
+  await a3Interlude('islands', async()=>{
+    if(c1===1) await say(["*It can't hold still. It's been holding still for four hundred years.*","*So you ask the only thing it can do.*"]);
+    await say(["Go slow.","*Behind your voice, the dragon's gold edge: KEEP IT SAFE.*"],G.name);
+    await N(["Ilvaine's storm-wind steers the island over the walls and out into the lake."]);
+  });
+  const c2=await choose('Ward-silver bands cage the core in the island\'s roots.',['Cut the cage with dark flame','Pull it open']);
+  await a3Interlude('islands', async()=>{
+    if(c2===1) await say(["*The silver burns your hands. You let the dark flame do it instead.*"]);
+    await say(["*Dark flame runs down the bands. The cage parts, and the core sinks to rest.*"]);
+    await N(["The hatchling cracks the other six cages, one after another, breathing little gold sparks.","The seventh island, the highest, comes down last.","Nobody dies."]);
+    await say(["*At the lake's edge, a small figure in a witch's hat.*","First time I've left the mist in a hundred and ninety years.","I wasn't missing the sky."],'Luna',P7.luna);
+    await say(["*At a Moonspire window, very quietly:*","…My sky."],'King Valerian',P7.val);
+  });
+  await a3Interlude('lake', async()=>{
+    await N(["Before dawn, Ithiel comes for the drained vessel. An eyeless guard. A quiet collar. And Mio, brought from the palace as his Oracle."]);
+    await N(["Mio pulls free and steps in front of you. The guard swings at her.","Mei kills him with one shadow-blade."]);
+    await say(["The white wolf stands at the door.","He can open it, or close it.","Either way, he walks out on his own feet."],'Mio');
+    await N(["Ithiel flees on his keys."]);
+    await say(["The Gate only shuts from where the key stands.","So I'll let him take me there.","Not because she said it. Because I want to be at that door."],G.name);
+    await say(["You walk out on your own feet.","Or I come down there and drag you out by your stupid white hair."],'Sune',P7.sune);
+  });
+  G.flags.a4_c4=1; G.flags.sune_tail5=1; G.flags.hatch_fly=1; save(true); storyCheck();
+  await say(["(End of ^Act IV, Chapter 4: The Islands Fall^. ^Sune^ now has ^five tails^. When you're ready, take the climb up to ^Sylvaris^ from the north of the lakeshore.)"]);
+}
+
+// ---------- Chapter 5: The Root Gate ----------
+async function a4Gate(){
+  const c=await choose('Walk up into Sylvaris, bare-faced, and let the king take you?',['Walk','Not yet']); if(c!==0) return;
+  await a3Interlude('sylvaris', async()=>{
+    await N(["Night, Day 70. You walk up through the city with your hood down.","Behind you, every detection crystal flares red, one after another, like a fuse.","Every door is open. On the king's order."]);
+  });
+  await a3Interlude('vaultgold', async()=>{
+    await N(["The vault. Valerian, crowned. Ithiel. Yusuke. Ren. Yuna. Daiki. Haruto, with two new gloamstalkers.","And Rina, projecting the night to every moon-glass in the city."]);
+    await say(["*You hold out your wrists for the ward-silver manacles.*","You need me at the door. So do I."],G.name);
+    await N(["Ithiel's key opens a stair under the empty cradle. The egg had been sitting on top of the way down."]);
+    await say(["You cut the line under my desk."],G.name);
+    await say(["I cut it under the emptiest seat."],'Ithiel, the Royal Steward');
+    await say(["I was sitting in it."],G.name);
+  });
+  await a3Interlude('rootgate', async()=>{
+    await N(["A round chamber of black rock and pale roots. In it, the Root Gate: a round ward-silver door, carved with Saelith and the Wolf, brow to brow.","The manacles come off. A muffled core won't turn the lock."]);
+    await say(["Then keep him on his knees, Hero."],'King Valerian',P7.val);
+    await say(["*Gold fur creeps up Ren's neck. He can still speak. Barely.*","Kneel, furniture."],'Ren',P7.ren);
+    await say(["*Through your core: BURN HIM.*","*No flame. No claws. No stone. You just stand there.*"]);
+  });
+  await a4RenFight(0);
+}
+async function a4RenFight(tries){
+  const rp=mkFoePerson({ id:'a4_ren', name:'Ren, the Sunmaned', portrait:'npc_ren', sp:['R',1] },[{sp:'solfowl',lvl:72}],true);
+  const st=stats(rp), k=[2.4,1.7,1.1][Math.min(tries,2)];
+  rp.coopStats={ ...st, hp:Math.round(st.hp*k), atk:Math.round(st.atk*1.15), def:Math.round(st.def*1.3) }; rp.hp=rp.coopStats.hp;
+  const r=await startBattle({ kind:'boss', team:[rp], bg:'bgx_thornwood', noLose:1, boss:{ lose:'*You go down. In front of the whole city.*', gold:15000, drop:['greatorb',5] } });
+  a3Heal();
+  if(r!=='win' && tries<2){ await say(["*Every moon-glass in the city watches you hit the floor.*","*You get up.*","(Ren tires each time you get back up. Keep getting up.)"]); return a4RenFight(tries+1); }
+  if(r!=='win') await say(["*You keep getting up. He's the one who's tired now.*"]);
+  await a4RenEnd();
+}
+async function a4RenEnd(){
+  await a3Interlude('rootgate', async()=>{
+    await N(["He always leaps up to strike down. So you step inside the strike.","One fist. The light-blade shatters."]);
+    await say(["*Through your core: FINISH IT.*","*There's a thread of blue left in Ren's eyes.*"]);
+  });
+  const c=await choose('FINISH IT, the core screams.',['"…No."','Raise your hand']);
+  await a3Interlude('rootgate', async()=>{
+    if(c===1) await say(["*Your hand comes up. It opens.*"]);
+    await say(["…No."],G.name);
+    await say(["*You lay your palm on Ren's chest. Silver-white runs down your arm, for the first time.*","*He let go of me. So I know how it's done.*"]);
+    await N(["You draw the Sunmaned Lion's core out whole.","Ren is left on the floor in front of everyone. Human. Powerless. Afraid."]);
+    await say(["*You crouch down to his eye level.*","I'm not the one who's going to be scared anymore."],G.name);
+    await say(["Take him away. He's nothing now."],'King Valerian',P7.val);
+    await say(["*Yuna holds Ren. Daiki lifts him and carries him up the stair.*","…You could've finished him."],'Daiki',P7.daiki);
+    await say(["Yeah."],G.name);
+    await say(["Rina. Cut the sight."],'King Valerian',P7.val);
+    await say(["No.","They should see all of it."],'Rina');
+    await say(["*Haruto opens his hand. His chains dissolve.*","…Go on, then."],'Haruto',P7.haruto);
+    await N(["The moons overlap. Doubled moonlight falls down the shaft onto the Gate's seam.","Guards grab your arms."]);
+    await say(["Let go. I'll walk.","It's not for you."],G.name);
+    await N(["Valerian's hand on the queen. Yours on the wolf. The door opens by pulling them apart.","The lion's core rolls over the threshold first.","The Hollow breathes out: thousands of cores glowing far below, like a field of coals."]);
+  });
+  G.flags.a4_c5=1; save(true); storyCheck();
+  await a4Hollow();
+}
+
+// ---------- Chapter 6: The Pact ----------
+async function a4Hollow(){
+  await a3Interlude('rootgate', async()=>{
+    await N(["With the Gate open and nobody lying across the mouth, small cores start drifting up toward the city.","The movement fights its way down the stair. Mei takes Ithiel's keys."]);
+    await say(["Go down. I've got the door."],'Sune',P7.sune);
+  });
+  const cp=mkFoePerson({ id:'a4_cores', name:'Hungry Cores', portrait:'npc_halvard', sp:['M2',0] },[{sp:'wraithe',lvl:70}],false);
+  await say(["(Small cores rise out of the Hollow, hungry for bodies. Hold them back.)"]);
+  await startBattle({ kind:'trainer', team:[cp], summons:[mkMon('wraithe',70),mkMon('lichlord',70),mkMon('wraithe',70)], trainer:{ name:'Hungry Cores', gold:8000, lose:'*The cores scatter back into the dark.*' }, bg:'bgx_thornwood', noLose:1 });
+  a3Heal();
+  await a3Interlude('hollow', async()=>{
+    await N(["The Hollow. Thousands of sleeping desires press on you, all at once.","You breathe. You refuse them, one at a time."]);
+    await N(["The seven dragon cores are still sinking, deep gold.","Across the throat lies a colossal wolf-shaped hollow in the rock, rimed with frost. Five claw gouges where the head lay.","It's empty."]);
+    await say(["You're not here.","…I knew you wouldn't be. I still kind of hoped."],G.name);
+    await say(["I'll keep the Pact.","But not like this. Not down here, alone."],G.name);
+    await N(["The ache goes quieter. Like someone who had finally been heard."]);
+    await N(["Valerian runs past Sune into the Hollow with a casket for seven cores. They drift away from his hands.","He loses the door. A dying elk core comes into his hand.","Velvet antler nubs. A moss-green ring in each eye. Through your core: DON'T BE LEFT BEHIND."]);
+    await say(["Take it out!"],'King Valerian',P7.val);
+    await say(["Maybe. Later. Not down here."],G.name);
+    await N(["The dark pulls him under."]);
+  });
+  const c=await choose('The dark is pulling Valerian under.',['"GRAB MY HAND!"','Let the dark have him']);
+  await a3Interlude('hollow', async()=>{
+    if(c===1) await say(["*You think of a hole in a classroom floor, and a hand that didn't catch yours.*","*You reach anyway.*"]);
+    await say(["GRAB MY HAND!"],G.name);
+    await N(["This time, the hands catch."]);
+    await say(["*Off to one side, a gray rain-streaked window glows in the dark.*","What is that?"],'King Valerian',P7.val);
+    await say(["*You don't look.*","Don't look. Climb."],G.name);
+  });
+  await a3Interlude('rootgate', async()=>{
+    await say(["*At the Gate: KEEP IT SAFE. And a picture of how. Lie down across the door. Forever.*","*Fenrir's way.*"]);
+  });
+  const c2=await choose('Lie down across the door, the way the Wolf did?',['"No. I\'m locking it."','Lie down']);
+  await a3Interlude('rootgate', async()=>{
+    if(c2===1) await say(["*You kneel. Then you see Sune holding the door above you, all five tails burning.*","*You stand back up.*"]);
+    await say(["No.","He kept his half alone for a hundred and ninety years. Nobody up here kept theirs.","I'm not lying down in the dark. I'm locking it."],G.name);
+    await N(["Dark flame. Sune's foxfire. The hatchling's first true gold fire. You weave all three into the door's oldest seal-work.","The halves grind shut. Saelith and the Wolf come back brow to brow, and the braid seals the seam between them.","It opens only to a Pact spoken by the crown and the forest together. Out loud."]);
+    await say(["Then the crown will have to learn to ask."],'Princess Aria',P7.aria);
+    await N(["You walk up the stair on your own feet."]);
+  });
+  await a3Interlude('vaultgold', async()=>{
+    await say(["*Aria lifts the crown off her brother's antlers.*","By law, a Hollowborn belongs to the crown. Bring him in.","…And the law changes tomorrow."],'Princess Aria',P7.aria);
+    await say(["*Yusuke steps forward with a stack of files.*","The written order for the crack, Highness. Signed. I'm sure you'll find me very cooperative."],'Yusuke',P7.yusuke);
+    await say(["*Aria refuses the collar. Captain Aiko takes Valerian in.*","I'm your king."],'King Valerian',P7.val);
+    await say(["You were."],'Captain Aiko',P7.aiko);
+    await N(["By dawn on Day 71 the sky over Sylvaris is empty.","Yusuke is gone, and so is Emi's circle notebook."]);
+  });
+  await a3Interlude('coronation', async()=>{
+    await N(["Four weeks later. The Hall of Two Moons.","Aria crowns herself. Ronald holds the cushion."]);
+    await say(["The Second Pact.","The crown keeps every people safe. Every people. Not just the elves.","Hollowborn law is ended. The warding stones come down. The Root Gate opens only to the crown and the forest, together, out loud.","And any crown that breaks this Pact is no crown at all."],'Queen Aria',P7.aria);
+    await say(["Xayuh. Will you be Warden of the Pact?"],'Queen Aria',P7.aria);
+    await say(["I'm done belonging to anybody.","But I'll stand next to it. Your Pact. As long as it's kept."],G.name);
+  });
+  await a3Interlude('lake', async()=>{
+    await N(["That night, beside a fallen island in the lake."]);
+    await say(["I like you.","A lot. For a long time."],'Sune',P7.sune);
+    await say(["*You read her. Gold, all the way through.*"]);
+    await say(["…Me too.","Since a while."],G.name);
+  });
+  await a3Interlude('march', async()=>{
+    await N(["The same night. A roofless throne hall in the Sunless March.","Halvard kneels."]);
+    await say(["*A man in a faded black gakuran. Tarnished gold buttons, the same buttons as yours.*","*He opens ordinary dark-brown eyes.*","The door opened for a moment.","I saw him."],'The First');
+    await N(["To be continued."]);
+  });
+  G.flags.act4_done=1; save(true); storyCheck();
+  await say(["(End of ^Act IV: The Hollow^. ^Aria^ is queen, and the ^Second Pact^ is law. Thank you for playing! The story continues in a future act.)"]);
+}
+
+// Act IV begins by talking to Aria in Oldroot after Act III; the mist relay and Aria at the mist
+(function(){
+  const a=MAPS.oldroot.npcs.find(n=>n.id==='or_aria');
+  if(a){ const t=a.talk; delete a.talk; a.onTalk=n=>(G.flags.a3_ch6 && !G.flags.a4_mist) ? a4Start() : say(t,n.name,n.portrait); }
+})();
+MAPS.mistwood.npcs.push(
+  { id:'mw_relay', x:19, y:6, sp:['R',9], vest:'#4a5a3a', name:'Road Relay Rider', dir:'left', hideIf:g=>!g.flags.a4_c2||g.flags.a4_c3, onTalk:()=>a4RelayMist() },
+  { id:'mw_aria', x:19, y:8, sp:['R',6], walk:'aria', name:'Princess Aria', portrait:'npc_aria', dir:'left', hideIf:g=>!g.flags.a4_c1||g.flags.a4_c3,
+    talk:["Luna won't say whose chin I have.","…I think I'm afraid she'll tell me."] },
 );
 
 // ===================== MAIN =====================
@@ -11065,7 +11530,7 @@ async function coopOnEnd(p){
     for(const f of p.foes||[]){ if(!SPECIES[f.sp]) continue;
       const amt=Math.floor(SPECIES[f.sp].xp*f.lvl/6*(k!=='wild'?1.5:1)*(G.rested>0?1.2:1)*(1+gearBonus().xp/100)*(1+(hasSkill('scholar')?.25:0)+tb('xp')/100));
       if(amt<=0) continue; h.xp+=amt; await say(`${G.name} gained ${amt} XP!`,800);
-      while(h.lvl<60 && h.xp>=xpFor(h.lvl+1)){ const om=stats(h).hp; h.lvl++; h.hp+=stats(h).hp-om; toast('+1 skill point · open your Skill Tree'); playJingle('lvup'); await say(`${G.name} grew to Lv ${h.lvl}!`,1000);
+      while(h.lvl<LV_CAP && h.xp>=xpFor(h.lvl+1)){ const om=stats(h).hp; h.lvl++; h.hp+=stats(h).hp-om; toast('+1 skill point · open your Skill Tree'); playJingle('lvup'); await say(`${G.name} grew to Lv ${h.lvl}!`,1000);
         for(const [l,mv] of learnset(h.sp)){ if(l===h.lvl && !h.moves.some(x=>x.id===mv)) try{ await heroLearn(h,mv,t=>say(t,1000)); }catch(e){} } }
       if(k==='wild') try{ for(const t of questEvent('kill',{ sp:f.sp, lvl:f.lvl })) await say(t,1200); }catch(e){}
     }
@@ -11134,7 +11599,7 @@ function trOnMsg(p){
 function trClean(o){
   o=o||{}; const out=trEmpty();
   (o.mons||[]).slice(0,TR_MAX_MONS).forEach(x=>{ if(!x || !SPECIES[x.sp] || x.hero || String(x.sp).startsWith('hero')) return;
-    const m=JSON.parse(JSON.stringify(x)); m.lvl=clamp(m.lvl|0,1,60); m.moves=(m.moves||[]).filter(v=>v&&MOVES[v.id]).slice(0,4).map(v=>({ id:v.id, pp:clamp(v.pp|0,0,MOVES[v.id].pp) }));
+    const m=JSON.parse(JSON.stringify(x)); m.lvl=clamp(m.lvl|0,1,LV_CAP); m.moves=(m.moves||[]).filter(v=>v&&MOVES[v.id]).slice(0,4).map(v=>({ id:v.id, pp:clamp(v.pp|0,0,MOVES[v.id].pp) }));
     if(!m.moves.length) return; if(m.nick) m.nick=String(m.nick).slice(0,16); delete m.fol; delete m.hero; out.mons.push(m); });
   (o.gear||[]).slice(0,TR_MAX_GEAR).forEach(x=>{ if(!x || !GSLOTS.find(sl=>sl.id===x.slot) || !GRAR[x.r|0]) return; const g=JSON.parse(JSON.stringify(x)); g.name=String(g.name||'Gear').slice(0,40); out.gear.push(g); });
   for(const [k,v] of Object.entries(o.items||{})) if(ITEMS[k] && (v|0)>0) out.items[k]=Math.min(999,v|0);
@@ -11468,7 +11933,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212160459';   // stamped with a new id on every release
+const BUILD='20261212162318';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
