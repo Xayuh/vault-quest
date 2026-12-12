@@ -5986,7 +5986,10 @@ Object.assign(DECO_SZ,{ sv_plaque:1.3,sv_milestone:1.1,sv_den:1.4,sv_wagon:1.7,s
 const DECO_REG = {}; Object.entries(REGION).forEach(([r,o])=>(o.deco||[]).forEach((k,i)=>DECO_REG[k]=[r,i]));
 // which regional sheets a map can use, by kind: dungeons use _dun, rooms use _int, everything else the outdoor sheets.
 // Only those are ever requested, so a region never asks for a sheet it has no use for.
-function regParts(m){ const k=m&&m.kind; return ['dungeon','tower','cave'].includes(k)?['dun']:k==='interior'?['int']:['base','road','shore','deco']; }
+// sheets that actually exist for each region; anything not listed is never requested
+const REG_HAS = { ashen:['base'], silver:['base','road','deco'], sylvaris:['base','road','shore','deco','int'], weir:['base','road','shore','deco','int'], bramble:['dun'], cistern:['dun'] };
+function regParts(m){ const k=m&&m.kind, want=['dungeon','tower','cave'].includes(k)?['dun']:k==='interior'?['int']:['base','road','shore','deco'];
+  const has=REG_HAS[m&&m.region]; return has?want.filter(p=>has.includes(p)):want; }
 function regImg(m,part){ const r=m&&m.region; if(!r || !regParts(m).includes(part)) return null; const f = part==='base'?`tiles_${r}`: part==='deco'?`decor_${r}` : `tiles_${r}_${part}`; const im=loadImg(`art/${f}.webp`); return im.complete&&im.naturalWidth?im:null; }
 function regSig(m){ if(!m||!m.region) return ''; return regParts(m).map(k=>{ const r=m.region, f=k==='base'?`tiles_${r}`:k==='deco'?`decor_${r}`:`tiles_${r}_${k}`, im=loadImg(`art/${f}.webp`); return im.complete ? (im.naturalWidth?'1':'0') : '?'; }).join(''); }
 function drawRegionTile(c,img,t,X,Y,s,m){
@@ -9437,6 +9440,253 @@ async function oldCisternDoor(){
 setTimeout(()=>{ try{ if(G && G.flags && G.flags.hatched) giveHatchling(); }catch(e){} }, 3500);
 setTimeout(()=>{ try{ if(G && G.story==='done') storyCheck(); }catch(e){} }, 4000);
 
+
+// =====================================================================
+// ACT III: HOLLOWBORN (from the Book 4 Game Director Packet)
+// Chapter 1: Oldroot. The Lantern Road west, the Marrowlands, the refuge in the ribcage.
+// Stand-in art: Ilvaine, Odo, Tamsin and the lookouts use generated pixel sprites and no portraits yet.
+// =====================================================================
+SCENE_BG.marrow  = 'linear-gradient(180deg,#d9a46a 0%,#a8573a 38%,#5a2a1e 62%,#1e1210 100%)';
+SCENE_BG.oldroot = 'radial-gradient(ellipse at 50% 70%,#ffb45a 0%,#8a4a24 22%,#3a2a1e 55%,#120c08 100%)';
+SCENE_BG.ferry   = 'linear-gradient(180deg,#1a2238 0%,#24304a 45%,#16202e 46%,#0a1018 100%)';
+
+Object.assign(MAPS, {
+  lantern_west: {
+    name:'Lantern Road — West', kind:'route', bg:'bgx_silverroad', region:'silver',
+    tiles:[
+      'TTTTTTT~~TTTTTTTTTTTTT',
+      'T,,,,..~~....,,,,....T',
+      'T,,,...~~..r.,,,,..r.T',
+      'T......~~............T',
+      'T..r...~~.....,,,....T',
+      'T......~~.....,,,....T',
+      '=====..~~..===========',
+      'T...=..~~..=.........T',
+      'T...=..~~..=...r.....T',
+      'T,,.=..~~..=....,,,..T',
+      'T,,....~~............T',
+      'T,,,...~~......,,,,..T',
+      'TTTTTTT~~TTTTTTTTTTTTT',
+    ],
+    enc:{ rate:.12, list:[['hornfiend',51,54,30],['gargant',51,54,25],['warchief',51,53,20],['wraithe',52,54,15],['lichlord',52,54,10]] },
+    warps:[ {x:21,y:6,to:'silverroad2',tx:10,ty:1}, {x:0,y:6,to:'marrowlands',tx:20,ty:6} ],
+    npcs:[
+      { id:'lw_nell', x:13, y:5, sp:['R',6], vest:'#3a5a6a', name:'Nell Quickfoot', portrait:'npc_nell', walk:'nell', hideIf:g=>!!g.flags.a3_nellback,
+        talk:["The Road never runs straight. ^Straight roads have soldiers.^","Follow the little lanterns scratched low on the posts. ^West^, over the river, then the bone country."] },
+      { id:'lw_ferry', x:10, y:6, sp:['R',9], vest:'#4a5a6a', name:'Ferrywoman', dir:'left', onTalk:()=>a3Ferry(true) },
+      { id:'lw_bell', x:6, y:5, sp:['M2',3], invis:1, name:'Ferry Bell', onTalk:()=>a3Ferry(false) },
+      { id:'lw_post', x:3, y:4, sp:['M2',3], invis:1, name:'Signpost', onTalk:()=>a3Signpost() },
+    ],
+    signs:[ { x:16, y:7, text:'WANTED: THE HOLLOWBORN OF THE WHITE FLAME. 1,000 GOLD CROWNS. DEAD OR ALIVE. By order of Prince Valerian.' },
+            { x:19, y:5, text:'A Lantern Road waystation. A tiny lantern is scratched at ankle height into the post.' } ],
+    deco:[ ['sv_lantern',18,5],['sv_camp',17,3],['sv_cairn',2,7],['sv_milestone',5,7],['sv_logs',13,9],['sv_rocks',19,10],['sv_flowers',2,10] ],
+    chests:[ { id:'lw1', x:20, y:1, item:'maxpotion', qty:2 }, { id:'lw2', x:1, y:11, item:'greatorb', qty:3 } ],
+  },
+  marrowlands: {
+    name:'The Marrowlands', kind:'route', bg:'bgx_brookhollow', region:'ashen',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'Tr,,,,....rr....,,,,rT',
+      'T,,,,,,.........,,,,,T',
+      'T....rr.....rr.......T',
+      'T....................T',
+      'T,,,,.....,,,,,......T',
+      '======================',
+      'T....,,,,......,,,,..T',
+      'T.rr.,,,,..rr..,,,,..T',
+      'T....................T',
+      'T,,,,,......rr..,,,,,T',
+      'Tr,,,,..........,,,,rT',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    enc:{ rate:.15, list:[['hornfiend',52,55,28],['gargant',52,55,24],['dreadarmor',53,55,20],['lichlord',53,55,14],['wraithe',52,55,10],['geolith',54,55,4]] },
+    warps:[ {x:21,y:6,to:'lantern_west',tx:1,ty:6}, {x:0,y:6,to:'oldroot',tx:20,ty:6, req:'a3_hounds', reqMsg:["The bone road runs on west, toward a line of ribs as big as hills."]} ],
+    npcs:[
+      { id:'mr_skull', x:10, y:4, sp:['M2',3], invis:1, name:'Lantern Skull', onTalk:()=>a3Skull() },
+    ],
+    signs:[ { x:16, y:5, text:'A beast skull sits on a cairn of stones, a lantern scratched into its brow. The Road\'s waymark. ^West^.' },
+            { x:4, y:7, text:'Another lantern skull. Under the red clay, something old and faintly warm.' } ],
+    deco:[ ['sv_cairn',15,4],['sv_cairn',5,8],['sv_rocks',18,9],['sv_trap',8,10],['sv_cairn',3,4] ],
+    chests:[ { id:'mr1', x:20, y:10, item:'revive', qty:2 }, { id:'mr2', x:1, y:2, item:'rs_storm', qty:1 } ],
+  },
+  oldroot: {
+    name:'Oldroot', kind:'town', bg:'bgx_thornwood',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'Tr.r.r.r....r.r.r.r.rT',
+      'T....................T',
+      'T.r................r.T',
+      'T....................T',
+      'T.r......~~~.......r.T',
+      'T........~~~....======',
+      'T.r......~~~.......r.T',
+      'T....................T',
+      'T.r................r.T',
+      'T....................T',
+      'Tr.r.r.r....r.r.r.r.rT',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    warps:[ {x:21,y:6,to:'marrowlands',tx:1,ty:6} ],
+    npcs:[
+      { id:'or_ilvaine', x:5, y:2, sp:['R',8], vest:'#5a6a8a', name:'Lady Ilvaine', dir:'down', onTalk:n=>a3Ilvaine(n) },
+      { id:'or_odo', x:16, y:2, sp:['R',1], vest:'#5a3a2a', name:'Odo Barrowtusk', dir:'down', onTalk:n=>a3Odo(n) },
+      { id:'or_tamsin', x:14, y:9, sp:['Y',3], vest:'#8a6a3a', walkH:1.3, name:'Tamsin', dir:'left', onTalk:n=>a3Tamsin(n) },
+      { id:'or_look1', x:19, y:5, sp:['R',4], vest:'#6a7a4a', name:'Lizard-tailed Lookout', dir:'right', talk:["Stop there. Who brought you?","…The Road did. Fine. Hood down inside. ^Not in here.^ Never in here."] },
+      { id:'or_look2', x:19, y:7, sp:['R',5], vest:'#7a5a4a', name:'Horned Lookout', dir:'right', talk:["Two hundred of us live in these ribs. No crystals. Not one.","You're the one off the poster. White Flame. …Huh. Shorter than the drawing."] },
+      { id:'or_spring', x:10, y:8, sp:['M2',3], invis:1, name:'The Spring', onTalk:()=>a3Spring() },
+    ],
+    signs:[ { x:4, y:3, text:'Ilvaine\'s map hall, along the curve of the highest rib. A bounty notice is pinned to the door with a knife.' },
+            { x:17, y:3, text:'The heart-hollow. Odo\'s forge glows deep orange where a giant heart once beat.' },
+            { x:18, y:6, text:'THE LOW GATE. Empty iron brackets where a detection crystal would hang anywhere else.' } ],
+    deco:[ ['woodpile',15,3],['barrels',18,2],['crates',2,8],['lamp',8,4],['lamp',13,4],['stonelantern',8,8],['stonelantern',13,8],['bench',6,10],['shrine',11,2],['flowers',3,10],['laundry',16,10] ],
+    chests:[ { id:'or1', x:1, y:10, item:'maxpotion', qty:3 } ],
+  },
+});
+Object.assign(ANIMAL_POOL, { lantern_west:['deer','fowl'] });
+// the Lantern Road opens off the Silver Road once Act III begins
+MAPS.silverroad2.tiles[0]='TTTTTTTTTT=TTTTTTTTTTT';
+MAPS.silverroad2.warps.push({ x:10, y:0, to:'lantern_west', tx:20, ty:6, req:'a3_start', reqMsg:["A crude lantern is scratched low on a tree trunk, pointing north into the brush. You don't know where it leads yet."] });
+
+// ---------- Act III intro: the western hills, Nell comes back ----------
+let A3_BUSY=false;
+async function act3Intro(){
+  if(A3_BUSY) return; A3_BUSY=true;
+  try{
+    $('#hud').style.display='none'; await fade(true); sceneBg('dawnhills'); await sleep(300); await fade(false);
+    await N(["Day thirty-six after the summoning. The western hills.","Three of you now, and the hatchling. Terran is behind the walls of Greyhold."]);
+    await say(["*A hare-eared girl is sitting on the waystation fence like she's been there all night.*","Elders sent me. I didn't ask to come.","*Her ears flick.*"],'Nell Quickfoot','npc_nell');
+    await say(["Your ears did the thing.","…She volunteered."],'Sune','npc_sune');
+    await say(["West is the only way that isn't full of soldiers. Six days on the ^Lantern Road^, and it never runs straight. Straight roads have soldiers.","Here. The Road's biggest cloak."],'Nell Quickfoot','npc_nell');
+    await say(["*Nyle puts it on. It hangs to his boots.*","It was a tent, Nell.","*The hatchling climbs into the hood and refuses to leave it, ever.*"],'Nyle','npc_nyle');
+    await say(["Promises don't open doors, Snowtop. Every step west is a step away from Greyhold.","…But fine. West."],'Sune','npc_sune');
+    await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+    G.flags.a3_start=1; G.quests=G.quests||{}; if(!G.quests.m_oldroot) startQuest('m_oldroot'); G.track='m_oldroot'; questHud(); save(true);
+    await say(["(^Act III: Hollowborn^ begins. The ^Lantern Road^ leaves the Silver Road to the north. Follow it ^west^.)"]);
+    await warpTo('lantern_west',19,6);
+  } finally { A3_BUSY=false; }
+}
+setInterval(()=>{ try{ if(G && G.flags && G.flags.act2_done && !G.flags.a3_start && !UI_BUSY && !TRANS && !A3_BUSY && !$('#battle') && !$('.scene') && $('#hud') && $('#hud').style.display!=='none') act3Intro(); }catch(e){} }, 2500);
+
+// ---------- Lantern Road ----------
+async function a3Ferry(east){
+  if(east){
+    if(!G.flags.a3_ferry){
+      $('#hud').style.display='none'; await fade(true); sceneBg('ferry'); await sleep(300); await fade(false);
+      await N(["Night. A rope ferry across the ^Ashenflow^, far upriver of Greywater.","An old otter-eared woman hauls the rope hand over hand and doesn't look at your face. On the Road, nobody looks at anybody's face."]);
+      await say(["Pay's a lantern scratched on your boot heel. You've got one? …Then you're Road. Sit down, you're rocking it."],'Ferrywoman');
+      await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+      G.flags.a3_ferry=1; save(true);
+    } else await say(["Across again? Sit down, then."],'Ferrywoman');
+    return warpTo('lantern_west',5,6);
+  }
+  await say(["*You ring the little bell on the post. Across the dark water, the ferrywoman starts hauling the rope.*"]);
+  return warpTo('lantern_west',11,6);
+}
+async function a3Signpost(){
+  if(G.flags.a3_post) return say(["A signpost where two drovers' tracks cross. SOUTH: Brookhollow. Far off."]);
+  G.flags.a3_post=1; save(true);
+  await say(["*A signpost: SOUTH, Brookhollow. Nyle stops and unrolls the petition he carries.*","Thirty houses signed it. See this one? The neat X.","That's Ma's. She never learned letters."],'Nyle','npc_nyle');
+  await say(["…The prince's seal is on the bottom. He read it. He sent it back."],'Nyle','npc_nyle');
+}
+
+// ---------- the Marrowlands ----------
+async function a3Skull(){
+  if(G.flags.a3_hounds) return say(["A lantern skull on its cairn. Under the clay, old hearts. Still a little warm."]);
+  await say(["*You put your hand on the red clay. Through your core, faint pulses, deep down: old cores, rotting slowly into the ground.*","Old hearts. Still a little warm."]);
+  await say(["*On the bone ridge above the road, two smoke-black shapes are watching you.*","*Haruto's shadow-hounds. The ones you freed in Sylvaris. Their intention is empty white: free. They followed your scent all the way from the capital.*","*They keep their distance. But they follow.*"]);
+  G.flags.a3_hounds=1; save(true);
+  await say(["(The road ^west^ to ^Oldroot^ is open.)"]);
+}
+
+// ---------- Oldroot ----------
+async function a3Spring(){
+  await say(["Clear blue-green water under the breastbone. Bone doesn't burn.","*You drink, and the whole party feels better.*"]);
+  G.team.forEach(healMon); G.lastHeal={map:'oldroot',x:10,y:9}; flashScreen(); save(true);
+}
+async function a3Odo(n){
+  if(!G.flags.a3_odo){ G.flags.a3_odo=1; save(true);
+    await say(["*The hatchling dives out of Nyle's hood straight into the forge coals and starts eating them.*","*A broad man with two small tusks watches it. The bristles down his spine stand up, then settle.*","Hungry one."],n.name);
+    await say(["Boar."],n.name);
+    const c=await choose('He points at you.',['"Wolf. …Mostly."','"Does it matter?"']);
+    await say(c===0?["*He nods, as if that settles everything.*"]:["Not here."],n.name);
+    return;
+  }
+  await say(G.flags.a3_council?["Ember-tin. Keeps two days. For the hungry one."]:["Hold the hollow. Eat."],n.name);
+}
+async function a3Tamsin(n){
+  if(G.flags.a3_tamsin) return say(["It pushed. I breathed. Then I said what I wanted.","*Her tabby ears are still out. She doesn't seem to mind anymore.*"],n.name);
+  if(!G.flags.a3_oldroot) return say(["Who are you? …Are you staying?"],n.name);
+  await say(["*A freckled girl with a missing front tooth sits on a rope bridge between two ribs, swinging her too-big boots.*","I'm Tamsin. I'm nine. I've got a core too. A hedge-cat. Last winter. Nothing's come out yet."],n.name);
+  await say(["*Then the shadow-hounds slip through the Low Gate. Tamsin sees them, and it happens all at once: claws, and tabby ears, on a swaying rope bridge.*","Don't look! DON'T LOOK! I'm a monster!"],n.name);
+  await say(["*You let your own claws out, slowly, so she can see. Then you put them away.*"]);
+  const c=await choose('What do you tell her?',['"It\'s gonna push. You don\'t have to go where it pushes."','"Calm down. You\'re fine."']);
+  if(c===1) await say(["I'm NOT fine! I'm gonna FALL!"],n.name);
+  await say(["It's gonna push. You don't have to go where it pushes.","Breathe. Then say what you want."],G.name);
+  await say(["…I want to not fall off this bridge."],n.name);
+  await say(["Good one. Start there."],G.name);
+  await say(["*Her claws slide back in. Her ears stay out.*","*The two hounds settle at the end of the bridge, on either side of her, and don't leave. From that night on, they stay near Tamsin.*"]);
+  G.flags.a3_tamsin=1; save(true);
+  await say(["(Talk to ^Lady Ilvaine^ in her ^map hall^.)"]);
+}
+async function a3Ilvaine(n){
+  if(!G.flags.a3_oldroot) return;
+  if(G.flags.a3_council) return say(["Bring me something the law can't burn.","Greywater is ^two days east^: a dry riverbed, then a Road barge. Marina keeps a hospice by the ^lower mill bridge^."],n.name);
+  if(!G.flags.a3_tamsin) return say(["Settle in. Eat something Odo didn't burn. We talk tonight.","…And someone find out why Tamsin's hiding on the bridge again."],n.name);
+  $('#hud').style.display='none'; await fade(true); sceneBg('oldroot'); await sleep(300); await fade(false);
+  await N(["Night. Ilvaine's map hall, along the curve of the highest rib. Maps on every wall. Your bounty notice, pinned with a knife."]);
+  await say(["*You tell them everything: the dragon, the egg, the vault. The testimony and its four names.*"]);
+  await say(["Read the fourth line again.","\"Marina, healer. Unsworn. Taken ill.\"","Unsworn. The one who wouldn't put her name to the lie."],n.name);
+  await say(["I don't care about lines. Give me a guide back to Greyhold. Tonight."],'Sune','npc_sune');
+  await say(["You'll go back with an army or not at all."],n.name);
+  await N(["Later, at the spring, Sune won't look at you."]);
+  const c=await choose('Sune is waiting for an answer.',['"Then we stop being three people."','"Your mother can wait a few more days."']);
+  if(c===1) await say(["*Her tails go stiff. You try again.*"]);
+  await say(["Then we stop being three people. And we start with a witness the law can't call a demon."],G.name);
+  await say(["…Fine. A witness. Then Greyhold."],'Sune','npc_sune');
+  await N(["A hawk flies east.","At dawn on Day 42 the Road reports back."]);
+  await say(["A healer called ^Marina^, near thirty, keeps a hospice by the ^lower mill bridge in Greywater^. She's patched up my runners for years and never asked a question.","Odo has something for your hungry one. And Tamsin made you a promise.","Go. Bring me something the law can't burn."],n.name);
+  await say(["Ember-tin. Keeps two days."],'Odo Barrowtusk');
+  await say(["I'll practice. Every day. Breathe, then say what I want."],'Tamsin');
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  G.flags.a3_council=1; save(true); storyCheck();
+  await say(["(End of ^Act III, Chapter 1: Oldroot^. Chapter 2, The Healer of Greywater, is coming soon. Thank you for playing!)"]);
+}
+
+// ---------- arrivals ----------
+(function(){
+  const _soa = storyOnArrive;
+  storyOnArrive = async function(){
+    await _soa(); if(!G) return;
+    if(G.map==='lantern_west' && !G.flags.a3_lw){ G.flags.a3_lw=1; save(true); await sleep(250);
+      await N(["Days thirty-seven to thirty-nine. Lantern marks lead you off the road and back on again, never straight."]); }
+    if(G.map==='marrowlands' && !G.flags.a3_nellback){ G.flags.a3_nellback=1; save(true); await sleep(250);
+      $('#hud').style.display='none'; await fade(true); sceneBg('marrow'); await sleep(300); await fade(false);
+      await N(["Day forty. West of the Gloaming Hills, the maps stop drawing roads.","They draw bones."]);
+      await say(["This is where I turn back. Somebody has to carry news east.","I'll send word from the capital. Terran's too, if there's any. …I promise."],'Nell Quickfoot','npc_nell');
+      await N(["The Road's waymarks become beast skulls on cairns, a lantern scratched into each brow. Ribs as big as hills stick out of the red clay."]);
+      await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+      await say(["(Look for the ^lantern skulls^ to find the way ^west^.)"]); }
+    if(G.map==='oldroot' && !G.flags.a3_oldroot){ G.flags.a3_oldroot=1; save(true); await sleep(250);
+      $('#hud').style.display='none'; await fade(true); sceneBg('oldroot'); await sleep(300); await fade(false);
+      await N(["Day forty-one. Oldroot.","A ribcage the size of hills. A great tree's roots grown down through the spine. Homes cut into the rib arches, rope bridges between them, a forge glowing in the heart-hollow, a spring under the breastbone.","Two hundred people live here. There is no detection crystal anywhere."]);
+      await say(["*At the Low Gate, a tall elf with silver hair waits for you. Gray-brown hawk feathers grow among the strands.*","Hood."],'Lady Ilvaine');
+      await say(["*You lower it. For the first time in this world, you stand under open sky with your face bare.*"]);
+      await say(["Nobody here is a demon. Everybody here's been called one.","I'm Ilvaine Thessary. A dying stormhawk fell into my garden in Silverbough. A month later the feathers came, and the Courts announced I'd died of a fever.","Lovely funeral, I'm told.","The crown knows elves can be Hollowborn. It's decided nobody else should."],'Lady Ilvaine');
+      await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+      storyCheck(); await say(["(Look around ^Oldroot^. Someone on the rope bridge could use a hand.)"]); }
+  };
+})();
+
+// ---------- quest ----------
+STORY_Q.push({ id:'m_oldroot', title:'Oldroot', giver:'Nell Quickfoot', where:'The Lantern Road', tag:'story',
+  blurb:'There is a refuge for Hollowborn at the end of the Lantern Road, west past the bone country. Follow the lanterns.',
+  obj:[ {t:'count', f:()=>G.flags.a3_ferry?1:0, n:1, label:'Cross the Ashenflow on the Lantern Road ferry (north off the Silver Road)'},
+        {t:'count', f:()=>G.flags.a3_hounds?1:0, n:1, label:'Follow the lantern skulls across the Marrowlands'},
+        {t:'count', f:()=>G.flags.a3_oldroot?1:0, n:1, label:'Reach Oldroot'},
+        {t:'count', f:()=>G.flags.a3_tamsin?1:0, n:1, label:'Help Tamsin on the rope bridge'},
+        {t:'count', f:()=>G.flags.a3_council?1:0, n:1, label:'Speak with Lady Ilvaine in her map hall'} ], reward:{ gold:14000 } });
+{ const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+
 // ===================== MAIN =====================
 let BUSY_CLS=false;
 function loop(t){ render(t); skyTick(t); mpTick(t); if(HELD && !MOVE && !UI_BUSY && !TRANS) tryMove(HELD);
@@ -10591,7 +10841,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212035431';   // stamped with a new id on every release
+const BUILD='20261212040928';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
