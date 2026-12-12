@@ -1909,6 +1909,9 @@ function openSound(){
     const h=(G.lastHeal&&MAPS[G.lastHeal.map])?G.lastHeal:{map:'hearth',x:16,y:12};
     await warpTo(h.map,h.x,h.y); save(true); toast('Back on safe ground'); };
   st.appendChild(sb); sc.body.appendChild(st);
+  let le=''; try{ le=localStorage.getItem('nw_lasterr')||''; }catch(e){}
+  if(le){ const ec=el('div','card'); ec.style.marginTop='14px'; ec.innerHTML='<b>Last error</b><div class="small">If something broke, screenshot this and send it in.</div>';
+    const pre=el('div','small'); pre.style.cssText='margin-top:6px;word-break:break-all;opacity:.85;max-height:120px;overflow:auto'; pre.textContent=le; ec.appendChild(pre); sc.body.appendChild(ec); }
 }
 
 // ===================== PIXEL CHARACTERS =====================
@@ -6502,8 +6505,10 @@ async function warpTo(map, x, y, stairs){
   TRANS=true; HELD=null;
   { const a=curMap(), bk=['interior','house'], M0=MAPS[map]; if(stairs) sfx('stairs'); else if(bk.includes(a.kind)||bk.includes(M0.kind)||['dungeon','tower'].includes(M0.kind)!==['dungeon','tower'].includes(a.kind)) sfx('door'); }
   await fade(true);
+  const prev=[G.map,G.x,G.y];
   try{ await warpInner(map, x, y, stairs); }
-  catch(e){ nwLogErr(e); $('#fade').style.opacity=0; TRANS=false; }
+  catch(e){ nwLogErr(e); [G.map,G.x,G.y]=prev; STATIC.key=''; try{ updateHud(); }catch(_){} $('#fade').style.opacity=0; TRANS=false;
+    toast('That door didn\'t open properly, so you stayed put. Please screenshot this: '+String(e&&e.message||e).slice(0,90)); }
 }
 async function warpInner(map, x, y, stairs){
   const M=MAPS[map];
@@ -9689,9 +9694,12 @@ STORY_Q.push({ id:'m_oldroot', title:'Oldroot', giver:'Nell Quickfoot', where:'T
 
 // ===================== MAIN =====================
 let BUSY_CLS=false;
-function loop(t){ render(t); skyTick(t); mpTick(t); if(HELD && !MOVE && !UI_BUSY && !TRANS) tryMove(HELD);
+// one bad frame must never stop the game: errors are logged, shown once, and the loop keeps going
+let LOOP_ERR='';
+function loopGuard(f,t){ try{ f(t); }catch(e){ nwLogErr(e); const m=String(e&&e.message||e).slice(0,90); if(m!==LOOP_ERR){ LOOP_ERR=m; try{ toast('Something went wrong drawing this spot. Please screenshot this: '+m); }catch(_){} } } }
+function loop(t){ requestAnimationFrame(loop); loopGuard(render,t); loopGuard(skyTick,t); loopGuard(mpTick,t); try{ if(HELD && !MOVE && !UI_BUSY && !TRANS) tryMove(HELD); }catch(e){ nwLogErr(e); }
   const busy=!!(UI_BUSY || $('.ov') || $('.screen') || $('#battle')); if(busy!==BUSY_CLS){ BUSY_CLS=busy; document.body.classList.toggle('busy',busy); }   // the touch-anywhere stick steps aside for dialogs and menus
-  requestAnimationFrame(loop); }
+}
 
 function bindControls(){
   const press=(dir,on,elx)=>{ if(on){ HELD=dir; tryMove(dir); } else if(HELD===dir) HELD=null; if(elx) elx.classList.toggle('on',on); };
@@ -10841,7 +10849,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212040928';   // stamped with a new id on every release
+const BUILD='20261212041831';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
