@@ -9741,8 +9741,8 @@ Object.assign(MAPS, {
 });
 // the Road barge at Oldroot (after the council) runs downriver to Greywater
 MAPS.oldroot.npcs.push({ id:'or_barge', x:17, y:9, sp:['R',9], vest:'#4a5a3a', name:'Road Bargeman', dir:'left', hideIf:g=>!g.flags.a3_council, onTalk:()=>a3Barge(true) });
-MAPS.oldroot.npcs.push({ id:'or_marina', x:12, y:8, sp:['R',6], vest:'#8a8a7a', name:'Marina', hideIf:g=>!g.flags.a3_ch2,
-  onTalk:n=>{ say(["I'm Oldroot's healer now. Ilvaine says nobody here asks where your money came from.","…I still tell them. Every one of them. It's the least I owe her."],n.name); } });
+MAPS.oldroot.npcs.push({ id:'or_marina', x:12, y:8, sp:['R',6], vest:'#8a8a7a', name:'Marina', portrait:'npc_marina', hideIf:g=>!g.flags.a3_ch2,
+  onTalk:n=>{ say(["I'm Oldroot's healer now. Ilvaine says nobody here asks where your money came from.","…I still tell them. Every one of them. It's the least I owe her."],n.name,n.portrait); } });
 
 async function a3Barge(toGreywater){
   if(toGreywater){
@@ -9761,25 +9761,25 @@ async function a3Barge(toGreywater){
 
 async function a3Hospice(){
   if(G.flags.a3_ch2) return say(["The hospice is quiet. The mill folk look after the beds now."]);
-  if(G.flags.a3_marina && !G.flags.a3_brask) return say(["Marina is writing at the table, lamp after lamp.","Brask drinks at the Millrace, on the south bank. If you're asking who'd sell me… start there."],'Marina');
+  if(G.flags.a3_marina && !G.flags.a3_brask) return say(["Marina is writing at the table, lamp after lamp.","Brask drinks at the Millrace, on the south bank. If you're asking who'd sell me… start there."],'Marina','npc_marina');
   if(G.flags.a3_brask && !G.flags.a3_oath) return a3Oath();
   if(G.flags.a3_marina) return;
   $('#hud').style.display='none'; await fade(true); sceneBg('greywater'); await sleep(300); await fade(false);
   await N(["A whitewashed house with a peeling green door and herbs in every window. No sign.","Inside, four beds on an old flagstone floor. A woman near thirty, brown hair cut short, is nursing feverish mill children."]);
   await say(["*Her intention is gray all the way down. Old gray. So old and steady that it feels like a floor.*"]);
-  await say(["Fever's breaking. Sit, if you need sitting. If you've come for anything else, I don't know anything about anything."],'Marina');
+  await say(["Fever's breaking. Sit, if you need sitting. If you've come for anything else, I don't know anything about anything."],'Marina','npc_marina');
   await say(["*She denies everything. Until you open your hand.*","*A black ember with a red rim sits on your palm.*"]);
-  await say(["…I see that every night."],'Marina');
+  await say(["…I see that every night."],'Marina','npc_marina');
   const c=await choose('She waited ten years for her egg, with snow on her back.',['"You told her it was safe. Didn\'t you."','Say nothing. Let her speak.']);
   if(c===0) await say(["The dragon waited ten years with snow on her back. You told her it was safe. Didn't you."],G.name);
-  await say(["…Yes."],'Marina');
+  await say(["…Yes."],'Marina','npc_marina');
   await say(["*The hatchling crawls out of Nyle's hood and into her lap. It knows her voice from inside the shell.*","*Its intention is pure gold. And underneath it, the word it learned from its mother: keep it safe.*","*You don't grab it back.*"]);
   await N(["She breaks."]);
-  await say(["I was nineteen. Hired as healer for Corvin Hale's tomb-hunt. Something with too many legs nearly killed me, and the dragon breathed on the wound.","I talked to the egg every night for a season. The weather. My mother's soup.","Wren drew her. Corvin asked where her heart sat. I thought it was a healer's question. He sharpened his sword every night."],'Marina');
-  await say(["She kept the egg asleep because of people. I told her the world had changed. That it was safe to hatch.","Corvin struck while she was pouring herself into the shell. And I stood there."],'Marina');
-  await say(["On the road he made us learn a story. A sacred tomb. Old bones. Nothing living.","Before the Vault Keeper the three of them swore it. I opened my mouth and nothing came. \"Taken ill\" was Corvin's word for it.","A month later a purse appeared on my step. Every bed in this house was bought with her."],'Marina');
+  await say(["I was nineteen. Hired as healer for Corvin Hale's tomb-hunt. Something with too many legs nearly killed me, and the dragon breathed on the wound.","I talked to the egg every night for a season. The weather. My mother's soup.","Wren drew her. Corvin asked where her heart sat. I thought it was a healer's question. He sharpened his sword every night."],'Marina','npc_marina');
+  await say(["She kept the egg asleep because of people. I told her the world had changed. That it was safe to hatch.","Corvin struck while she was pouring herself into the shell. And I stood there."],'Marina','npc_marina');
+  await say(["On the road he made us learn a story. A sacred tomb. Old bones. Nothing living.","Before the Vault Keeper the three of them swore it. I opened my mouth and nothing came. \"Taken ill\" was Corvin's word for it.","A month later a purse appeared on my step. Every bed in this house was bought with her."],'Marina','npc_marina');
   await say(["*You tell her about the fourth line. That the princess kept her leaf charm, and is asking questions.*"]);
-  await say(["…I've been unsworn long enough.","I'll write it all down. Every word. Give me tonight.","And if you want to know who'd sell me for a drink… Brask drinks at the Millrace. South bank."],'Marina');
+  await say(["…I've been unsworn long enough.","I'll write it all down. Every word. Give me tonight.","And if you want to know who'd sell me for a drink… Brask drinks at the Millrace. South bank."],'Marina','npc_marina');
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.a3_marina=1; save(true); storyCheck();
   await say(["(Find ^Brask^ at ^the Millrace^ on the ^south bank^.)"]);
@@ -9791,12 +9791,12 @@ async function a3Millrace(){
   $('#hud').style.display='none'; await fade(true); sceneBg('greywater'); await sleep(300); await fade(false);
   await N(["The Millrace. Noon, Day 45. A bald man with a ragged gray beard and a nose broken flat to one side sits at the end of the bar."]);
   await say(["Slate's been full since spring.","*The barkeep doesn't refill his cup.*"],'Millrace Barkeep');
-  await say(["Used to buy this whole room drinks. Every night for a year. Ask anyone.","…What are you looking at? You look like a drink you can't afford."],'Brask');
+  await say(["Used to buy this whole room drinks. Every night for a year. Ask anyone.","…What are you looking at? You look like a drink you can't afford."],'Brask','npc_brask');
   const c=await choose('Brask is the third finder.',['Buy him a drink and ask about Corvin','Leave him to it']);
-  if(c===0) await say(["Corvin? Haven't seen Corvin in ten years. Corvin was a knight with a lowborn chip on his shoulder and a sword he sharpened every night.","Healer girl wouldn't swear. Corvin covered for her. Said she was sick. …Never could stand her face after."],'Brask');
+  if(c===0) await say(["Corvin? Haven't seen Corvin in ten years. Corvin was a knight with a lowborn chip on his shoulder and a sword he sharpened every night.","Healer girl wouldn't swear. Corvin covered for her. Said she was sick. …Never could stand her face after."],'Brask','npc_brask');
   else await say(["*You leave him with his empty cup.*"]);
   await N(["Later. A scaled, hooded man sits down beside Brask and buys him one drink."]);
-  await say(["Marina? Hospice by the lower mill bridge. Green door. She's patched me up twice and never charged me.","…Should've asked for two."],'Brask');
+  await say(["Marina? Hospice by the lower mill bridge. Green door. She's patched me up twice and never charged me.","…Should've asked for two."],'Brask','npc_brask');
   await N(["The hooded man sinks straight down through the flagstones, as if they were water.","Weeks earlier, in a red-clay canyon in the Marrowlands, Corvin Hale read a letter from Aldous Wren. Inside it was the alchemist Emi's paper: On the Grafting of Cores into a Willing Subject.","He cut the core out of a dying gravewyrm and pressed it into a cut over his own heart.","The paper said the hard part was \"willing.\" Corvin had been willing for ten years."]);
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.a3_brask=1; save(true); storyCheck();
@@ -9814,9 +9814,9 @@ async function a3Oath(){
   await N(["That night."]);
   await say(["*You feel red moving under the floor. Something hungry, swimming through stone toward the hospice.*","*Through your core: SWALLOW. A desire that isn't yours.*"]);
   await N(["You empty the hospice, children first. Then the flagstones bulge, and Corvin Hale rises through them like a man climbing out of a pond.","Gray-green scales up his neck and hands. Gold-green slit eyes, glowing red with hunger."]);
-  await say(["Hello, Marina."],'Corvin Hale');
+  await say(["Hello, Marina."],'Corvin Hale','npc_corvin');
   await say(["*CORE (felt): SWALLOW.*","You took a core that wasn't dying for you. You took it."],G.name);
-  await say(["I chose. That's the difference between us."],'Corvin Hale');
+  await say(["I chose. That's the difference between us."],'Corvin Hale','npc_corvin');
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.a3_oath=1; save(true);
   await a3Corvin();
@@ -9825,7 +9825,7 @@ async function a3Oath(){
 async function a3Corvin(){
   await N(["Out on the lower mill bridge, Corvin swims through the stone deck and the piers like they're water.","Nyle's axe skids off his scales. Stone closes around Nyle's legs. Sune's illusion fails: Corvin hears heartbeats through stone."]);
   const c=await choose('Corvin moves through stone. Where do you fight him?',['On the stone bridge deck','On the timber walkway by the mill wheel']);
-  const cp=mkFoePerson({ id:'gw_corvin', name:'Corvin Hale', portrait:'npc_cultist', sp:['R',3] },[{sp:'gargant',lvl:56}],true);
+  const cp=mkFoePerson({ id:'gw_corvin', name:'Corvin Hale', portrait:'npc_corvin', sp:['R',3] },[{sp:'gargant',lvl:56}],true);
   const st=stats(cp);
   if(c===0){ await say(["*He sinks into the deck and comes up behind you, again and again. On stone, you can't pin him down.*"]); cp.coopStats={ ...st, hp:Math.round(st.hp*1.35), def:Math.round(st.def*1.6) }; }
   else { await say(["*You drag the fight onto the wooden walkway. Corvin lunges after you and slams into timber. He can't swim through wood.*","*He's just a man with scales now.*"]); cp.coopStats={ ...st, hp:Math.round(st.hp*1.05) }; }
@@ -9846,7 +9846,7 @@ async function a3Ch2End(){
   await say(["The testimony goes to Ember Von Ashford.","She'll arrest me someday. But she'll carry this to the princess. By the law."],G.name);
   await say(["*Nyle unrolls the Brookhollow petition and adds it to the packet.*","Ma'd want someone to read it. Not just folks like us. Somebody who signs things."],'Nyle','npc_nyle');
   await say(["I'll carry it. By her hand to the princess. Nobody else's.","…I'm not saying I'll hurry. My ears are saying it."],'Nell Quickfoot','npc_nell');
-  await say(["Then I'm going west. Oldroot needs a healer. I'd like to be useful to someone who knows exactly what I did."],'Marina');
+  await say(["Then I'm going west. Oldroot needs a healer. I'd like to be useful to someone who knows exactly what I did."],'Marina','npc_marina');
   await N(["Nell goes east. Marina goes west.","Downriver, a scaled hand claws up out of the mud.","The river took him under. It didn't keep him."]);
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.a3_ch2=1; save(true); storyCheck();
@@ -11035,7 +11035,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212043803';   // stamped with a new id on every release
+const BUILD='20261212045058';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
