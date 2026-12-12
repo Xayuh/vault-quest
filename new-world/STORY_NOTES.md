@@ -8,3 +8,5 @@
 
 ## Planned reveal (Lumenhold chapter)
 - Valerian or a palace scholar reveals the circle took the class's years as the summoning's payment, and the crown keeps that stored time. Hook for the Hollowborn and crown-conflict arc.
+
+- Mack: wolfkin orphan assassin, half Korean, short black hair. Art on file (art/npc_mack.webp, art/walk_mack.webp), not in the game yet.
