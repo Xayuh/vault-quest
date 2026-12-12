@@ -9655,7 +9655,7 @@ async function a3Ilvaine(n){
   await say(["I'll practice. Every day. Breathe, then say what I want."],'Tamsin','npc_tamsin');
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   G.flags.a3_council=1; save(true); storyCheck();
-  await say(["(End of ^Act III, Chapter 1: Oldroot^. Chapter 2, The Healer of Greywater, is coming soon. Thank you for playing!)"]);
+  await say(["(End of ^Act III, Chapter 1: Oldroot^. Next: the ^Road bargeman^ at Oldroot's east side will take you to ^Greywater^.)"]);
 }
 
 // ---------- arrivals ----------
@@ -9692,6 +9692,191 @@ STORY_Q.push({ id:'m_oldroot', title:'Oldroot', giver:'Nell Quickfoot', where:'T
         {t:'count', f:()=>G.flags.a3_tamsin?1:0, n:1, label:'Help Tamsin on the rope bridge'},
         {t:'count', f:()=>G.flags.a3_council?1:0, n:1, label:'Speak with Lady Ilvaine in her map hall'} ], reward:{ gold:14000 } });
 { const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+
+
+// ---------- Act III, Chapter 2: The Healer of Greywater ----------
+// Stand-in art: Marina, Brask, Corvin and the bargeman use generated pixel sprites; the hospice borrows a Sylvaris house and the Millrace the tavern.
+SCENE_BG.greywater = 'linear-gradient(180deg,#5a6a7a 0%,#3a4a5a 40%,#24323e 41%,#141c24 100%)';
+SCENE_BG.millbridge = 'linear-gradient(180deg,#0e1420 0%,#1a2434 50%,#0a0e16 100%)';
+Object.assign(MAPS, {
+  greywater: {
+    name:'Greywater', kind:'town', bg:'bgx_saltmere',
+    tiles:[
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'T....................T',
+      'T....................T',
+      'T....................T',
+      'T...======....=====..T',
+      'T...=.............=..T',
+      '~~~~=~~~~~~~~~~~~~=~~~',
+      '~~~~=~~~~~~~~~~~~~=~~~',
+      'T...=.............=..T',
+      'T...======....=====..T',
+      'T....................T',
+      'T....................T',
+      'T....................T',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+    ],
+    buildings:[
+      { kind:'house', art:'bld_sy_house2', artW:3.6, x:5, y:1, w:4, h:3, door:[6,3], label:'Hospice', onEnter:()=>a3Hospice() },
+      { kind:'house', art:'bld_tavern', artW:3.8, x:12, y:10, w:4, h:2, door:[13,11], label:'The Millrace', onEnter:()=>a3Millrace() },
+    ],
+    warps:[],
+    npcs:[
+      { id:'gw_barge', x:2, y:11, sp:['R',9], vest:'#4a5a3a', name:'Road Bargeman', dir:'right', onTalk:()=>a3Barge(false) },
+      { id:'gw_nell', x:3, y:3, sp:['R',6], vest:'#3a5a6a', name:'Nell Quickfoot', portrait:'npc_nell', walk:'nell', hideIf:g=>!!g.flags.a3_ch2,
+        talk:["The lower mill bridge has no crystals. Mill folk won't pay for them, and the reeve won't either.","Whatever you came to do to her… do it quiet."] },
+      { id:'gw_guard', x:18, y:5, sp:['R',1], vest:'#2a4a8a', name:'Bridge Guard', portrait:'npc_soldier', walk:'soldier', dir:'down',
+        talk:["The Great Bridge. Silver Road traffic only, and everyone walks under the keystone crystal.","…Move along, unless you want it to have a look at you."] },
+      { id:'gw_guard2', x:18, y:8, sp:['R',1], vest:'#2a4a8a', name:'Bridge Guard', portrait:'npc_soldier', walk:'soldier', dir:'up', talk:["Crystal's in the keystone. Nobody crosses without walking under it."] },
+      { id:'gw_clerk', x:16, y:11, sp:['R',2], vest:'#4a4a5a', name:'Reeve\'s Clerk', talk:["Oaths witnessed, deeds sealed, complaints filed and ignored. Tanner's Island court-house.","I seal what I'm given. I don't read it. Reading leads to opinions."] },
+      { id:'gw_mill', x:9, y:11, sp:['R',7], vest:'#6a5a3a', name:'Mill Worker', talk:["Half the children on this side of the river owe their lives to the lady at the hospice. She never asks for coin.","…Nobody knows where her money comes from. Nobody asks."] },
+    ],
+    signs:[ { x:3, y:5, text:'THE LOWER MILL BRIDGE. A humpbacked stone bridge on two thick piers. A timber mill wheel turns beside it. No crystals.' },
+            { x:17, y:9, text:'THE GREAT BRIDGE. The Silver Road crosses the Ashenflow here. A detection crystal glows in each gatetower\'s keystone.' },
+            { x:1, y:10, text:'THE LOWER FERRY LANDING. A lantern is scratched on the barge\'s prow.' } ],
+    deco:[ ['barrels',10,2],['crates',11,2],['woodpile',2,2],['lamp',9,8],['lamp',4,10],['laundry',17,2],['flowers',8,4],['well',19,11] ],
+    chests:[ { id:'gw1', x:20, y:1, item:'maxpotion', qty:2 } ],
+  },
+});
+// the Road barge at Oldroot (after the council) runs downriver to Greywater
+MAPS.oldroot.npcs.push({ id:'or_barge', x:17, y:9, sp:['R',9], vest:'#4a5a3a', name:'Road Bargeman', dir:'left', hideIf:g=>!g.flags.a3_council, onTalk:()=>a3Barge(true) });
+MAPS.oldroot.npcs.push({ id:'or_marina', x:12, y:8, sp:['R',6], vest:'#8a8a7a', name:'Marina', hideIf:g=>!g.flags.a3_ch2,
+  onTalk:n=>{ say(["I'm Oldroot's healer now. Ilvaine says nobody here asks where your money came from.","…I still tell them. Every one of them. It's the least I owe her."],n.name); } });
+
+async function a3Barge(toGreywater){
+  if(toGreywater){
+    if(!G.flags.a3_gwtrip){ G.flags.a3_gwtrip=1; save(true);
+      $('#hud').style.display='none'; await fade(true); sceneBg('marrow'); await sleep(300); await fade(false);
+      await N(["Two days east. A dry riverbed, then a Lantern Road hide-barge downriver."]);
+      await say(["*You haven't said much since Oldroot.*","Corvin wanted the core. Brask wanted the gold. Wren wanted a book.","But she's the one the dragon believed."],G.name);
+      await say(["*Nyle doesn't look up from the rope.*","And when she says it, Van? What do you do then?"],'Nyle','npc_nyle');
+      await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+    } else await say(["Greywater? Climb in. Keep your head down past the Great Bridge."],'Road Bargeman');
+    return warpTo('greywater',3,11);
+  }
+  await say(["Back to Oldroot? Dry riverbed, then a long walk. I'll get you close."],'Road Bargeman');
+  return warpTo('oldroot',16,9);
+}
+
+async function a3Hospice(){
+  if(G.flags.a3_ch2) return say(["The hospice is quiet. The mill folk look after the beds now."]);
+  if(G.flags.a3_marina && !G.flags.a3_brask) return say(["Marina is writing at the table, lamp after lamp.","Brask drinks at the Millrace, on the south bank. If you're asking who'd sell me… start there."],'Marina');
+  if(G.flags.a3_brask && !G.flags.a3_oath) return a3Oath();
+  if(G.flags.a3_marina) return;
+  $('#hud').style.display='none'; await fade(true); sceneBg('greywater'); await sleep(300); await fade(false);
+  await N(["A whitewashed house with a peeling green door and herbs in every window. No sign.","Inside, four beds on an old flagstone floor. A woman near thirty, brown hair cut short, is nursing feverish mill children."]);
+  await say(["*Her intention is gray all the way down. Old gray. So old and steady that it feels like a floor.*"]);
+  await say(["Fever's breaking. Sit, if you need sitting. If you've come for anything else, I don't know anything about anything."],'Marina');
+  await say(["*She denies everything. Until you open your hand.*","*A black ember with a red rim sits on your palm.*"]);
+  await say(["…I see that every night."],'Marina');
+  const c=await choose('She waited ten years for her egg, with snow on her back.',['"You told her it was safe. Didn\'t you."','Say nothing. Let her speak.']);
+  if(c===0) await say(["The dragon waited ten years with snow on her back. You told her it was safe. Didn't you."],G.name);
+  await say(["…Yes."],'Marina');
+  await say(["*The hatchling crawls out of Nyle's hood and into her lap. It knows her voice from inside the shell.*","*Its intention is pure gold. And underneath it, the word it learned from its mother: keep it safe.*","*You don't grab it back.*"]);
+  await N(["She breaks."]);
+  await say(["I was nineteen. Hired as healer for Corvin Hale's tomb-hunt. Something with too many legs nearly killed me, and the dragon breathed on the wound.","I talked to the egg every night for a season. The weather. My mother's soup.","Wren drew her. Corvin asked where her heart sat. I thought it was a healer's question. He sharpened his sword every night."],'Marina');
+  await say(["She kept the egg asleep because of people. I told her the world had changed. That it was safe to hatch.","Corvin struck while she was pouring herself into the shell. And I stood there."],'Marina');
+  await say(["On the road he made us learn a story. A sacred tomb. Old bones. Nothing living.","Before the Vault Keeper the three of them swore it. I opened my mouth and nothing came. \"Taken ill\" was Corvin's word for it.","A month later a purse appeared on my step. Every bed in this house was bought with her."],'Marina');
+  await say(["*You tell her about the fourth line. That the princess kept her leaf charm, and is asking questions.*"]);
+  await say(["…I've been unsworn long enough.","I'll write it all down. Every word. Give me tonight.","And if you want to know who'd sell me for a drink… Brask drinks at the Millrace. South bank."],'Marina');
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  G.flags.a3_marina=1; save(true); storyCheck();
+  await say(["(Find ^Brask^ at ^the Millrace^ on the ^south bank^.)"]);
+}
+
+async function a3Millrace(){
+  if(!G.flags.a3_marina) return say(["The Millrace. A low, damp dockside tavern with a mill wheel turning behind the window.","\"Slate's been full since spring,\" the barkeep tells someone at the end of the bar."]);
+  if(G.flags.a3_brask) return say(["Brask's stool is empty. The barkeep says a hooded man bought him one drink, and he hasn't been back."]);
+  $('#hud').style.display='none'; await fade(true); sceneBg('greywater'); await sleep(300); await fade(false);
+  await N(["The Millrace. Noon, Day 45. A bald man with a ragged gray beard and a nose broken flat to one side sits at the end of the bar."]);
+  await say(["Slate's been full since spring.","*The barkeep doesn't refill his cup.*"],'Millrace Barkeep');
+  await say(["Used to buy this whole room drinks. Every night for a year. Ask anyone.","…What are you looking at? You look like a drink you can't afford."],'Brask');
+  const c=await choose('Brask is the third finder.',['Buy him a drink and ask about Corvin','Leave him to it']);
+  if(c===0) await say(["Corvin? Haven't seen Corvin in ten years. Corvin was a knight with a lowborn chip on his shoulder and a sword he sharpened every night.","Healer girl wouldn't swear. Corvin covered for her. Said she was sick. …Never could stand her face after."],'Brask');
+  else await say(["*You leave him with his empty cup.*"]);
+  await N(["Later. A scaled, hooded man sits down beside Brask and buys him one drink."]);
+  await say(["Marina? Hospice by the lower mill bridge. Green door. She's patched me up twice and never charged me.","…Should've asked for two."],'Brask');
+  await N(["The hooded man sinks straight down through the flagstones, as if they were water.","Weeks earlier, in a red-clay canyon in the Marrowlands, Corvin Hale read a letter from Aldous Wren. Inside it was the alchemist Emi's paper: On the Grafting of Cores into a Willing Subject.","He cut the core out of a dying gravewyrm and pressed it into a cut over his own heart.","The paper said the hard part was \"willing.\" Corvin had been willing for ten years."]);
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  G.flags.a3_brask=1; save(true); storyCheck();
+  await say(["(Go back to ^Marina's hospice^.)"]);
+}
+
+async function a3Oath(){
+  $('#hud').style.display='none'; await fade(true); sceneBg('greywater'); await sleep(300); await fade(false);
+  await N(["That afternoon, Marina swears her testimony before the reeve's clerk on Tanner's Island.","He seals the oath with a waterwheel in green wax, without reading a word of it."]);
+  await say(["*On the hospice's back step, Sune won't look at you.*","So a stack of paper goes to the capital. And my mother stays in a cell."],'Sune','npc_sune');
+  const c=await choose('Sune is angry.',['"Paper makes the princess look."','"I\'m sorry."']);
+  if(c===1) await say(["Don't be sorry. Be right."],'Sune','npc_sune');
+  await say(["Paper makes the princess look. Once she looks, she can't stop looking."],G.name);
+  await say(["…You'd better be right, Snowtop."],'Sune','npc_sune');
+  await N(["That night."]);
+  await say(["*You feel red moving under the floor. Something hungry, swimming through stone toward the hospice.*","*Through your core: SWALLOW. A desire that isn't yours.*"]);
+  await N(["You empty the hospice, children first. Then the flagstones bulge, and Corvin Hale rises through them like a man climbing out of a pond.","Gray-green scales up his neck and hands. Gold-green slit eyes, glowing red with hunger."]);
+  await say(["Hello, Marina."],'Corvin Hale');
+  await say(["*CORE (felt): SWALLOW.*","You took a core that wasn't dying for you. You took it."],G.name);
+  await say(["I chose. That's the difference between us."],'Corvin Hale');
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  G.flags.a3_oath=1; save(true);
+  await a3Corvin();
+}
+
+async function a3Corvin(){
+  await N(["Out on the lower mill bridge, Corvin swims through the stone deck and the piers like they're water.","Nyle's axe skids off his scales. Stone closes around Nyle's legs. Sune's illusion fails: Corvin hears heartbeats through stone."]);
+  const c=await choose('Corvin moves through stone. Where do you fight him?',['On the stone bridge deck','On the timber walkway by the mill wheel']);
+  const cp=mkFoePerson({ id:'gw_corvin', name:'Corvin Hale', portrait:'npc_cultist', sp:['R',3] },[{sp:'gargant',lvl:56}],true);
+  const st=stats(cp);
+  if(c===0){ await say(["*He sinks into the deck and comes up behind you, again and again. On stone, you can't pin him down.*"]); cp.coopStats={ ...st, hp:Math.round(st.hp*1.35), def:Math.round(st.def*1.6) }; }
+  else { await say(["*You drag the fight onto the wooden walkway. Corvin lunges after you and slams into timber. He can't swim through wood.*","*He's just a man with scales now.*"]); cp.coopStats={ ...st, hp:Math.round(st.hp*1.05) }; }
+  cp.hp=cp.coopStats.hp;
+  const r=await startBattle({ kind:'boss', team:[cp], bg:'bgx_saltmere', noLose:1, boss:{ lose:'*Corvin staggers back into the stone.*', gold:9000, drop:['greatorb',5] } });
+  if(r!=='win'){ await say(["*Corvin drops back into the stone, laughing.*","(He's too strong on stone. Try fighting him where he ^can't swim^: on ^wood^.)"]); return a3Corvin(); }
+  G.flags.a3_corvin=1; STATIC.key='';
+  await say(["*Corvin reels. Then he grabs for the hatchling and drags it down into the stone.*","*This time, Marina doesn't freeze. She holds on. His knife opens her forearm, and she still throws the hatchling free.*"]);
+  await say(["*He hauls her over the parapet. A thread of dark flame leaves your hand and cuts his scales, and his grip breaks.*","*Your core screams: FINISH HIM.*"]);
+  await say(["Not you. Her."],G.name);
+  await N(["You dive. The mill wheel's undertow drags at both of you, and you pull Marina out of it.","Corvin can't pass through water. He sinks to the riverbed, still hungry."]);
+  await a3Ch2End();
+}
+
+async function a3Ch2End(){
+  $('#hud').style.display='none'; await fade(true); sceneBg('greywater'); await sleep(300); await fade(false);
+  await N(["Dawn, Day 46."]);
+  await say(["The testimony goes to Ember Von Ashford.","She'll arrest me someday. But she'll carry this to the princess. By the law."],G.name);
+  await say(["*Nyle unrolls the Brookhollow petition and adds it to the packet.*","Ma'd want someone to read it. Not just folks like us. Somebody who signs things."],'Nyle','npc_nyle');
+  await say(["I'll carry it. By her hand to the princess. Nobody else's.","…I'm not saying I'll hurry. My ears are saying it."],'Nell Quickfoot','npc_nell');
+  await say(["Then I'm going west. Oldroot needs a healer. I'd like to be useful to someone who knows exactly what I did."],'Marina');
+  await N(["Nell goes east. Marina goes west.","Downriver, a scaled hand claws up out of the mud.","The river took him under. It didn't keep him."]);
+  await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+  G.flags.a3_ch2=1; save(true); storyCheck();
+  await say(["(End of ^Act III, Chapter 2: The Healer of Greywater^. Chapters 3 and 4, in the capital, are coming soon. Thank you for playing!)"]);
+}
+
+(function(){
+  const _soa = storyOnArrive;
+  storyOnArrive = async function(){
+    await _soa(); if(!G) return;
+    if(G.map==='greywater' && !G.flags.a3_gw){ G.flags.a3_gw=1; save(true); await sleep(250);
+      $('#hud').style.display='none'; await fade(true); sceneBg('greywater'); await sleep(300); await fade(false);
+      await N(["Greywater. Day 44. A city of bridges and water mills, where the Silver Road crosses the Ashenflow."]);
+      await say(["*Sune's illusion turns your hair black. It can't touch your eyes.*","Keep your head down. Red eyes are red eyes."],'Sune','npc_sune');
+      await say(["*A hare-eared girl is leaning on the landing post.*","Ilvaine's hawk got here first. I don't wait for people.","…I waited."],'Nell Quickfoot','npc_nell');
+      await say(["The healer's place is the whitewashed house by the ^lower mill bridge^, north bank. Green door, no sign.","Stay off the Great Bridge. Crystal in the keystone."],'Nell Quickfoot','npc_nell');
+      await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
+      storyCheck(); }
+  };
+})();
+
+STORY_Q.push({ id:'m_greywater', title:'The Healer of Greywater', giver:'Lady Ilvaine', where:'Oldroot', tag:'story',
+  blurb:'The fourth finder, the unsworn healer, keeps a hospice in Greywater. Bring Ilvaine something the law can\'t burn.',
+  obj:[ {t:'count', f:()=>G.flags.a3_gw?1:0, n:1, label:'Take the Road barge from Oldroot to Greywater'},
+        {t:'count', f:()=>G.flags.a3_marina?1:0, n:1, label:'Find Marina\'s hospice by the lower mill bridge'},
+        {t:'count', f:()=>G.flags.a3_brask?1:0, n:1, label:'Find Brask at the Millrace'},
+        {t:'count', f:()=>G.flags.a3_oath?1:0, n:1, label:'See Marina\'s testimony sworn'},
+        {t:'count', f:()=>G.flags.a3_ch2?1:0, n:1, label:'Protect Marina'} ], reward:{ gold:16000 } });
+{ const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+(function(){ const _sc=storyCheck; storyCheck=function(){ if(G && G.flags && G.flags.a3_council){ G.quests=G.quests||{}; if(!G.quests.m_greywater){ startQuest('m_greywater'); G.track='m_greywater'; setTimeout(()=>{ try{ questHud(); }catch(e){} },0); } } _sc(); }; })();
 
 // ===================== MAIN =====================
 let BUSY_CLS=false;
@@ -10850,7 +11035,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212042907';   // stamped with a new id on every release
+const BUILD='20261212043803';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
