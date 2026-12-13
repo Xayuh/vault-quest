@@ -10776,6 +10776,51 @@ MAPS.mistwood.npcs.push(
     talk:["Luna won't say whose chin I have.","…I think I'm afraid she'll tell me."] },
 );
 
+
+// ---------- after Act IV: the Second Pact is law ----------
+(function(){
+  const done=g=>!!g.flags.act4_done;
+  const find=(m,id)=>MAPS[m].npcs.find(n=>n.id===id);
+  const wrapTalk=(m,id,lines)=>{ const n=find(m,id); if(!n) return; const old=n.talk; n.talk=g=>done(g)?lines:(typeof old==='function'?old(g):old); };
+  const wrapHide=(m,id)=>{ const n=find(m,id); if(!n) return; const old=n.hideIf; n.hideIf=g=>done(g)||(old?old(g):false); };
+  // the West Gate: the warding stone is gone and the gate stands open
+  wrapHide('sylvaris_gate','sg_stone');
+  wrapTalk('sylvaris_gate','sg_guard',["New orders from the Queen. No papers. No hoods. No stones.","…First demi-human family through here this morning, I almost reached for my spear. Habit. I'm working on it."]);
+  wrapTalk('sylvaris_gate','sg_kid',["The islands fell in the lake! I watched! Nobody even got wet!","Well. I got a bit wet. On purpose."]);
+  MAPS.sylvaris_gate.npcs.push(
+    { id:'sg_stone2', x:14, y:3, sp:['M2',3], invis:1, name:'Empty Arch', hideIf:g=>!done(g), onTalk:()=>say(["Where the warding stone sat, there's a pale square of clean marble and four bolt holes.","Someone has chalked a small wolf in the middle of it."]) },
+    { id:'sg_open', x:11, y:3, sp:['M2',3], invis:1, name:'The West Gate', hideIf:g=>!done(g), onTalk:async()=>{ const c=await choose('The West Gate stands open. Walk up into the Lower Terraces?',['Go in','Not now']); if(c===0) await warpTo('sylvaris',10,10); } },
+  );
+  // the Lower Terraces
+  wrapTalk('sylvaris','sy_noble',["The Queen read the whole Pact aloud. Every word. In the Hall of Two Moons, with the doors open.","…My grandmother says the first queen did the same. I never believed her."]);
+  wrapTalk('sylvaris','sy_stall',["Paper wolves! Still two coppers. No crystals in the eyes. I checked every one myself.","Sold out twice since the coronation. People want them for their windows now."]);
+  MAPS.sylvaris.npcs.push(
+    { id:'sy_queen', x:17, y:6, sp:['R',6], walk:'aria', name:'Queen Aria', portrait:'npc_aria_queen', dir:'down', hideIf:g=>!done(g),
+      talk:["The crown keeps every people safe. Every people. I'll be reading that line every morning until I stop needing to.","You didn't take the title. Good.","…Stand next to it anyway. I'll know where to find you."] },
+    { id:'sy_ronald', x:18, y:6, sp:['R',3], name:'Commander Ronald', portrait:'npc_ronald', dir:'left', hideIf:g=>!done(g),
+      talk:["The badge came back with the queen's seal on it. I told her I'd only take it with a trial clause.","She'd already written one."] },
+    { id:'sy_ember2', x:16, y:7, sp:['R',7], walk:'ember', name:'Ember Von Ashford', portrait:'npc_ember', dir:'right', hideIf:g=>!done(g),
+      talk:["My father's back in plate. My queen's on the throne. And I'm…","…still deciding where I stand. Next to you, mostly. Don't make it weird."] },
+    { id:'sy_mio', x:4, y:10, sp:['R',6], name:'Mio', portrait:'npc_mio', dir:'right', hideIf:g=>!done(g),
+      talk:["I said one \"sorry\" from a classroom doorway. It wasn't enough.","So I'm saying it properly now. I'm sorry, Xayuh. You walked out on your own feet. I'm glad."] },
+    { id:'sy_mei', x:5, y:10, sp:['R',6], walk:'mei', name:'Mei', portrait:'npc_mei', dir:'left', hideIf:g=>!done(g),
+      talk:["Ithiel's keys are in Greyhold with him. I kept one.","…For the Archive. Luna asked."] },
+  );
+  // Oldroot: the queen and her knight have gone up to the city
+  wrapHide('oldroot','or_aria'); wrapHide('oldroot','or_ember');
+  wrapTalk('oldroot','or_terran',["The root by the spring has three leaves now.","Aria wants Oldroot rebuilt with stone. Ilvaine says no. Wood. So it can burn and grow back.","…I think they're both right."]);
+  wrapTalk('oldroot','or_kiyoha',["Sune came by with five tails and wouldn't stop swishing them.","She's happy, little wolf. So am I."]);
+  wrapTalk('oldroot','or_kaito',["Writing a song about the night the islands came down. It's called \"Nobody Died.\"","…Working title."]);
+  wrapTalk('oldroot','or_riku',["The banner's still on my spear. White wolf, dragon's tail.","Window seat. I remembered."]);
+  // the lakeshore: seven islands lie in the lakes
+  MAPS.lakeshore.npcs.push(
+    { id:'ls_luna', x:9, y:7, sp:['R',6], walk:'luna', name:'Luna', portrait:'npc_luna', dir:'down', hideIf:g=>!done(g),
+      talk:["I come down to look at it every few days. The sky, I mean. The empty part.","I wasn't missing it. I keep telling myself that."] },
+    { id:'ls_island', x:13, y:8, sp:['M2',3], invis:1, name:'Fallen Island', hideIf:g=>!done(g),
+      onTalk:()=>say(["Out in the lake, the third island sits low in the water, moss already climbing its broken roots.","Deep in the stone, something warm and gold is finally, quietly asleep."]) },
+  );
+})();
+
 // ===================== MAIN =====================
 let BUSY_CLS=false;
 // one bad frame must never stop the game: errors are logged, shown once, and the loop keeps going
@@ -11933,7 +11978,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261213043218';   // stamped with a new id on every release
+const BUILD='20261213045724';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
