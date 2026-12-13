@@ -10543,13 +10543,13 @@ async function a4Stones(){
   await a3Interlude('stones', async()=>{
     await N(["Night, Day 64. Hundreds of demons stand in a ring around the Weeping Stones. None of them make a sound."]);
     await say(["Pup. You came. And you brought the fox.","I've brought a friend."],'Halvard',P7.halvard);
-    await say(["*A nine-tailed fox demon steps out of the ring. Her foxfire smolders ember-red.*","Mine was blue, once."],'Mother Grieve');
-    await say(["Which grave did you grow your third tail over, little one?"],'Mother Grieve');
+    await say(["*A nine-tailed fox demon steps out of the ring. Her foxfire smolders ember-red.*","Mine was blue, once."],'Mother Grieve','npc_grieve');
+    await say(["Which grave did you grow your third tail over, little one?"],'Mother Grieve','npc_grieve');
     await say(["None.","I grew it over kids I got out alive."],'Sune',P7.sune);
     await say(["What were you?"],G.name);
-    await say(["I was a mother. That's all the name I kept."],'Mother Grieve');
+    await say(["I was a mother. That's all the name I kept."],'Mother Grieve','npc_grieve');
     await N(["The winter Fenrir fell. A blue dome over four kits at dawn. It fails.","A man in black gives her a core."]);
-    await say(["The king will open the door with you in the lock. We know.","So let us open it first. Give the Hollow's cores to the hunted.","Help us open the door, and the elves will never hunt your kind again."],'Mother Grieve');
+    await say(["The king will open the door with you in the lock. We know.","So let us open it first. Give the Hollow's cores to the hunted.","Help us open the door, and the elves will never hunt your kind again."],'Mother Grieve','npc_grieve');
     await say(["*They both mean it. You can feel that they mean it.*","*Then you feel what comes after. Grieve: BURN THEM FIRST. ALL OF THEM. Halvard: patience. Just patience.*","*Your own core: SAY YES.*"]);
     await say(["*And under it, the silver-white ache. Not just your people. All the peoples.*"]);
     const c=await choose('"Help us open the door."',['"You\'d stop the hunting by making everyone hungry."','Say yes']);
@@ -10557,7 +10557,7 @@ async function a4Stones(){
     await say(["You'd stop the hunting by making everyone hungry.","That's not safe. That's just a different cage."],G.name);
     await say(["Here's mine: nobody opens the Gate. Not you. Not me. Not him."],G.name);
     await say(["*He laughs, and shakes your hand.*","The First said you'd say that."],'Halvard',P7.halvard);
-    await say(["Bring all your tails, little one. All of them."],'Mother Grieve');
+    await say(["Bring all your tails, little one. All of them."],'Mother Grieve','npc_grieve');
     await N(["The demons move east, \"to watch.\""]);
   });
   await a3Interlude('mist', async()=>{
@@ -10600,7 +10600,7 @@ async function a4LakeAria(){
     await N(["Grieve's blast throws the hatchling off the terrace edge.","It opens its wings. It flies, for the first time."]);
     await say(["*Its wordless call goes up and up, to the seven cores in the sky.*","*They answer. They want to come down.*","*All seven islands start to sink at once.*"]);
     await say(["GO! Get him! I've got her!"],'Sune',P7.sune);
-    await say(["They caged your mother nine years. Burn for it, little one. BURN."],'Mother Grieve');
+    await say(["They caged your mother nine years. Burn for it, little one. BURN."],'Mother Grieve','npc_grieve');
     await say(["*For one breath, the tips of Sune's fire go red.*","*Then cold. And a fifth tail.*","They did. And I got her back.","I'm not you."],'Sune',P7.sune);
     await say(["*Halvard lifts Grieve away.*","She never touched the Gate. The truce is kept."],'Halvard',P7.halvard);
   });
@@ -10714,7 +10714,7 @@ async function a4Hollow(){
     await say(["I'll keep the Pact.","But not like this. Not down here, alone."],G.name);
     await N(["The ache goes quieter. Like someone who had finally been heard."]);
     await N(["Valerian runs past Sune into the Hollow with a casket for seven cores. They drift away from his hands.","He loses the door. A dying elk core comes into his hand.","Velvet antler nubs. A moss-green ring in each eye. Through your core: DON'T BE LEFT BEHIND."]);
-    await say(["Take it out!"],'King Valerian',P7.val);
+    await say(["Take it out!"],'King Valerian','npc_valerian_hb');
     await say(["Maybe. Later. Not down here."],G.name);
     await N(["The dark pulls him under."]);
   });
@@ -10723,7 +10723,7 @@ async function a4Hollow(){
     if(c===1) await say(["*You think of a hole in a classroom floor, and a hand that didn't catch yours.*","*You reach anyway.*"]);
     await say(["GRAB MY HAND!"],G.name);
     await N(["This time, the hands catch."]);
-    await say(["*Off to one side, a gray rain-streaked window glows in the dark.*","What is that?"],'King Valerian',P7.val);
+    await say(["*Off to one side, a gray rain-streaked window glows in the dark.*","What is that?"],'King Valerian','npc_valerian_hb');
     await say(["*You don't look.*","Don't look. Climb."],G.name);
   });
   await a3Interlude('rootgate', async()=>{
@@ -10740,14 +10740,14 @@ async function a4Hollow(){
   await a3Interlude('vaultgold', async()=>{
     await say(["*Aria lifts the crown off her brother's antlers.*","By law, a Hollowborn belongs to the crown. Bring him in.","…And the law changes tomorrow."],'Princess Aria',P7.aria);
     await say(["*Yusuke steps forward with a stack of files.*","The written order for the crack, Highness. Signed. I'm sure you'll find me very cooperative."],'Yusuke',P7.yusuke);
-    await say(["*Aria refuses the collar. Captain Aiko takes Valerian in.*","I'm your king."],'King Valerian',P7.val);
+    await say(["*Aria refuses the collar. Captain Aiko takes Valerian in.*","I'm your king."],'King Valerian','npc_valerian_hb');
     await say(["You were."],'Captain Aiko',P7.aiko);
     await N(["By dawn on Day 71 the sky over Sylvaris is empty.","Yusuke is gone, and so is Emi's circle notebook."]);
   });
   await a3Interlude('coronation', async()=>{
     await N(["Four weeks later. The Hall of Two Moons.","Aria crowns herself. Ronald holds the cushion."]);
-    await say(["The Second Pact.","The crown keeps every people safe. Every people. Not just the elves.","Hollowborn law is ended. The warding stones come down. The Root Gate opens only to the crown and the forest, together, out loud.","And any crown that breaks this Pact is no crown at all."],'Queen Aria',P7.aria);
-    await say(["Xayuh. Will you be Warden of the Pact?"],'Queen Aria',P7.aria);
+    await say(["The Second Pact.","The crown keeps every people safe. Every people. Not just the elves.","Hollowborn law is ended. The warding stones come down. The Root Gate opens only to the crown and the forest, together, out loud.","And any crown that breaks this Pact is no crown at all."],'Queen Aria','npc_aria_queen');
+    await say(["Xayuh. Will you be Warden of the Pact?"],'Queen Aria','npc_aria_queen');
     await say(["I'm done belonging to anybody.","But I'll stand next to it. Your Pact. As long as it's kept."],G.name);
   });
   await a3Interlude('lake', async()=>{
@@ -11933,7 +11933,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261212164605';   // stamped with a new id on every release
+const BUILD='20261213035126';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
