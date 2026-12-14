@@ -6474,7 +6474,9 @@ async function afterStep(){
   if(ENC_TILES[t] && m.enc && !(G.ward>0) && G.team.some(x=>x.hp>0) && Math.random()<m.enc.rate){
     const wt=x=>x[3]*wxTypeWeight(SPECIES[x[0]].t), tot=m.enc.list.reduce((a,e)=>a+wt(e),0); let r=Math.random()*tot, e=m.enc.list[0];
     for(const x of m.enc.list){ r-=wt(x); if(r<=0){ e=x; break; } }
-    HELD=null; const el2=(typeof eliteEncounter==='function')&&eliteEncounter(m);
+    HELD=null; const my=(typeof mythEncounter==='function')&&mythEncounter(m);
+    if(my){ toast(`A rare ${SPECIES[my.sp].n} appears!`); await startBattle({ kind:'wild', team:[my], bg:m.bg, legendary:1 }); return; }
+    const el2=(typeof eliteEncounter==='function')&&eliteEncounter(m);
     if(el2){ toast(`${el2.nick} blocks your path!`); await startBattle({ kind:'wild', team:[el2], bg:m.bg, elite:1 }); }
     else await startBattle({ kind:'wild', team:[mkMon(e[0], rnd(e[1],e[2])+(isNight()&&outdoorMap(m)?1:0))], bg:m.bg });
   }
@@ -10901,6 +10903,104 @@ partyPos=function(i){
   const off=follower()?1:0; if(!TRAIL || TRAIL.map!==G.map) return null; const a=TRAIL.pts[off+i]; if(!a) return null; const b=(TRAIL.prev||[])[off+i]||a; return { a, b };
 };
 
+
+// =====================================================================
+// MYTHICAL TAMABLES: five rare families, each found through a side quest, then rarely in the wild
+// =====================================================================
+const MYTHS = [
+  { key:'unicorn', rune:'celestial', ids:['starfoal','glimmane','aurelhorn'], names:['Starfoal','Glimmane','Aurelhorn'],
+    base:{hp:58,atk:56,def:52,spd:66}, evo:[34,52], area:'mistwood', town:'dusk', near:[15,3], spot:[18,13], foundLv:28,
+    L:[[1,'tackle'],[1,'starlight'],[10,'mend'],[18,'moonbeam'],[30,'headbutt'],[42,'nova']],
+    giver:{ name:'Old Hollis', sp:['R',9], vest:'#6a6a8a' }, title:'The Light in the Mist',
+    talk:["You've been out in Mistwood? Then you've maybe seen it too. A light between the trees, white as a candle, moving like it has legs.","My grandmother called it a starfoal. Said one walks the mist every hundred years, looking for somebody kind.","Folk laugh at me. You won't, will you? Go and look. Past the tall grass, in the south of the wood."],
+    find:["Hoofprints in the grass, faintly glowing, as if the ground is remembering starlight.","A small white foal steps out of the mist. A little silver horn. It looks at you as if it already knows your name."],
+    done:["Hollis was right. It was real all along."] },
+  { key:'kelpie', rune:'tidal', ids:['ripplefoal','tidecharger','abyssteed'], names:['Ripplefoal','Tidecharger','Abyssteed'],
+    base:{hp:62,atk:60,def:52,spd:62}, evo:[40,56], area:'saltroad', town:'saltmere', near:[16,13], spot:[6,11], foundLv:37,
+    L:[[1,'tackle'],[1,'bubble'],[10,'aquajet'],[20,'headbutt'],[30,'tidalwave'],[42,'maelstrom']],
+    giver:{ name:'Netter Joan', sp:['R',5], vest:'#3a6a8a' }, title:'The Horse in the Surf',
+    talk:["Three nets torn this month, and not by sharks. Something with hooves runs in the surf at low tide.","Mane like wet seaweed, my boy swears. Eyes like sea-glass.","It's down by the rocks on the Saltwind Coast, where the water comes in close. Bring it a kind word. Or a fight. It seems to like both."],
+    find:["Wet hoofprints come up out of the waves and stop at your feet.","A foal made of seawater and kelp shakes its mane at you, spraying salt, and paws the sand. It wants to play rough."],
+    done:["My nets are safe, and you've made a friend of the sea. Fair trade."] },
+  { key:'kirin', rune:'earth', ids:['cragfawn','jadestride','peakwarden'], names:['Cragfawn','Jadestride','Peakwarden'],
+    base:{hp:64,atk:56,def:68,spd:46}, evo:[50,62], area:'brookroad', town:'brookhollow', near:[14,10], spot:[3,8], foundLv:46,
+    L:[[1,'tackle'],[1,'pebbleshot'],[10,'harden'],[18,'rockslam'],[28,'stonewall'],[40,'quake']],
+    giver:{ name:'Farmer Irwin', sp:['R',3], vest:'#6a7a3a' }, title:'Hoofprints in Stone',
+    talk:["Strangest thing. Hoofprints on the Northern Hill Road, pressed right into the bare rock like it was soft clay.","And where they go, grass grows back overnight. Even through the stones.","My father called it a mountain blessing. A creature with jade scales that only walks where the land needs healing. See if you can find it, will you?"],
+    find:["The hoofprints in the rock are still warm. Tiny shoots of grass are pushing up inside them.","A fawn with jade scales and two small antlers stands on a boulder, perfectly still. When it steps down, flowers open where it lands."],
+    done:["The fields haven't looked this green since before the Hunt came through. Thank you."] },
+  { key:'griffin', rune:'storm', ids:['plumecub','talonhart','aerithane'], names:['Plumecub','Talonhart','Aerithane'],
+    base:{hp:56,atk:64,def:50,spd:70}, evo:[54,66], area:'silverroad', town:'weir', near:[15,12], spot:[16,10], foundLv:49,
+    L:[[1,'scratch'],[1,'spark'],[10,'quickstrike'],[18,'galeslash'],[28,'thunderclaw'],[40,'tempest']],
+    giver:{ name:'Courier Pell', sp:['R',2], vest:'#7a5a2a' }, title:'Feathers on the Silver Road',
+    talk:["Lost two mail sacks on the Silver Road. Something swooped down and took them, right off my shoulder.","Half bird, half lion, I'd swear on my boots. It left these.","*He holds up a golden feather. It crackles with static.*","It nests out past the fields on the east side. If you find it, ask it for my letters back. Politely."],
+    find:["A trampled nest of grass, torn mail sacks, and scattered letters. Static crackles in the air.","A cub with a lion's body and an eagle's head drops out of the sky, wings spread wide, and screeches at you. It thinks you came for its treasure."],
+    done:["My letters! A bit chewed. Still. You're a hero to the mail."] },
+  { key:'cerberus', rune:'shadow', ids:['duskpup','gravejaw','threnhowl'], names:['Duskpup','Gravejaw','Threnhowl'],
+    base:{hp:58,atk:68,def:54,spd:58}, evo:[58,70], area:'marrowlands', town:'oldroot', near:[16,3], spot:[18,9], foundLv:54,
+    L:[[1,'tackle'],[1,'hex'],[10,'venomfang'],[18,'shadowclaw'],[28,'nightmare'],[40,'voidrend']],
+    giver:{ name:'Gravekeeper Mark', sp:['R',4], vest:'#3a3a4a' }, title:'The Dog at the Gate of Bones',
+    talk:["Something keeps watch out in the Marrowlands. A black dog among the old bones. Never sleeps. Never lets the scavengers near.","Some nights you hear it bark twice at once, like it has two voices.","The old stories say a three-headed hound guards the dead. I'd like to know if it's lonely. Would you go see?"],
+    find:["Old bones laid out in a careful ring, like someone was guarding them.","A black pup with ember-red eyes steps into the ring and growls. There's a second set of eyes, faint, just behind the first. It won't let you pass without a fight."],
+    done:["So it was guarding them all along. Good dog. Good dog."] },
+];
+const MYTH_ART = {}; // filled in as each family's art arrives: { key:true }
+for(const M of MYTHS){
+  const t=RUNE_TYPE[M.rune], sheet='myth_'+M.key;
+  if(MYTH_ART[M.key]) SHEETS[sheet]={ src:`art/sheet_${M.key}.webp`, c:3, r:2 };
+  M.ids.forEach((id,i)=>{
+    SPECIES[id]={ n:M.names[i], t, pet:1, myth:1, rune:M.rune, fam:M.ids, L:M.L, b:sc3(M.base,[1,1.4,1.8][i]), cr:[.22,.08,.03][i], xp:[90,180,280][i],
+      sp: MYTH_ART[M.key] ? [sheet,i] : ['fam_'+M.rune,i], evo: i<2 ? [M.evo[i], M.ids[i+1], M.rune] : undefined };
+    if(MYTH_ART[M.key]){ BACKS[id]=[sheet,i+3]; TAME_WALK.add(id); }
+  });
+  const q={ id:'myth_'+M.key, tag:'myth', title:M.title, giver:M.giver.name, where:MAPS[M.town].name,
+    blurb:`Find the creature ${M.giver.name} keeps hearing about in ${MAPS[M.area].name}.`,
+    obj:[ {t:'count', f:()=>G.flags['mythseen_'+M.key]?1:0, n:1, label:`Follow the signs in ${MAPS[M.area].name}`},
+          {t:'count', f:()=>G.flags['myth_'+M.key]?1:0, n:1, label:`Face the ${M.names[0]}`} ], reward:{ gold:2500+M.foundLv*60, items:[['greatorb',3]] } };
+  QUESTS.push(q); QUEST[q.id]=q;
+}
+// find a free open tile near a preferred spot (so NPCs never land on a wall, path or another NPC)
+function mythFree(map, px, py){
+  const m=MAPS[map];
+  for(let r=0;r<7;r++) for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++){ const x=px+dx, y=py+dy;
+    const taken=(m.npcs||[]).some(n=>n.x===x&&n.y===y)||(m.signs||[]).some(n=>n.x===x&&n.y===y)||(m.chests||[]).some(n=>n.x===x&&n.y===y)||(m.deco||[]).some(d=>d[1]===x&&d[2]===y)||buildingAt(m,x,y);
+    if(tileAt(m,x,y)!=='.' || taken || (m.warps||[]).some(w=>Math.abs(w.x-x)+Math.abs(w.y-y)<2)) continue; return [x,y]; }
+  return [px,py];
+}
+for(const M of MYTHS){
+  const [gx,gy]=mythFree(M.town,M.near[0],M.near[1]);
+  MAPS[M.town].npcs.push({ id:'mg_'+M.key, x:gx, y:gy, sp:M.giver.sp, vest:M.giver.vest, name:M.giver.name, dir:'down', onTalk:n=>mythGiver(M,n) });
+  const [sx,sy]=mythFree(M.area,M.spot[0],M.spot[1]);
+  MAPS[M.area].npcs.push({ id:'ms_'+M.key, x:sx, y:sy, sp:['M2',3], invis:1, name:'Strange Signs', hideIf:g=>!(g.quests&&g.quests['myth_'+M.key]) || g.flags['myth_'+M.key], onTalk:()=>mythFind(M) });
+}
+async function mythGiver(M,n){
+  const S=(l)=>say(l,n.name), st=G.quests&&G.quests['myth_'+M.key];
+  if(!st){ await S(M.talk); const c=await choose(`Look for the creature in ${MAPS[M.area].name}?`,['I\'ll find it','Not now']); if(c===0){ startQuest('myth_'+M.key); await say([`(Follow the signs in ^${MAPS[M.area].name}^.)`]); } return; }
+  if(st.s==='done') return S(M.done.concat([`They say it still wanders ${MAPS[M.area].name} now and then. If you're lucky.`]));
+  if(G.flags['myth_'+M.key]){ await S(M.done); return finishQuest('myth_'+M.key, n); }
+  return S([`Any luck out in ${MAPS[M.area].name}? Keep your eyes open.`]);
+}
+async function mythFind(M){
+  G.flags['mythseen_'+M.key]=1; storyCheck();
+  await say([M.find[0]]); await say([M.find[1]]);
+  const c=await choose(`The ${M.names[0]} is watching you.`,['Approach it','Back away']);
+  if(c!==0) return say(["*It waits. It doesn't seem to be in a hurry.*"]);
+  const mon=mkMon(M.ids[0], M.foundLv);
+  const r=await startBattle({ kind:'wild', team:[mon], bg:MAPS[M.area].bg, legendary:1 });
+  if(r==='win'||r==='caught'){
+    G.flags['myth_'+M.key]=1; save(true); storyCheck();
+    await say([r==='caught'?`The ${M.names[0]} accepts your contract.`:`The ${M.names[0]} bows its head, then bounds away into ${MAPS[M.area].name}.`,
+      `(Others of its kind may now appear, rarely, in ^${MAPS[M.area].name}^. Go back to ^${M.giver.name}^ in ^${MAPS[M.town].name}^.)`]);
+  } else await say([`The ${M.names[0]} slips away. The signs are still here if you want to try again.`]);
+}
+// after its quest, each mythical shows up in about 1 of every 18 encounters in its area
+function mythEncounter(m){
+  const M=MYTHS.find(x=>x.area===G.map && G.flags['myth_'+x.key]); if(!M || Math.random()>1/18) return null;
+  const lv=m.enc.list.reduce((a,e)=>Math.max(a,e[2]),0)+rnd(0,2);
+  let i=0; while(i<2 && lv>=M.evo[i]) i++;
+  return mkMon(M.ids[i], lv);
+}
+
 // ===================== MAIN =====================
 let BUSY_CLS=false;
 // one bad frame must never stop the game: errors are logged, shown once, and the loop keeps going
@@ -12058,7 +12158,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214222441';   // stamped with a new id on every release
+const BUILD='20261214223657';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

@@ -114,3 +114,11 @@ Everything below is already wired into the game. Until the art exists, the game 
 - Portraits: Emi (alchemist), Mio (Oracle), Mother Grieve (nine-tailed fox demon, ember-red foxfire), Ithiel the Royal Steward, Commander Ronald, Rina, Yuna, Natsuki, The First (faded black gakuran, tarnished gold buttons), Queen Aria (crowned), Valerian as Hollowborn (velvet antler nubs, moss-green ring eyes)
 - Scenes (gradients used for now): Luna's mist meadow, the Gray Chronicle (sepia), the circle in Luna's dark room, the Weeping Stones, the lakeshore camp, the islands falling, the Root Gate chamber, the Hollow, the Hall of Two Moons coronation, the Sunless March throne hall
 - Tiles (optional): Gloaming Hills and the lakeshore reuse existing regions
+
+## Mythical Tamables (line sheets 3x2: fronts top, backs bottom; then walk sheets per form)
+- Unicorn line: Starfoal, Glimmane, Aurelhorn (Celestial)
+- Kelpie line: Ripplefoal, Tidecharger, Abyssteed (Tidal)
+- Kirin line: Cragfawn, Jadestride, Peakwarden (Earth)
+- Griffin line: Plumecub, Talonhart, Aerithane (Storm)
+- Cerberus line: Duskpup, Gravejaw, Threnhowl (Shadow)
+Until art arrives they borrow their element family's sprites.
