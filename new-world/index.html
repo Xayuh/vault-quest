@@ -10943,6 +10943,13 @@ const MYTHS = [
     talk:["Something keeps watch out in the Marrowlands. A black dog among the old bones. Never sleeps. Never lets the scavengers near.","Some nights you hear it bark twice at once, like it has two voices.","The old stories say a three-headed hound guards the dead. I'd like to know if it's lonely. Would you go see?"],
     find:["Old bones laid out in a careful ring, like someone was guarding them.","A black pup with ember-red eyes steps into the ring and growls. There's a second set of eyes, faint, just behind the first. It won't let you pass without a fight."],
     done:["So it was guarding them all along. Good dog. Good dog."] },
+  { key:'skylion', rune:'ember', ids:['cindercub','blazewing','volcanthar'], names:['Cindercub','Blazewing','Volcanthar'],
+    base:{hp:60,atk:70,def:54,spd:62}, evo:[68,76], area:'gloaming', town:'sylvaris', near:[6,8], spot:[16,3], foundLv:62, req:'a4_c2',
+    L:[[1,'scratch'],[1,'ember'],[10,'roar'],[18,'firefang'],[30,'flamethrower'],[44,'inferno']],
+    giver:{ name:'Scholar Wynn', sp:['R',0], vest:'#8a4a2a' }, title:'Wings over the Gloaming',
+    talk:["The Athenaeum has one page about it. One. A lion with wings of fire, seen over the gray hills the night before the Wolf fell.","Everyone called it a story. Then the Hunt's scouts came back from the Gloaming Hills with singed cloaks and nothing to say.","The hills west of Oldroot. If it's real, I'd give anything to know. Go carefully. It doesn't like crowds."],
+    find:["Scorched grass in a perfect circle, still warm. Ash drifts upward instead of down.","A lion cub with a mane of living flame drops out of the sky on small burning wings. It lands, shakes sparks out of its fur, and roars at you, very bravely."],
+    done:["Real. It was real. I'm rewriting the whole page tonight."] },
 ];
 const MYTH_WALK = {}; // species ids whose walk sheet (art/walk_t_<id>.webp) is in
 const MYTH_ART = { unicorn:1, kelpie:1, kirin:1, griffin:1, cerberus:1 }; // line sheets in; walk sheets listed in MYTH_WALK
@@ -10951,7 +10958,7 @@ for(const M of MYTHS){
   if(MYTH_ART[M.key]) SHEETS[sheet]={ src:`art/sheet_${M.key}.webp`, c:3, r:2 };
   M.ids.forEach((id,i)=>{
     SPECIES[id]={ n:M.names[i], t, pet:1, myth:1, rune:M.rune, fam:M.ids, L:M.L, b:sc3(M.base,[1,1.4,1.8][i]), cr:[.22,.08,.03][i], xp:[90,180,280][i],
-      sp: MYTH_ART[M.key] ? [sheet,i] : ['fam_'+M.rune,i], evo: i<2 ? [M.evo[i], M.ids[i+1], M.rune] : undefined };
+      sp: MYTH_ART[M.key] ? [sheet,i] : SPECIES[FAMILIES.find(f=>f[0]===M.rune)[1][i]].sp.slice(), evo: i<2 ? [M.evo[i], M.ids[i+1], M.rune] : undefined };
     if(MYTH_ART[M.key]){ BACKS[id]=[sheet,i+3]; }
     if(MYTH_WALK[id]) TAME_WALK.add(id);
   });
@@ -10971,7 +10978,7 @@ function mythFree(map, px, py){
 }
 for(const M of MYTHS){
   const [gx,gy]=mythFree(M.town,M.near[0],M.near[1]);
-  MAPS[M.town].npcs.push({ id:'mg_'+M.key, x:gx, y:gy, sp:M.giver.sp, vest:M.giver.vest, name:M.giver.name, dir:'down', onTalk:n=>mythGiver(M,n) });
+  MAPS[M.town].npcs.push({ id:'mg_'+M.key, x:gx, y:gy, sp:M.giver.sp, vest:M.giver.vest, name:M.giver.name, dir:'down', hideIf:g=>!!(M.req && !g.flags[M.req]), onTalk:n=>mythGiver(M,n) });
   const [sx,sy]=mythFree(M.area,M.spot[0],M.spot[1]);
   MAPS[M.area].npcs.push({ id:'ms_'+M.key, x:sx, y:sy, sp:['M2',3], invis:1, name:'Strange Signs', hideIf:g=>!(g.quests&&g.quests['myth_'+M.key]) || g.flags['myth_'+M.key], onTalk:()=>mythFind(M) });
 }
@@ -12160,7 +12167,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214225608';   // stamped with a new id on every release
+const BUILD='20261214225833';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

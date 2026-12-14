@@ -121,4 +121,5 @@ Everything below is already wired into the game. Until the art exists, the game 
 - Kirin line: Cragfawn, Jadestride, Peakwarden (Earth)
 - Griffin line: Plumecub, Talonhart, Aerithane (Storm)
 - Cerberus line: Duskpup, Gravejaw, Threnhowl (Shadow)
+- Winged lion line: Cindercub, Blazewing, Volcanthar (Ember)
 Until art arrives they borrow their element family's sprites.
