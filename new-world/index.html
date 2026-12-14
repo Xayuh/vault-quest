@@ -1423,18 +1423,18 @@ function attendantTip(els){
 }
 
 function buildProcedural(){
-  MAPS.gloom1 = genDungeon('gloom1', 1337, { name:'Gloomroot Dungeon B1', bg:'bgx_gloomroot', up:['route1',4,4], down:'gloom2',
+  MAPS.gloom1 = genDungeon2('gloom1', 1, { name:'Gloomroot Dungeon B1', bg:'bgx_gloomroot', up:['route1',4,4], down:'gloom2',
     enc:{ rate:.09, list:[['fangweb',6,9,35],['shiv',7,9,30],['clawcrab',6,9,25],['pebblet',7,10,6],['batty',6,9,4],['pipup',7,10,3]] },
     chests:[['potion',3],['rs_earth',1],['greatorb',1,1]] });
-  MAPS.gloom2 = genDungeon('gloom2', 4242, { name:'Gloomroot Dungeon B2', bg:'bgx_gloomroot', up:['gloom1',null,null],
+  MAPS.gloom2 = genDungeon2('gloom2', 10, { name:'Gloomroot Dungeon B2', bg:'bgx_gloomroot', up:['gloom1',null,null],
     enc:{ rate:.1, list:[['fangweb',8,11,30],['shiv',8,11,25],['brutus',9,11,20],['hexling',9,11,15],['pebblet',9,11,6],['batty',8,11,3],['goldem',10,11,1]] },
     chests:[['superpotion',2],['revive',1],['orb',4,1],['rs_shadow',1]],
     boss:{ id:'boss_grubnak', species:'grubnak', level:13, sp:['M2',19], walk:'grubnak', gold:900, drop:['greatorb',3],
       intro:["*The ground shakes. A gilded goblin on a war-boar blocks the way!*","GRUBNAK: Mine! All the treasure is MINE!"], lose:"GRUBNAK: My gold... my beautiful gold..." } });
-  MAPS.crypt1 = genDungeon('crypt1', 777, { name:'Sunken Crypt B1', bg:'bgx_crypt', up:['dusk',17,10], down:'crypt2',
+  MAPS.crypt1 = genDungeon2('crypt1', 3, { name:'Sunken Crypt B1', bg:'bgx_crypt', up:['dusk',17,10], down:'crypt2',
     enc:{ rate:.1, list:[['bonejack',18,21,35],['ghoulie',18,21,30],['impish',19,22,20],['oculus',20,22,5],['lumora',18,21,5],['mimix',19,21,3],['goldem',20,22,2]] },
     chests:[['superpotion',3],['greatorb',3,1],['maxpotion',1],['rs_tidal',1]] });
-  MAPS.crypt2 = genDungeon('crypt2', 9001, { name:'Sunken Crypt B2', bg:'bgx_crypt', up:['crypt1',null,null],
+  MAPS.crypt2 = genDungeon2('crypt2', 11, { name:'Sunken Crypt B2', bg:'bgx_crypt', up:['crypt1',null,null],
     enc:{ rate:.11, list:[['bonejack',20,23,28],['ghoulie',20,23,25],['howlfang',21,23,20],['oculus',21,24,12],['goldem',22,24,5],['gloomlamp',22,24,4],['mimix',22,24,4],['mimicore',23,24,2]] },
     chests:[['revive',2],['greatorb',4],['maxpotion',2,1],['rs_void',1]],
     boss:{ id:'boss_morwen', species:'morwen', level:26, sp:['M2',21], walk:'morwen', walkH:2.0, gold:2200, drop:['maxpotion',3],
@@ -8481,10 +8481,10 @@ MAPS.route1.warps.push({ x:0, y:10, to:'brookroad', tx:10, ty:11, req:'dragon_go
 
 // dungeon + lighthouse
 (function(){
-  MAPS.grotto1 = genDungeon('grotto1', 2468, { name:'Drowned Grotto B1', bg:'bgx_crypt', up:['saltmere',17,11], down:'grotto2',
+  MAPS.grotto1 = genDungeon2('grotto1', 5, { name:'Drowned Grotto B1', bg:'bgx_crypt', up:['saltmere',17,11], down:'grotto2',
     enc:{ rate:.1, list:[['clawcrab',36,39,30],['wraithe',36,39,25],['gloop',37,39,15],['oculus',37,40,15],['mimicore',38,40,5],['goldem',38,40,3]] },
     chests:[['maxpotion',2],['greatorb',4,1],['rs_tidal',1]] });
-  MAPS.grotto2 = genDungeon('grotto2', 13579, { name:'Drowned Grotto B2', bg:'bgx_crypt', up:['grotto1',null,null],
+  MAPS.grotto2 = genDungeon2('grotto2', 12, { name:'Drowned Grotto B2', bg:'bgx_crypt', up:['grotto1',null,null],
     enc:{ rate:.11, list:[['wraithe',38,41,28],['oculus',38,41,24],['lichlord',39,41,18],['gloop',39,41,12],['kinggloop',40,41,3],['goldem',40,41,4]] },
     chests:[['revive',2],['maxpotion',2,1],['rs_void',1]],
     boss:{ id:'boss_brinecoil', species:'brinecoil', level:42, sp:['L',0], walk:'brinecoil', gold:3200, drop:['maxpotion',3], out:['saltmere',17,11],
@@ -8493,7 +8493,8 @@ MAPS.route1.warps.push({ x:0, y:10, to:'brookroad', tx:10, ty:11, req:'dragon_go
   link('grotto1','grotto2'); link('grotto2','grotto1'); MAPS.grotto1.entry=MAPS.grotto1.start;
   // Takumi hides in a side room of B2
   const g2=MAPS.grotto2, s=g2.start;
-  g2.npcs.push({ id:'takumi_cave', x:s[0], y:s[1]+1<g2.tiles.length&&g2.tiles[s[1]+1][s[0]]!=='#'?s[1]+1:s[1]-1, sp:['R',0], vest:'#3a3a4a', name:'???', portrait:'npc_takumi', walk:'takumi', onTalk:n=>takumiCave(n), hideIf:g=>g.flags.salt_takumi });
+  const tkR=g2._rooms[1], tkP=(()=>{ for(let y=tkR.y;y<tkR.y+tkR.h;y++) for(let x=tkR.x+tkR.w-1;x>=tkR.x;x--) if(g2.tiles[y][x]==='_' && !(x===tkR.x&&y===tkR.y)) return [x,y]; return [tkR.cx,tkR.cy]; })();
+  g2.npcs.push({ id:'takumi_cave', x:tkP[0], y:tkP[1], sp:['R',0], vest:'#3a3a4a', name:'???', portrait:'npc_takumi', walk:'takumi', onTalk:n=>takumiCave(n), hideIf:g=>g.flags.salt_takumi });
   const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
   MAPS.tide1 = genTower('tide1', { els:['Tidal','Storm'], bg:'bgx_storm', name:'Tidewatch Lighthouse 1F', color:'#2bb3c9', down:['saltmere',13,5], up:'tide2', attendant:1,
     trainer: tr('td_a','Keeper Bryn',['R',6],[['bloblet',38],['clawcrab',39]],1800,["Light's for ships, not Hollowborn. But the Harbormaster says anyone can climb.","She also says to hit you hard. So."],"You took that like a breakwater takes a wave.",{portrait:'npc_bryn',walk:'bryn'}) });
@@ -8827,10 +8828,10 @@ MAPS.brookhollow.warps.push({ x:21, y:8, to:'silverroad', tx:1, ty:6, req:'beat_
 MAPS.brookhollow.signs.push({ x:20, y:7, text:'EAST — The Silver Road to Sylvaris.' });
 
 (function(){
-  MAPS.bramble1 = genDungeon('bramble1', 8642, { name:'Bramble Deeps', bg:'bgx_bramble', up:['silverroad',10,1], down:'bramble2',
+  MAPS.bramble1 = genDungeon2('bramble1', 6, { name:'Bramble Deeps', bg:'bgx_bramble', up:['silverroad',10,1], down:'bramble2',
     enc:{ rate:.1, list:[['mosstitan',48,51,25],['fangweb',48,50,18],['howlfang',48,51,20],['gargant',49,51,15],['bogmonarch',50,51,4],['goldem',50,51,3]] },
     chests:[['maxpotion',2],['greatorb',4,1],['rs_verdant',1]] });
-  MAPS.bramble2 = genDungeon('bramble2', 97531, { name:'Bramble Deeps — the Hunt\'s Bowl', bg:'bgx_bramble', up:['bramble1',null,null],
+  MAPS.bramble2 = genDungeon2('bramble2', 15, { name:'Bramble Deeps — the Hunt\'s Bowl', bg:'bgx_bramble', up:['bramble1',null,null],
     enc:{ rate:.11, list:[['mosstitan',49,52,25],['lunarfang',49,52,18],['gargant',50,52,20],['dreadarmor',50,52,15],['bogmonarch',51,52,5],['goldem',51,52,4]] },
     chests:[['revive',2],['maxpotion',2,1],['rs_earth',1]] });
   const link=(from,to)=>{ const w=MAPS[from].warps.find(w=>w.to===to); const tw=MAPS[to].warps.find(w=>w.to===from); w.tx=tw.x; w.ty=tw.y; w.adj=1; };
@@ -8839,7 +8840,7 @@ MAPS.brookhollow.signs.push({ x:20, y:7, text:'EAST — The Silver Road to Sylva
   MAPS.silverroad.warps.filter(w=>w.to==='bramble1').forEach(w=>{ w.tx=MAPS.bramble1.start[0]; w.ty=MAPS.bramble1.start[1]; });
   // the chained beast waits in the last room; Haruto stands beside it once it's free
   const g=MAPS.bramble2, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
-  let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
+  const lastR=g._rooms[g._rooms.length-1]; let bx=lastR.cx, by=lastR.cy; if(!open(bx,by)){ for(let y=lastR.y;y<lastR.y+lastR.h;y++) for(let x=lastR.x;x<lastR.x+lastR.w;x++) if(open(x,y)){ bx=x; by=y; } }
   g.npcs.push({ id:'stonehide', x:bx, y:by, sp:SPECIES.stonehide.sp, big:1, walk:'stonehide', walkH:2.1, name:'A Chained Beast', onTalk:n=>stonehideScene(n), hideIf:g=>g.flags.stonehide_done });
   const hx=[[bx-1,by],[bx,by-1],[bx,by+1],[bx-2,by]].find(([x,y])=>open(x,y))||[bx-1,by];
   g.npcs.push({ id:'br_haruto', x:hx[0], y:hx[1], sp:['R',2], vest:'#e8e0c8', name:'Haruto', portrait:'npc_haruto', walk:'haruto', hideIf:g=>!g.flags.stonehide_done,
@@ -11075,7 +11076,7 @@ function dgPath(m,a,b){ const prev={}, q=[a], k0=a.join(','); prev[k0]=null;
 const setTile=(m,x,y,ch)=>{ const r=m.tiles[y]; m.tiles[y]=r.slice(0,x)+ch+r.slice(x+1); };
 // a bigger, loopier generator for the new dungeons: more rooms, extra loops, pillars
 function genDungeon2(id, seed, opts){
-  const W=27, H=19, r=rng(seed), g=Array.from({length:H},()=>Array(W).fill('#')), rooms=[];
+  const W=27, H=19, r=rng(Math.imul(seed,2654435761)>>>0); r(); r(); r(); const g=Array.from({length:H},()=>Array(W).fill('#')), rooms=[];
   for(let t=0;t<400&&rooms.length<9;t++){ const w=3+Math.floor(r()*5), h=3+Math.floor(r()*3), x=1+Math.floor(r()*(W-w-2)), y=1+Math.floor(r()*(H-h-2));
     if(rooms.some(o=>x<o.x+o.w+1&&x+w+1>o.x&&y<o.y+o.h+1&&y+h+1>o.y)) continue; rooms.push({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)}); }
   rooms.sort((a,b)=>(a.cx+a.cy*.3)-(b.cx+b.cy*.3));
@@ -11219,22 +11220,22 @@ function towerTrial(id, kind, data){
 // ---------- three new places to fight through ----------
 function buildNewDungeons(){
   // Act III: the Ossuary Deeps under the Marrowlands
-  MAPS.oss1 = genDungeon2('oss1', 60601, { name:'The Ossuary Deeps B1', bg:'bgx_crypt', up:['marrowlands',8,4], down:'oss2',
+  MAPS.oss1 = genDungeon2('oss1', 7, { name:'The Ossuary Deeps B1', bg:'bgx_crypt', up:['marrowlands',8,4], down:'oss2',
     enc:{ rate:.1, list:[['grimbite',55,58,30],['dreadarmor',55,59,22],['wraithe',56,59,20],['oculus',55,58,15],['lichlord',57,60,10],['goldem',58,60,3]] },
     chests:[['maxpotion',2],['greatorb',3,1],['revive',2],['rs_shadow',1]] });
-  MAPS.oss2 = genDungeon2('oss2', 60602, { name:'The Ossuary Deeps B2', bg:'bgx_crypt', up:['oss1',null,null],
+  MAPS.oss2 = genDungeon2('oss2', 13, { name:'The Ossuary Deeps B2', bg:'bgx_crypt', up:['oss1',null,null],
     enc:{ rate:.11, list:[['dreadarmor',58,61,26],['wraithe',58,61,22],['lichlord',59,62,20],['grimbite',58,61,16],['boneking',60,62,6],['goldem',60,62,3]] },
     chests:[['revive',3],['maxpotion',3,1],['greatorb',4],['rs_void',1]],
     boss:{ id:'boss_ossking', species:'boneking', level:63, sp:SPECIES.boneking.sp, gold:9000, drop:['greatorb',5], name:'The Ossuary King', out:['marrowlands',8,4],
       intro:["*Bones skitter across the floor and lock together, rib by rib, into a crowned skeleton the size of a house.*","\"Who walks over my children's graves?\""], lose:"*The crown rolls away, and the bones finally lie still.*" } });
   // Act IV epilogue: the Hollow's Edge, where the islands fell
-  MAPS.hedge1 = genDungeon2('hedge1', 70701, { name:'The Hollow\'s Edge B1', bg:'bgx_thornwood', up:['lakeshore',4,3], down:'hedge2',
+  MAPS.hedge1 = genDungeon2('hedge1', 8, { name:'The Hollow\'s Edge B1', bg:'bgx_thornwood', up:['lakeshore',4,3], down:'hedge2',
     enc:{ rate:.1, list:[['lichlord',72,75,25],['dreadarmor',72,75,22],['wraithe',73,76,20],['gazer',72,75,18],['goldem',74,76,3]] },
     chests:[['maxpotion',3],['greatorb',4,1],['revive',3]] });
-  MAPS.hedge2 = genDungeon2('hedge2', 70702, { name:'The Hollow\'s Edge B2', bg:'bgx_thornwood', up:['hedge1',null,null], down:'hedge3',
+  MAPS.hedge2 = genDungeon2('hedge2', 9, { name:'The Hollow\'s Edge B2', bg:'bgx_thornwood', up:['hedge1',null,null], down:'hedge3',
     enc:{ rate:.11, list:[['lichlord',74,77,24],['warchief',74,77,22],['astralwyrm',75,78,18],['wraithe',74,77,20],['goldem',76,78,3]] },
     chests:[['maxpotion',3,1],['greatorb',5],['revive',3]] });
-  MAPS.hedge3 = genDungeon2('hedge3', 70703, { name:'The Hollow\'s Edge B3 — the Rim', bg:'bgx_thornwood', up:['hedge2',null,null],
+  MAPS.hedge3 = genDungeon2('hedge3', 14, { name:'The Hollow\'s Edge B3 — the Rim', bg:'bgx_thornwood', up:['hedge2',null,null],
     enc:{ rate:.12, list:[['astralwyrm',76,79,24],['lichlord',76,79,22],['warchief',76,79,20],['dreadarmor',77,79,18],['goldem',78,80,3]] },
     chests:[['maxpotion',4],['greatorb',6,1],['revive',4]],
     boss:{ id:'boss_ashen', species:'malgrith', level:80, sp:SPECIES.malgrith.sp, gold:30000, drop:['greatorb',10], name:'The Ashen Hunger', out:['lakeshore',4,4],
@@ -11253,11 +11254,11 @@ function buildNewDungeons(){
       "I have watched these hills for a hundred and ninety years. I watched the Wolf fall. I did nothing. Show me you would have done something.","…You would have. Take the Watcher's Sigil, and don't miss what I missed.",
       { master:1, vest:'#2a1a4a', tower:'The Hollowspire', color:'#8a6ad0' }) });
   // the new floors' features
-  enhanceDungeon('oss1',{ gate:'lever', secret:1, traps:3, journal:["A pack, half buried in bone dust. Inside, a hunter's notebook:","\"Day 4. The bones move when you stop looking. Day 5. Found a lever behind the third arch. Day 6. Don't step on the floor plates. Don't step on th\"","The rest of the page is torn away."], loot:[['greatorb',4]] });
-  enhanceDungeon('oss2',{ gate:'key', keyName:'Bone Key', secret:1, camp:1, party:[['maxpotion',3],['greatorb',4]], traps:2, loot:[['revive',3]] });
-  enhanceDungeon('hedge1',{ gate:'lever', secret:1, traps:3, camp:1, journal:["Someone left a camp here, and a note pinned under a stone:","\"The cores down here hum like they're looking for a body. Don't sleep without a fire. — R\""], loot:[['greatorb',5]] });
-  enhanceDungeon('hedge2',{ gate:'key', keyName:'Rim Key', secret:2, traps:3, party:[['maxpotion',4],['greatorb',5]], loot:[['maxpotion',4],['revive',4]] });
-  enhanceDungeon('hedge3',{ gate:'key', keyName:'Ember-Glass Key', secret:1, camp:1, traps:2, loot:[['greatorb',8]], campLines:["The last campfire before the Rim. Somebody carved the white wolf into the stone beside it.","You rest. Your whole team is restored."] });
+  enhanceDungeon('oss1',{ gate:'lever', secret:2, traps:3, camp:1, party:[['maxpotion',3],['greatorb',3]], journal:["A pack, half buried in bone dust. Inside, a hunter's notebook:","\"Day 4. The bones move when you stop looking. Day 5. Found a lever behind the third arch. Day 6. Don't step on the floor plates. Don't step on th\"","The rest of the page is torn away."], loot:[['greatorb',4]] });
+  enhanceDungeon('oss2',{ gate:'key', keyName:'Bone Key', secret:2, journal:["Bone dust, and a hunter's hand-drawn map. One room is circled: \"the KING sleeps here. DON'T wake him for less than an army.\""], camp:1, party:[['maxpotion',3],['greatorb',4]], traps:2, loot:[['revive',3]] });
+  enhanceDungeon('hedge1',{ gate:'lever', secret:2, traps:3, camp:1, party:[['maxpotion',3],['greatorb',4]], journal:["Someone left a camp here, and a note pinned under a stone:","\"The cores down here hum like they're looking for a body. Don't sleep without a fire. — R\""], loot:[['greatorb',5]] });
+  enhanceDungeon('hedge2',{ journal:["Scratched into the black glass, over and over:","\"it is warm down here it is warm down here it is warm\""], camp:1, gate:'key', keyName:'Rim Key', secret:2, traps:3, party:[['maxpotion',4],['greatorb',5]], loot:[['maxpotion',4],['revive',4]] });
+  enhanceDungeon('hedge3',{ gate:'key', keyName:'Ember-Glass Key', secret:2, camp:1, traps:3, party:[['maxpotion',4],['greatorb',6]], journal:["A last note, folded small and tucked under a stone:","\"I got this far. If you get further, tell the white wolf I'm sorry I was late. — R\""], loot:[['greatorb',8]], campLines:["The last campfire before the Rim. Somebody carved the white wolf into the stone beside it.","You rest. Your whole team is restored."] });
   towerTrial('hspire1','sigils',{ glyphs:[['☾','Moon'],['☉','Sun'],['✦','Star']], order:[1,0,2], lvl:66, foe:'wraithe',
     hint:["The tablet reads:","\"First the one that rises and burns. Then the one that only borrows its light. Last, the one that was here before both.\""] });
   towerTrial('hspire2','doors',{ right:1, lvl:68, foe:'gazer', hint:["Carved over the three doors:","\"The honest door is the plainest. The gold one smiles too wide. The one that whispers is lying.\""],
@@ -11271,14 +11272,14 @@ function buildNewDungeons(){
 }
 // ---------- the old dungeons and towers get the same treatment ----------
 function upgradeOldDungeons(){
-  enhanceDungeon('gloom1',{ gate:'lever', secret:1, traps:2, journal:["A torn pack. Inside, a new adventurer's first notebook:","\"Warden Elric says Gloomroot is 'basically a basement.' Basement my foot. Something keeps taking my socks.\""], loot:[['superpotion',3]] });
-  enhanceDungeon('gloom2',{ gate:'key', keyName:'Mossy Key', secret:1, camp:1, loot:[['greatorb',2]] });
-  enhanceDungeon('crypt1',{ gate:'lever', secret:1, traps:2, camp:1, journal:["Wax-sealed pages, still dry:","\"The crypt floods at high tide in the old town above. Whatever lives in the lowest hall doesn't mind.\""], loot:[['maxpotion',1]] });
-  enhanceDungeon('crypt2',{ gate:'key', keyName:'Drowned Key', secret:1, party:[['maxpotion',2],['greatorb',2]], traps:1, loot:[['revive',2]] });
-  enhanceDungeon('grotto1',{ gate:'lever', secret:1, traps:2, journal:["A lighthouse keeper's log, swollen with salt:","\"The grotto sings at low tide. Ondine says don't answer it.\""], loot:[['greatorb',3]] });
-  enhanceDungeon('grotto2',{ gate:'key', keyName:'Tidewater Key', secret:1, camp:1, party:[['maxpotion',2],['greatorb',3]], loot:[['maxpotion',2]] });
-  enhanceDungeon('bramble1',{ secret:1, traps:3, camp:1, loot:[['greatorb',3]] });
-  enhanceDungeon('bramble2',{ secret:1, party:[['maxpotion',2],['greatorb',3]], loot:[['revive',2]] });
+  enhanceDungeon('gloom1',{ gate:'lever', secret:1, traps:2, camp:1, journal:["A torn pack. Inside, a new adventurer's first notebook:","\"Warden Elric says Gloomroot is 'basically a basement.' Basement my foot. Something keeps taking my socks.\""], loot:[['superpotion',3]] });
+  enhanceDungeon('gloom2',{ gate:'key', keyName:'Mossy Key', secret:2, camp:1, traps:2, party:[['superpotion',3],['greatorb',2]], journal:["Scratched into a root, low down where a kid would write it:","\"GRUBNAK SMELLS. GRUBNAK COUNTS HIS COINS OUT LOUD. HE CAN'T COUNT PAST TWELVE.\""], loot:[['greatorb',2],['superpotion',2]] });
+  enhanceDungeon('crypt1',{ gate:'lever', secret:1, traps:3, camp:1, journal:["Wax-sealed pages, still dry:","\"The crypt floods at high tide in the old town above. Whatever lives in the lowest hall doesn't mind.\""], loot:[['maxpotion',1]] });
+  enhanceDungeon('crypt2',{ gate:'key', keyName:'Drowned Key', secret:2, camp:1, party:[['maxpotion',2],['greatorb',2]], traps:2, journal:["A priest's prayer card, the ink run with damp:","\"If you hear singing from the lowest hall, it isn't a choir. Turn back.\""], loot:[['revive',2],['greatorb',2]] });
+  enhanceDungeon('grotto1',{ gate:'lever', secret:1, traps:3, camp:1, journal:["A lighthouse keeper's log, swollen with salt:","\"The grotto sings at low tide. Ondine says don't answer it.\""], loot:[['greatorb',3]] });
+  enhanceDungeon('grotto2',{ gate:'key', keyName:'Tidewater Key', secret:2, camp:1, party:[['maxpotion',2],['greatorb',3]], traps:2, journal:["A message in a corked bottle, wedged between rocks:","\"Whoever finds this: the coral door is not a door.\""], loot:[['maxpotion',2],['revive',2]] });
+  enhanceDungeon('bramble1',{ gate:'lever', secret:1, traps:3, camp:1, journal:["A Gilded Hunt tally sheet, dropped in the thorns:","\"Week's take: two lunarfangs, one mosstitan, one handler (ours). Dorne says the bowl is worth it.\""], loot:[['greatorb',3]] });
+  enhanceDungeon('bramble2',{ gate:'key', keyName:'Hunter\'s Key', secret:2, camp:1, party:[['maxpotion',2],['greatorb',3]], traps:2, loot:[['revive',2],['maxpotion',2]] });
   towerTrial('spire1','riddle',{ lvl:11, foe:'foxfire', q:["A stone face in the wall opens its eyes.","\"I eat everything and am never full. Give me water and I die. What am I?\""], opts:['A wolf','Fire','The sea'], a:1 });
   towerTrial('spire2','sigils',{ glyphs:[['🜂','Flame'],['🜁','Smoke'],['🜃','Ash']], order:[0,1,2], lvl:13, foe:'foxfire', hint:["The tablet reads:","\"What burns, then what rises, then what is left.\""] });
   towerTrial('storm1','doors',{ right:2, lvl:23, foe:'gale', hint:["Scratched under the doors:","\"Lightning never strikes the door that's already been struck.\""],
@@ -11294,7 +11295,7 @@ function upgradeOldDungeons(){
   for(const k in MAPS) (MAPS[k].npcs||[]).forEach(n=>{ if(n.obj) n.invis=1; });
   // a save made before these changes could be standing where a gate or wall now is: step them back to the floor's start
   setInterval(()=>{ try{ if(!G||MOVE||TRANS||UI_BUSY) return; const m=curMap(); if(!m) return; const t=tileAt(m,G.x,G.y), n=npcAt(m,G.x,G.y);
-    if((n&&n.obj)||(t==='B'&&m.kind==='tower')){ G.x=m.start[0]; G.y=m.start[1]; } }catch(e){} },1000); })();
+    if((n&&(n.obj||n.boss))||(SOLID.has(t)&&(m.kind==='tower'||m.kind==='dungeon'))){ G.x=m.start[0]; G.y=m.start[1]; } }catch(e){} },1000); })();
 // no wild encounters inside a safe room
 
 // ===================== MAIN =====================
@@ -12454,7 +12455,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214234029';   // stamped with a new id on every release
+const BUILD='20261214234804';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
