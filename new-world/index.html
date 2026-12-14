@@ -10952,7 +10952,7 @@ const MYTHS = [
     done:["Real. It was real. I'm rewriting the whole page tonight."] },
 ];
 const MYTH_WALK = {}; // species ids whose walk sheet (art/walk_t_<id>.webp) is in
-const MYTH_ART = { unicorn:1, kelpie:1, kirin:1, griffin:1, cerberus:1 }; // line sheets in; walk sheets listed in MYTH_WALK
+const MYTH_ART = { unicorn:1, kelpie:1, kirin:1, griffin:1, cerberus:1, skylion:1 }; // line sheets in; walk sheets listed in MYTH_WALK
 for(const M of MYTHS){
   const t=RUNE_TYPE[M.rune], sheet='myth_'+M.key;
   if(MYTH_ART[M.key]) SHEETS[sheet]={ src:`art/sheet_${M.key}.webp`, c:3, r:2 };
@@ -12167,7 +12167,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214225833';   // stamped with a new id on every release
+const BUILD='20261214230718';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
