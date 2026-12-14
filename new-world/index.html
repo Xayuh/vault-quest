@@ -8673,6 +8673,8 @@ async function dragonScene(n){
   await say(["*Footsteps behind you. Not soldiers. Just one person, out of breath.*","…Talk to him. He came a long way."]);
 }
 async function terranTalk(n){
+  if(G.flags.act4_done) return say(["The root I planted by Oldroot's spring has three leaves now.","One thread. That's all I was, in that circle. Turns out one's enough to stand on."],n.name,n.portrait);
+  if(G.flags.a3_ch6) return say(["I left without permission this time. Felt good.","…Don't tell Sora I said that. She'll make it a rule."],n.name,n.portrait);
   if(G.flags.terran_join) return say(["Roots keep the ground from washing away. My grandpa used to say that.","…I'm done washing away."],n.name,n.portrait);
   await say(["*Terran stands at the edge of the ruins. His Earth Warden mantle is torn. He's been walking all night.*","I left the hunting party. Told Ember I needed air. She knew I was lying. She let me go anyway."],n.name,n.portrait);
   await say(["I'm not going to make a speech. I already wasted two years not saying the right thing.","Whatever you're going after…","…I'm in. For real this time."],n.name,n.portrait);
@@ -8966,7 +8968,7 @@ const PARTY = [
   { id:'sune', name:'Sune', walk:'sune', walkH:1.45, portrait:'npc_sune', vest:'#e08ab0', sp:['Y',4], join:g=>g.flags.dragon_gone, gone:g=>false,
     assist:'Illusion: once a battle, Sune\'s fox-fire illusions throw off the foe (its Attack falls).',
     talk:()=>{ const n=MAPS.sanctuary.npcs.find(x=>x.id==='sun_sanct'); return n.onTalk(n); } },
-  { id:'terran', name:'Terran', walk:'terran', portrait:'npc_terran', vest:'#6a5a3a', sp:['R',1], join:g=>g.flags.terran_join, gone:g=>g.flags.terran_taken,
+  { id:'terran', name:'Terran', walk:'terran', portrait:'npc_terran', vest:'#6a5a3a', sp:['R',1], join:g=>g.flags.terran_join||g.flags.a3_ch6, gone:g=>g.flags.terran_taken&&!g.flags.a3_ch6,
     assist:'Earth Wall: once a battle, Terran raises stone around you (a Ward worth a fifth of your health).',
     talk:()=>terranTalk({ name:'Terran', portrait:'npc_terran' }) },
   { id:'nyle', name:'Nyle', walk:'nyle', portrait:'npc_nyle', vest:'#6a7a3a', sp:['R',3], join:g=>g.flags.nyle_friend, gone:g=>false,
@@ -10300,7 +10302,7 @@ MAPS.oldroot.npcs.push(
     talk:["Nine years I sang that song to a wall. Tonight I sing it to my daughter.","Thank you for opening the door, little flame."] },
   { id:'or_sora', x:8, y:10, sp:['R',6], walk:'sora', name:'Sora', portrait:'npc_sora', dir:'up', hideIf:g=>!g.flags.a3_ch6,
     talk:["Thirty-one people. I'm checking every one of them twice.","You dropped something once, and I picked it up. I'm glad I did."] },
-  { id:'or_terran', x:9, y:10, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'up', hideIf:g=>!g.flags.a3_ch6,
+  { id:'or_terran', x:9, y:10, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'up', hideIf:g=>true,
     talk:["I planted the root from my cell by the spring. It's the only green thing in the ash.","…My grandfather would've liked this place. Even burned."] },
   { id:'or_kenta', x:4, y:8, sp:['R',1], walk:'kenta', name:'Kenta', portrait:'npc_kenta', dir:'right', hideIf:g=>!g.flags.a3_ch6,
     talk:["Pudding wants you to know he held the stair personally.","…I'm sorry. For the classroom. All of it."] },
@@ -11978,7 +11980,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261213045724';   // stamped with a new id on every release
+const BUILD='20261214162316';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
