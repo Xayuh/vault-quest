@@ -10944,14 +10944,16 @@ const MYTHS = [
     find:["Old bones laid out in a careful ring, like someone was guarding them.","A black pup with ember-red eyes steps into the ring and growls. There's a second set of eyes, faint, just behind the first. It won't let you pass without a fight."],
     done:["So it was guarding them all along. Good dog. Good dog."] },
 ];
-const MYTH_ART = {}; // filled in as each family's art arrives: { key:true }
+const MYTH_WALK = {}; // species ids whose walk sheet (art/walk_t_<id>.webp) is in
+const MYTH_ART = { unicorn:1, kelpie:1, kirin:1, griffin:1, cerberus:1 }; // line sheets in; walk sheets listed in MYTH_WALK
 for(const M of MYTHS){
   const t=RUNE_TYPE[M.rune], sheet='myth_'+M.key;
   if(MYTH_ART[M.key]) SHEETS[sheet]={ src:`art/sheet_${M.key}.webp`, c:3, r:2 };
   M.ids.forEach((id,i)=>{
     SPECIES[id]={ n:M.names[i], t, pet:1, myth:1, rune:M.rune, fam:M.ids, L:M.L, b:sc3(M.base,[1,1.4,1.8][i]), cr:[.22,.08,.03][i], xp:[90,180,280][i],
       sp: MYTH_ART[M.key] ? [sheet,i] : ['fam_'+M.rune,i], evo: i<2 ? [M.evo[i], M.ids[i+1], M.rune] : undefined };
-    if(MYTH_ART[M.key]){ BACKS[id]=[sheet,i+3]; TAME_WALK.add(id); }
+    if(MYTH_ART[M.key]){ BACKS[id]=[sheet,i+3]; }
+    if(MYTH_WALK[id]) TAME_WALK.add(id);
   });
   const q={ id:'myth_'+M.key, tag:'myth', title:M.title, giver:M.giver.name, where:MAPS[M.town].name,
     blurb:`Find the creature ${M.giver.name} keeps hearing about in ${MAPS[M.area].name}.`,
@@ -12158,7 +12160,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214223657';   // stamped with a new id on every release
+const BUILD='20261214225608';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
