@@ -1371,7 +1371,7 @@ function genDungeon(id, seed, opts){
   }
   const A=rooms[0], Z=rooms[rooms.length-1];
   g[A.cy][A.cx]='u';
-  const map = { name:opts.name, kind:'dungeon', bg:opts.bg, dark:1, tiles:g.map(row=>row.join('')), enc:opts.enc,
+  const map = { name:opts.name, kind:'dungeon', bg:opts.bg, dark:1, tiles:g.map(row=>row.join('')), enc:opts.enc, _rooms:rooms,
     warps:[ {x:A.cx,y:A.cy,to:opts.up[0],tx:opts.up[1],ty:opts.up[2], stairs:1} ], npcs:[], chests:[], signs:[], start:[A.cx+1<W && g[A.cy][A.cx+1]!=='#'?A.cx+1:A.cx, A.cy+ (g[A.cy+1][A.cx]!=='#'?1:0)] };
   // make sure start isn't the stair itself
   if(map.start[0]===A.cx && map.start[1]===A.cy){ map.start=[A.cx, A.cy-1]; }
@@ -6471,7 +6471,7 @@ async function afterStep(){
   if(w){ return warpTo(w.to, w.tx, w.ty, w.stairs); }
   const t=tileAt(m,G.x,G.y);
   if(G.ward>0){ G.ward--; if(!G.ward) toast('The Ward Incense burned out.'); }
-  if(ENC_TILES[t] && m.enc && !(G.ward>0) && G.team.some(x=>x.hp>0) && Math.random()<m.enc.rate){
+  if(ENC_TILES[t] && m.enc && !(G.ward>0) && !inRect(m._safe,G.x,G.y) && G.team.some(x=>x.hp>0) && Math.random()<m.enc.rate){
     const wt=x=>x[3]*wxTypeWeight(SPECIES[x[0]].t), tot=m.enc.list.reduce((a,e)=>a+wt(e),0); let r=Math.random()*tot, e=m.enc.list[0];
     for(const x of m.enc.list){ r-=wt(x); if(r<=0){ e=x; break; } }
     HELD=null; const my=(typeof mythEncounter==='function')&&mythEncounter(m);
@@ -11010,6 +11010,293 @@ function mythEncounter(m){
   return mkMon(M.ids[i], lv);
 }
 
+
+// =====================================================================
+// DUNGEON & TOWER OVERHAUL
+// Ideas borrowed from dungeon anime: Dungeon Meshi's safe-room campfires and living, trap-filled halls;
+// DanMachi's monster parties; Sword Art Online's floor keys and boss doors; Made in Abyss's hidden
+// pockets and the journals of those who went before; Tower of God's floor tests, where every floor
+// asks something different of the climber.
+// =====================================================================
+const DGN = {
+  key:(id,k)=>G.flags['dg_'+id+'_'+k],
+  set:(id,k)=>{ G.flags['dg_'+id+'_'+k]=1; save(true); },
+};
+// ---------- the interactables are drawn by hand so they read at a glance ----------
+function drawObj(c,n,cx,by,s,t){
+  const k=n.obj, x=cx, y=by;
+  c.save(); c.lineWidth=Math.max(1.5,s*.06); c.strokeStyle='#1a1410';
+  if(k==='gate'||k==='seal'){ // iron bars or a glowing ward
+    const w=s*.92, h=s*1.25, l=x-w/2, top=y-h;
+    if(k==='gate'){ c.fillStyle='#4a4038'; c.fillRect(l,top,w,s*.14); c.fillRect(l,y-s*.14,w,s*.14);
+      c.fillStyle='#8a7a68'; for(let i=0;i<5;i++){ const bx=l+s*.08+i*(w-s*.16)/4; c.fillRect(bx-s*.04,top,s*.08,h); c.strokeRect(bx-s*.04,top,s*.08,h); }
+      c.fillStyle='#d8b04a'; c.beginPath(); c.arc(x,top+h*.55,s*.11,0,7); c.fill(); c.stroke(); c.fillStyle='#1a1410'; c.fillRect(x-s*.025,top+h*.55,s*.05,s*.1); }
+    else { const a=.55+.25*Math.sin(t/300); c.fillStyle=`rgba(150,190,255,${a*.5})`; c.strokeStyle=`rgba(200,225,255,${a})`;
+      c.beginPath(); c.ellipse(x,y-h/2,w/2,h/2,0,0,7); c.fill(); c.stroke();
+      c.beginPath(); for(let i=0;i<6;i++){ const ang=t/900+i*Math.PI/3; c.moveTo(x,y-h/2); c.lineTo(x+Math.cos(ang)*w*.4,y-h/2+Math.sin(ang)*h*.4); } c.stroke(); }
+  } else if(k==='lever'){ const on=n.on&&n.on(G); c.fillStyle='#5a5048'; c.fillRect(x-s*.25,y-s*.22,s*.5,s*.22); c.strokeRect(x-s*.25,y-s*.22,s*.5,s*.22);
+    c.strokeStyle='#8a7a68'; c.lineWidth=s*.08; c.beginPath(); c.moveTo(x,y-s*.2); c.lineTo(x+(on?s*.3:-s*.3),y-s*.75); c.stroke();
+    c.fillStyle=on?'#6ad46a':'#d84a3a'; c.beginPath(); c.arc(x+(on?s*.3:-s*.3),y-s*.75,s*.11,0,7); c.fill();
+  } else if(k==='crack'){ c.fillStyle='#3a3530'; c.fillRect(x-s/2,y-s,s,s); c.strokeStyle='#14100c';
+    c.beginPath(); c.moveTo(x-s*.1,y-s*.95); c.lineTo(x+s*.08,y-s*.6); c.lineTo(x-s*.12,y-s*.4); c.lineTo(x+s*.1,y-s*.08); c.moveTo(x+s*.08,y-s*.6); c.lineTo(x+s*.3,y-s*.55); c.stroke();
+    c.fillStyle='rgba(255,230,160,.35)'; c.fillRect(x-s*.04,y-s*.62,s*.08,s*.06);
+  } else if(k==='key'){ const b=Math.sin(t/250)*s*.06; c.fillStyle='#6a5a48'; c.fillRect(x-s*.28,y-s*.32,s*.56,s*.32); c.strokeRect(x-s*.28,y-s*.32,s*.56,s*.32);
+    c.fillStyle='#ffd65a'; c.beginPath(); c.arc(x-s*.12,y-s*.62+b,s*.12,0,7); c.fill(); c.stroke(); c.fillRect(x-s*.02,y-s*.66+b,s*.3,s*.08); c.fillRect(x+s*.18,y-s*.66+b,s*.06,s*.16);
+    c.fillStyle='rgba(255,230,120,.25)'; c.beginPath(); c.arc(x,y-s*.6,s*.45,0,7); c.fill();
+  } else if(k==='fire'){ c.fillStyle='#5a3a22'; c.fillRect(x-s*.35,y-s*.14,s*.7,s*.1); c.fillRect(x-s*.3,y-s*.22,s*.6,s*.08);
+    const f=1+.12*Math.sin(t/120); c.fillStyle='#ff8a2a'; c.beginPath(); c.moveTo(x-s*.25,y-s*.2); c.quadraticCurveTo(x,y-s*.95*f,x+s*.25,y-s*.2); c.fill();
+    c.fillStyle='#ffe07a'; c.beginPath(); c.moveTo(x-s*.12,y-s*.2); c.quadraticCurveTo(x,y-s*.6*f,x+s*.12,y-s*.2); c.fill();
+    const g=c.createRadialGradient(x,y-s*.4,0,x,y-s*.4,s*2.2); g.addColorStop(0,'rgba(255,190,90,.28)'); g.addColorStop(1,'rgba(255,190,90,0)'); c.fillStyle=g; c.fillRect(x-s*2.2,y-s*2.6,s*4.4,s*4.4);
+  } else if(k==='rune'){ const lit=n.lit&&n.lit(G); c.fillStyle=lit?'rgba(120,220,255,.85)':'rgba(140,130,170,.7)'; c.beginPath(); c.ellipse(x,y-s*.2,s*.42,s*.2,0,0,7); c.fill(); c.stroke();
+    c.fillStyle=lit?'#fff':'#2a2440'; c.font=`bold ${Math.round(s*.32)}px serif`; c.textAlign='center'; c.fillText(n.glyph||'✦',x,y-s*.08);
+  } else if(k==='tablet'){ c.fillStyle='#7a7468'; c.beginPath(); c.moveTo(x-s*.3,y); c.lineTo(x-s*.3,y-s*.8); c.quadraticCurveTo(x,y-s*1.05,x+s*.3,y-s*.8); c.lineTo(x+s*.3,y); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle='#4a4438'; for(let i=0;i<3;i++){ c.beginPath(); c.moveTo(x-s*.18,y-s*(.65-i*.17)); c.lineTo(x+s*.18,y-s*(.65-i*.17)); c.stroke(); }
+  } else if(k==='door'){ c.fillStyle='#5a3a22'; c.fillRect(x-s*.42,y-s*1.2,s*.84,s*1.2); c.strokeRect(x-s*.42,y-s*1.2,s*.84,s*1.2);
+    c.fillStyle='#7a5232'; c.fillRect(x-s*.32,y-s*1.08,s*.27,s); c.fillRect(x+s*.05,y-s*1.08,s*.27,s); c.fillStyle=n.tint||'#d8b04a'; c.beginPath(); c.arc(x,y-s*1.0,s*.1,0,7); c.fill();
+  } else if(k==='face'){ c.fillStyle='#8a8478'; c.beginPath(); c.ellipse(x,y-s*.6,s*.42,s*.58,0,0,7); c.fill(); c.stroke();
+    c.fillStyle=`rgba(120,200,255,${.6+.3*Math.sin(t/400)})`; c.fillRect(x-s*.22,y-s*.78,s*.12,s*.07); c.fillRect(x+s*.1,y-s*.78,s*.12,s*.07); c.fillStyle='#2a2620'; c.fillRect(x-s*.15,y-s*.42,s*.3,s*.06);
+  } else if(k==='journal'){ c.fillStyle='#4a3a2a'; c.fillRect(x-s*.3,y-s*.18,s*.6,s*.18); c.fillStyle='#e8dcc0'; c.fillRect(x-s*.24,y-s*.3,s*.48,s*.14); c.strokeRect(x-s*.24,y-s*.3,s*.48,s*.14);
+    c.fillStyle='#7a6a5a'; c.beginPath(); c.arc(x+s*.3,y-s*.1,s*.12,0,7); c.fill();
+  } else if(k==='fissure'){ c.fillStyle='#120c14'; c.beginPath(); c.ellipse(x,y-s*.3,s*.5,s*.3,0,0,7); c.fill(); c.strokeStyle=`rgba(255,120,60,${.5+.3*Math.sin(t/300)})`; c.stroke(); }
+  c.restore();
+}
+// ---------- small helpers ----------
+const inRect=(r,x,y)=>r && x>=r.x && x<r.x+r.w && y>=r.y && y<r.y+r.h;
+function dgOpen(m,x,y,extra){ const t=m.tiles[y]&&m.tiles[y][x]; if(!t||SOLID.has(t)) return false; if(extra&&extra.has(x+','+y)) return false;
+  return !(m.npcs||[]).some(n=>n.x===x&&n.y===y&&!n.hideIf) && !(m.chests||[]).some(c=>c.x===x&&c.y===y) && !(m.signs||[]).some(c=>c.x===x&&c.y===y); }
+function dgReach(m,from,block){ const seen=new Set([from.join(',')]), q=[from];
+  while(q.length){ const [x,y]=q.shift(); for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy, k=nx+','+ny; if(seen.has(k)) continue;
+    const t=m.tiles[ny]&&m.tiles[ny][nx]; if(!t||SOLID.has(t)||(block&&block.has(k))) continue; seen.add(k); q.push([nx,ny]); } }
+  return seen; }
+function dgPath(m,a,b){ const prev={}, q=[a], k0=a.join(','); prev[k0]=null;
+  while(q.length){ const [x,y]=q.shift(); if(x===b[0]&&y===b[1]) break; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx, ny=y+dy, k=nx+','+ny; if(k in prev) continue;
+    const t=m.tiles[ny]&&m.tiles[ny][nx]; if(!t||SOLID.has(t)) continue; prev[k]=x+','+y; q.push([nx,ny]); } }
+  const out=[]; let k=b.join(','); while(k){ out.unshift(k.split(',').map(Number)); k=prev[k]; } return out; }
+const setTile=(m,x,y,ch)=>{ const r=m.tiles[y]; m.tiles[y]=r.slice(0,x)+ch+r.slice(x+1); };
+// a bigger, loopier generator for the new dungeons: more rooms, extra loops, pillars
+function genDungeon2(id, seed, opts){
+  const W=27, H=19, r=rng(seed), g=Array.from({length:H},()=>Array(W).fill('#')), rooms=[];
+  for(let t=0;t<400&&rooms.length<9;t++){ const w=3+Math.floor(r()*5), h=3+Math.floor(r()*3), x=1+Math.floor(r()*(W-w-2)), y=1+Math.floor(r()*(H-h-2));
+    if(rooms.some(o=>x<o.x+o.w+1&&x+w+1>o.x&&y<o.y+o.h+1&&y+h+1>o.y)) continue; rooms.push({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)}); }
+  rooms.sort((a,b)=>(a.cx+a.cy*.3)-(b.cx+b.cy*.3));
+  for(const m of rooms) for(let y=m.y;y<m.y+m.h;y++) for(let x=m.x;x<m.x+m.w;x++) g[y][x]='_';
+  const dig=(a,b)=>{ let x=a.cx,y=a.cy; const hf=r()<.5; const stepX=()=>{ while(x!==b.cx){ if(g[y][x]==='#') g[y][x]='_'; x+=x<b.cx?1:-1; } }, stepY=()=>{ while(y!==b.cy){ if(g[y][x]==='#') g[y][x]='_'; y+=y<b.cy?1:-1; } }; if(hf){ stepX(); stepY(); } else { stepY(); stepX(); } };
+  for(let i=1;i<rooms.length;i++) dig(rooms[i-1],rooms[i]);
+  for(let i=0;i<2&&rooms.length>4;i++){ const a=rooms[1+Math.floor(r()*(rooms.length-3))], b=rooms[Math.floor(r()*(rooms.length-1))]; if(a!==b) dig(a,b); } // loops
+  // pillars in big rooms, only where they never cut the way through
+  for(const m of rooms) if(m.w>=6&&m.h>=4) for(let y=m.y+1;y<m.y+m.h-1;y+=2) for(let x=m.x+1;x<m.x+m.w-1;x+=3) if(r()<.6) g[y][x]='#';
+  const A=rooms[0], Z=rooms[rooms.length-1];
+  const fix=()=>{ const tmp={tiles:g.map(r=>r.join(''))}; const seen=dgReach(tmp,[A.cx,A.cy]); return rooms.every(m=>seen.has(m.cx+','+m.cy)); };
+  if(!fix()) for(const m of rooms) for(let y=m.y;y<m.y+m.h;y++) for(let x=m.x;x<m.x+m.w;x++) g[y][x]='_';
+  g[A.cy][A.cx]='u';
+  const map={ name:opts.name, kind:'dungeon', bg:opts.bg, dark:1, tiles:g.map(r=>r.join('')), enc:opts.enc, _rooms:rooms,
+    warps:[{x:A.cx,y:A.cy,to:opts.up[0],tx:opts.up[1],ty:opts.up[2],stairs:1}], npcs:[], chests:[], signs:[] };
+  const st=[[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>[A.cx+dx,A.cy+dy]).find(([x,y])=>g[y][x]==='_'); map.start=st||[A.cx,A.cy+1];
+  if(opts.down){ g[Z.cy][Z.cx]='d'; map.tiles=g.map(r=>r.join('')); map.warps.push({x:Z.cx,y:Z.cy,to:opts.down,tx:null,ty:null,stairs:1}); }
+  if(opts.boss){ map.npcs.push({ id:opts.boss.id, x:Z.cx, y:Z.cy, sp:opts.boss.sp, big:1, walk:opts.boss.walk, walkH:opts.boss.walkH, name:opts.boss.name||SPECIES[opts.boss.species].n, boss:opts.boss }); }
+  rooms.slice(1,-1).forEach((m,i)=>{ if(i<opts.chests.length){ const c=opts.chests[i]; map.chests.push({ id:id+'_c'+i, x:m.x, y:m.y, item:c[0], qty:c[1], mimic:c[2] }); } });
+  return map;
+}
+// ---------- the feature pass: turns a plain floor into somewhere worth exploring ----------
+function enhanceDungeon(id, f){
+  const m=MAPS[id]; if(!m||!m._rooms) return; const rooms=m._rooms, A=rooms[0], Z=rooms[rooms.length-1], mid=rooms.slice(1,-1);
+  const startK=(m.start||[A.cx,A.cy]);
+  const used=new Set(), noPlace=new Set(); const take=(x,y)=>used.add(x+','+y);
+  const free=(x,y)=>dgOpen(m,x,y,used) && !noPlace.has(x+','+y) && !(m.warps||[]).some(w=>Math.abs(w.x-x)+Math.abs(w.y-y)<2);
+  const spotIn=(rm,pref)=>{ const c=[]; for(let y=rm.y;y<rm.y+rm.h;y++) for(let x=rm.x;x<rm.x+rm.w;x++) if(free(x,y)) c.push([x,y]); if(!c.length) return null;
+    const base=dgReach(m,startK,used).size; const ok=([x,y])=>{ const u=new Set(used); u.add(x+','+y); return dgReach(m,startK,u).size===base-1; };
+    for(let i=c.length-1;i>=0;i--) if(!ok(c[i])) c.splice(i,1); if(!c.length) return null;
+    if(pref==='center') c.sort((a,b)=>Math.abs(a[0]-rm.cx)+Math.abs(a[1]-rm.cy)-(Math.abs(b[0]-rm.cx)+Math.abs(b[1]-rm.cy))); else if(pref==='corner') c.sort((a,b)=>(b[0]+b[1])-(a[0]+a[1])); return c[0]; };
+  // 0) a chest sitting in a doorway walls off the room behind it: slide it somewhere harmless in the same room
+  for(const c of m.chests){ const base=dgReach(m,startK,new Set(m.chests.filter(o=>o!==c).map(o=>o.x+','+o.y)));
+    const withC=dgReach(m,startK,new Set(m.chests.map(o=>o.x+','+o.y))); if(withC.size>=base.size-1) continue;
+    const rm=rooms.find(r=>inRect(r,c.x,c.y))||rooms.find(r=>Math.abs(r.cx-c.x)+Math.abs(r.cy-c.y)<6); if(!rm) continue; const old=[c.x,c.y]; c.x=-9; c.y=-9;
+    const sp=spotIn(rm,'corner'); if(sp){ c.x=sp[0]; c.y=sp[1]; } else { c.x=old[0]; c.y=old[1]; } }
+  // 1) the floor's boss door or stairs sit behind a gate: find a key (SAO) or pull a lever (Zelda-style switch)
+  if(f.gate){
+    const path=dgPath(m,[A.cx,A.cy],[Z.cx,Z.cy]); let gate=null;
+    for(let i=path.length-1;i>0&&!gate;i--){ const [x,y]=path[i]; if(inRect(Z,x,y)) continue; if(!free(x,y)) continue;
+      const seen=dgReach(m,[A.cx,A.cy],new Set([x+','+y])); if(!seen.has(Z.cx+','+Z.cy)) gate=[x,y]; }
+    if(gate){ noPlace.add(gate.join(','));
+      const reach=dgReach(m,[A.cx,A.cy],new Set([gate.join(',')]));
+      const cand=mid.filter(rm=>reach.has(rm.cx+','+rm.cy)); const rm=cand[cand.length-1]||cand[0];
+      const ks=rm&&spotIn(rm,'corner');
+      if(ks){ take(...ks);
+        if(f.gate==='key') m.npcs.push({ id:id+'_key', x:ks[0], y:ks[1], obj:'key', sp:['M2',3], name:f.keyName||'Floor Key', hideIf:g=>DGN.key(id,'key'),
+          onTalk:async()=>{ DGN.set(id,'key'); sfx&&sfx('heal'); await say([`You take the ^${f.keyName||'Floor Key'}^. Somewhere on this floor, a lock is waiting for it.`]); } });
+        else m.npcs.push({ id:id+'_lever', x:ks[0], y:ks[1], obj:'lever', sp:['M2',3], name:'Rusted Lever', on:g=>DGN.key(id,'key'),
+          onTalk:async()=>{ if(DGN.key(id,'key')) return say(["The lever is already down. Somewhere, iron grinds open."]); DGN.set(id,'key'); await say(["You haul on the rusted lever. Far away, chains rattle and something heavy lifts."]); } });
+      }
+      if(ks) m.npcs.push({ id:id+'_gate', x:gate[0], y:gate[1], obj:'gate', sp:['M2',3], name:f.gate==='key'?'Locked Gate':'Iron Portcullis', hideIf:g=>DGN.key(id,'gate'),
+        onTalk:async()=>{ if(!DGN.key(id,'key')) return say([f.gate==='key'?`A heavy gate with a keyhole shaped like a ^${(f.keyName||'Floor Key').toLowerCase()}^. It won't budge.`:"An iron portcullis, lowered all the way. There must be a lever somewhere on this floor."]);
+          DGN.set(id,'gate'); await say([f.gate==='key'?"The key turns. The gate swings open with a long groan.":"The portcullis is up. The way ahead is open."]); } });
+    }
+  }
+  // 2) secret pockets behind cracked walls (Made in Abyss: the deepest treasure is never on the main path)
+  let made=0;
+  for(const rm of mid.concat([A])) { if(made>=(f.secret||0)) break;
+    const edges=[]; for(let x=rm.x;x<rm.x+rm.w;x++){ edges.push([x,rm.y-1,0,-1]); edges.push([x,rm.y+rm.h,0,1]); } for(let y=rm.y;y<rm.y+rm.h;y++){ edges.push([rm.x-1,y,-1,0]); edges.push([rm.x+rm.w,y,1,0]); }
+    for(const [x,y,dx,dy] of edges){ const cells=[1,2,3].map(d=>[x+dx*(d-1),y+dy*(d-1)]); const side=(cx,cy)=>dx?[[cx,cy-1],[cx,cy+1]]:[[cx-1,cy],[cx+1,cy]];
+      const ok=cells.every(([cx,cy])=>cx>0&&cy>0&&m.tiles[cy]&&cx<m.tiles[0].length-1&&cy<m.tiles.length-1&&m.tiles[cy][cx]==='#'&&side(cx,cy).every(([sx,sy])=>m.tiles[sy]&&m.tiles[sy][sx]==='#'))
+        && m.tiles[y+dy*3]&&m.tiles[y+dy*3][x+dx*3]==='#' && free(x-dx,y-dy);
+      if(!ok) continue;
+      cells.forEach(([cx,cy])=>setTile(m,cx,cy,'_')); const [cx1,cy1]=cells[0], [cx3,cy3]=cells[2]; take(cx1,cy1);
+      const loot=(f.loot||[['greatorb',3],['maxpotion',2],['revive',2]])[made%((f.loot||[1,1,1]).length)];
+      m.chests.push({ id:id+'_secret'+made, x:cx3, y:cy3, item:loot[0], qty:loot[1] });
+      m.npcs.push({ id:id+'_crack'+made, x:cx1, y:cy1, obj:'crack', sp:['M2',3], name:'Cracked Wall', hideIf:(k=>g=>DGN.key(id,'crack'+k))(made),
+        onTalk:(k=>async()=>{ await say(["The wall here sounds hollow when you knock. Cold air breathes through the cracks."]); const c=await choose('Break through?',['Smash it','Leave it']);
+          if(c===0){ DGN.set(id,'crack'+k); await say(["The stones crumble away into a narrow pocket nobody has opened in a very long time."]); } })(made) });
+      made++; break; }
+  }
+  // 3) a safe room: a campfire no monster will approach (Dungeon Meshi / DanMachi's safe floors)
+  if(f.camp && mid.length>=2){ let rm=null, sp=null; const order=mid.slice(Math.floor(mid.length/2)).concat(mid.slice(0,Math.floor(mid.length/2))); for(const r of order){ sp=spotIn(r,'center'); if(sp){ rm=r; break; } } if(sp){ take(...sp); m._safe={x:rm.x,y:rm.y,w:rm.w,h:rm.h};
+    m.npcs.push({ id:id+'_fire', x:sp[0], y:sp[1], obj:'fire', sp:['M2',3], name:'Safe-Room Campfire', onTalk:async()=>{ G.team.forEach(healMon); await say(f.campLines||["Someone keeps this fire going. Monsters won't come within sight of it.","You rest a while. Your whole team is restored."]); } }); } }
+  // 4) a monster party: a room that floods with monsters once you step in (DanMachi)
+  if(f.party && mid.length>=3){ const rm=mid.filter(r=>!inRect(m._safe,r.cx,r.cy)).sort((a,b)=>b.w*b.h-a.w*a.h)[0]; if(rm) m._party={ x:rm.x, y:rm.y, w:rm.w, h:rm.h, loot:f.party }; }
+  // 5) traps on the corridors (pits, gas, ambushes)
+  if(f.traps){ const path=dgPath(m,[A.cx,A.cy],[Z.cx,Z.cy]).filter(([x,y])=>!rooms.some(r=>inRect(r,x,y))&&free(x,y)); const tr=[];
+    for(let i=2;i<path.length-1&&tr.length<f.traps;i+=Math.max(3,Math.floor(path.length/(f.traps+1)))){ const [x,y]=path[i]; tr.push({x,y,k:['gas','ambush','pit'][tr.length%3]}); take(x,y); }
+    m._traps=tr; }
+  // 6) a journal from someone who came before
+  if(f.journal&&mid.length){ let rm=null, sp=null; for(const r of mid.concat([A])){ sp=spotIn(r,'corner'); if(sp){ rm=r; break; } } if(sp){ take(...sp); m.npcs.push({ id:id+'_journal', x:sp[0], y:sp[1], obj:'journal', sp:['M2',3], name:'Abandoned Pack', onTalk:()=>say(f.journal) }); } }
+}
+// trap tiles, monster parties and safe rooms react to your steps
+(function(){ const _as=afterStep; afterStep=async function(...a){ const mp=G.map; await _as(...a); if(!G||G.map!==mp) return; const m=curMap();
+  const tr=(m._traps||[]).find(t=>t.x===G.x&&t.y===G.y);
+  if(tr && !DGN.key(G.map,'trap'+tr.x+'_'+tr.y)){ DGN.set(G.map,'trap'+tr.x+'_'+tr.y); HELD=null;
+    if(tr.k==='gas'){ G.team.forEach(t=>{ t.hp=Math.max(1,Math.round(t.hp-stats(t).hp*.15)); }); await say(["*Click.* A pressure plate! Green gas hisses out of the walls.","(Everyone loses some health.)"]); }
+    else if(tr.k==='pit'){ await say(["*The floor gives way!* You slide down a chute and tumble out at the start of the floor."]); await warpTo(G.map,m.start[0],m.start[1]); }
+    else { const e=m.enc&&m.enc.list; if(e){ const top=e.reduce((a,x)=>Math.max(a,x[2]),0); const pk=()=>e[Math.floor(Math.random()*Math.min(3,e.length))][0];
+      await say(["*Click.* A tripwire! Monsters burst out of hidden alcoves on both sides!"]); await startBattle({ kind:'wild', team:[mkMon(pk(),top),mkMon(pk(),top)], bg:m.bg }); } }
+    return; }
+  if(m._party && inRect(m._party,G.x,G.y) && !DGN.key(G.map,'party')){ HELD=null; const e=m.enc.list.filter(x=>x[3]>6), top=m.enc.list.reduce((a,x)=>Math.max(a,x[2]),0), pk=()=>e[Math.floor(Math.random()*e.length)][0];
+    await say(["The moment you step in, the walls start to crawl.","*A MONSTER PARTY!* They pour out of every crack in the room!"]);
+    for(let w=0;w<3;w++){ const r=await startBattle({ kind:'wild', team:[mkMon(pk(),top+(w===2?1:0)),mkMon(pk(),top)], bg:m.bg, noRun:1 }); G.team.forEach(t=>{ if(t.hp<=0) t.hp=1; });
+      if(r==='lose'||r==='run') return; if(w<2) await say([`(Wave ${w+1} of 3 cleared. More are coming!)`]); }
+    DGN.set(G.map,'party'); m._party.loot.forEach(([k,n])=>addItem(k,n));
+    await say(["The last of them falls. In the quiet, you find what they were guarding:",m._party.loot.map(([k,n])=>`${ITEMS[k]?ITEMS[k].n:k} ×${n}`).join(', ')]); }
+}; })();
+// draw the hand-made objects and any traps you've already found
+(function(){ const _dp=drawParty; drawParty=function(ents,c,ox,oy,s,t){ _dp(ents,c,ox,oy,s,t); const m=curMap();
+  (m.npcs||[]).forEach(n=>{ if(!n.obj||!npcVisible(n)) return; ents.push({ y:n.y-.03, d:()=>drawObj(c,n,ox+n.x*s+s/2,oy+n.y*s+s*.95,s,t) }); });
+  (m._traps||[]).forEach(tr=>{ if(!DGN.key(G.map,'trap'+tr.x+'_'+tr.y)) return; ents.push({ y:tr.y-.5, d:()=>{ c.save(); c.globalAlpha=.65; c.fillStyle=tr.k==='gas'?'#6ad46a':tr.k==='pit'?'#120c0c':'#d84a3a'; c.fillRect(ox+tr.x*s+s*.2,oy+tr.y*s+s*.2,s*.6,s*.6); c.restore(); } }); });
+}; })();
+
+// ---------- tower floor tests (Tower of God: each floor tests something different) ----------
+function towerTrial(id, kind, data){
+  const m=MAPS[id]; if(!m) return; const gid=(m.npcs.find(n=>n.trainer)||{}).id; const done=g=>DGN.key(id,'trial')||!!(G&&G.flags['beat_'+gid]);
+  // a wall across the floor: the only way up to the guardian is through the test
+  m.tiles=m.tiles.slice(); const doorXs = kind==='doors' ? [3,5,7] : [5];
+  m.tiles[4]='B'+[...'ooooooooo'].map((_,i)=>doorXs.includes(i+1)?'o':'B').join('')+'B';
+  const open=async(msg)=>{ DGN.set(id,'trial'); await say(msg); };
+  const ambush=async(lvl)=>{ const sp=tamableFor(data.foe||'gale', lvl); await startBattle({ kind:'wild', team:[mkMon(sp,lvl),mkMon(sp,lvl)], bg:m.bg }); G.team.forEach(t=>{ if(t.hp<=0) t.hp=1; }); };
+  if(kind==='riddle'){
+    m.npcs.push({ id:id+'_face', x:5, y:4, obj:'face', sp:['M2',3], name:'The Speaking Stone', hideIf:done, onTalk:async()=>{
+      await say(data.q); const c=await choose(data.ask||'Your answer?', data.opts);
+      if(c===data.a) return open(["The stone's eyes close. With a grinding sigh it sinks into the floor.","\"Climb, then.\""]);
+      await say(["\"Wrong.\" The eyes flare, and the floor's guardians wake to test you instead."]); await ambush(data.lvl); } });
+  }
+  if(kind==='sigils'){
+    const G0=data.glyphs; // [glyph,name] ×3, data.order = indexes in the right order
+    m.npcs.push({ id:id+'_seal', x:5, y:4, obj:'seal', sp:['M2',3], name:'Sealed Ward', hideIf:done, onTalk:()=>say(["A wall of pale light. Three runes on the floor below hum at different pitches."]) });
+    m.npcs.push({ id:id+'_tab', x:8, y:7, obj:'tablet', sp:['M2',3], name:'Old Tablet', onTalk:()=>say(data.hint) });
+    const pos=[[2,6],[5,6],[8,5]];
+    G0.forEach(([gl,nm],i)=>m.npcs.push({ id:id+'_rune'+i, x:pos[i][0], y:pos[i][1], obj:'rune', glyph:gl, sp:['M2',3], name:`Rune of the ${nm}`, lit:g=>done(g)||(g.flags['dg_'+id+'_seq']||'').includes(String(i)),
+      onTalk:async()=>{ if(done()) return say(["The rune is quiet now."]); const seq=(G.flags['dg_'+id+'_seq']||'')+i; const want=data.order.join('');
+        if(want.startsWith(seq)){ G.flags['dg_'+id+'_seq']=seq; if(seq===want){ G.flags['dg_'+id+'_seq']=''; return open(["The third rune rings out, and all three answer together.","The ward of light shatters like glass."]); } return say([`The ^${nm}^ rune lights up and holds its note.`]); }
+        G.flags['dg_'+id+'_seq']=''; await say(["The runes shriek out of tune and go dark. Something stirs in the corners of the room."]); await ambush(data.lvl); } }));
+  }
+  if(kind==='doors'){
+    data.doors.forEach((d,i)=>m.npcs.push({ id:id+'_door'+i, x:doorXs[i], y:4, obj:'door', tint:d.tint, sp:['M2',3], name:d.name, hideIf:g=>i===data.right&&done(g),
+      onTalk:async()=>{ if(DGN.key(id,'door'+i)) return say([d.trap?"The bait door hangs open on a blank stone wall.":"An empty alcove. The real way up is somewhere else."]); if(done()) return say(["You already found the way up."]); await say(d.text); const c=await choose(`Open the ${d.name}?`,['Open it','Leave it']); if(c!==0) return;
+        if(i===data.right) return open(["The door swings open onto a stair. That was the one."]);
+        DGN.set(id,'door'+i); if(d.trap){ await say(["Behind the door: a wall of eyes. The door was bait!"]); await ambush(data.lvl); }
+        else { addItem(d.prize[0],d.prize[1]); await say([`Behind it, only a small alcove, and a forgotten ${ITEMS[d.prize[0]].n}. The door crumbles away, but the wall behind it is solid.`]); } } }));
+    m.npcs.push({ id:id+'_tab', x:2, y:7, obj:'tablet', sp:['M2',3], name:'Carved Warning', onTalk:()=>say(data.hint) });
+  }
+}
+
+// ---------- three new places to fight through ----------
+function buildNewDungeons(){
+  // Act III: the Ossuary Deeps under the Marrowlands
+  MAPS.oss1 = genDungeon2('oss1', 60601, { name:'The Ossuary Deeps B1', bg:'bgx_crypt', up:['marrowlands',8,4], down:'oss2',
+    enc:{ rate:.1, list:[['grimbite',55,58,30],['dreadarmor',55,59,22],['wraithe',56,59,20],['oculus',55,58,15],['lichlord',57,60,10],['goldem',58,60,3]] },
+    chests:[['maxpotion',2],['greatorb',3,1],['revive',2],['rs_shadow',1]] });
+  MAPS.oss2 = genDungeon2('oss2', 60602, { name:'The Ossuary Deeps B2', bg:'bgx_crypt', up:['oss1',null,null],
+    enc:{ rate:.11, list:[['dreadarmor',58,61,26],['wraithe',58,61,22],['lichlord',59,62,20],['grimbite',58,61,16],['boneking',60,62,6],['goldem',60,62,3]] },
+    chests:[['revive',3],['maxpotion',3,1],['greatorb',4],['rs_void',1]],
+    boss:{ id:'boss_ossking', species:'boneking', level:63, sp:SPECIES.boneking.sp, gold:9000, drop:['greatorb',5], name:'The Ossuary King', out:['marrowlands',8,4],
+      intro:["*Bones skitter across the floor and lock together, rib by rib, into a crowned skeleton the size of a house.*","\"Who walks over my children's graves?\""], lose:"*The crown rolls away, and the bones finally lie still.*" } });
+  // Act IV epilogue: the Hollow's Edge, where the islands fell
+  MAPS.hedge1 = genDungeon2('hedge1', 70701, { name:'The Hollow\'s Edge B1', bg:'bgx_thornwood', up:['lakeshore',4,3], down:'hedge2',
+    enc:{ rate:.1, list:[['lichlord',72,75,25],['dreadarmor',72,75,22],['wraithe',73,76,20],['gazer',72,75,18],['goldem',74,76,3]] },
+    chests:[['maxpotion',3],['greatorb',4,1],['revive',3]] });
+  MAPS.hedge2 = genDungeon2('hedge2', 70702, { name:'The Hollow\'s Edge B2', bg:'bgx_thornwood', up:['hedge1',null,null], down:'hedge3',
+    enc:{ rate:.11, list:[['lichlord',74,77,24],['warchief',74,77,22],['astralwyrm',75,78,18],['wraithe',74,77,20],['goldem',76,78,3]] },
+    chests:[['maxpotion',3,1],['greatorb',5],['revive',3]] });
+  MAPS.hedge3 = genDungeon2('hedge3', 70703, { name:'The Hollow\'s Edge B3 — the Rim', bg:'bgx_thornwood', up:['hedge2',null,null],
+    enc:{ rate:.12, list:[['astralwyrm',76,79,24],['lichlord',76,79,22],['warchief',76,79,20],['dreadarmor',77,79,18],['goldem',78,80,3]] },
+    chests:[['maxpotion',4],['greatorb',6,1],['revive',4]],
+    boss:{ id:'boss_ashen', species:'malgrith', level:80, sp:SPECIES.malgrith.sp, gold:30000, drop:['greatorb',10], name:'The Ashen Hunger', out:['lakeshore',4,4],
+      intro:["*Down here the cores that slipped out of the Hollow have found each other.*","*Hundreds of them, fused into one shape of ash and want. It turns toward the warmth of you.*"], lose:"*The shape breaks apart into a hundred quiet sparks, drifting back toward the dark where they belong.*" } });
+  const link=(a,b)=>{ const w=MAPS[a].warps.find(w=>w.to===b), tw=MAPS[b].warps.find(w=>w.to===a); w.tx=tw.x; w.ty=tw.y; w.adj=1; };
+  [['oss1','oss2'],['hedge1','hedge2'],['hedge2','hedge3']].forEach(([a,b])=>{ link(a,b); link(b,a); });
+  ['oss1','hedge1'].forEach(k=>{ MAPS[k].entry=MAPS[k].start; });
+  // Act IV: the Hollowspire in the Gloaming Hills
+  const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
+  MAPS.hspire1 = genTower('hspire1', { els:['Shadow','Void'], bg:'bgx_storm', name:'The Hollowspire 1F', color:'#8a6ad0', down:['gloaming',13,5], up:'hspire2', attendant:1,
+    trainer: tr('hs_a','Watcher Odalys',['R',5],[['wraithe',65],['lichlord',66]],6000,["The Hollowspire was built to watch the hills for the night the Wolf fell.","We missed it. We've been very thorough ever since."],"Thorough. Fine. Go up.",{vest:'#3a2a5a'}) });
+  MAPS.hspire2 = genTower('hspire2', { bg:'bgx_storm', name:'The Hollowspire 2F', color:'#8a6ad0', down:['hspire1',5,2], up:'hspire3',
+    trainer: tr('hs_b','Watcher Kasimir',['R',3],[['dreadarmor',68],['gazer',68],['wraithe',69]],7500,["You solved the doors? Most people open the pretty one.","Let's see if you fight as well as you guess."],"You don't guess. You read. Good.",{vest:'#3a2a5a'}) });
+  MAPS.hspire3 = genTower('hspire3', { bg:'bgx_storm', name:'The Hollowspire — Summit', color:'#8a6ad0', down:['hspire2',5,2], exit:['gloaming',13,5],
+    trainer: tr('hs_m','High Watcher Nyx',['R',8],[['lichlord',71],['astralwyrm',72],['dreadarmor',72],['wraithe',73]],20000,
+      "I have watched these hills for a hundred and ninety years. I watched the Wolf fall. I did nothing. Show me you would have done something.","…You would have. Take the Watcher's Sigil, and don't miss what I missed.",
+      { master:1, vest:'#2a1a4a', tower:'The Hollowspire', color:'#8a6ad0' }) });
+  // the new floors' features
+  enhanceDungeon('oss1',{ gate:'lever', secret:1, traps:3, journal:["A pack, half buried in bone dust. Inside, a hunter's notebook:","\"Day 4. The bones move when you stop looking. Day 5. Found a lever behind the third arch. Day 6. Don't step on the floor plates. Don't step on th\"","The rest of the page is torn away."], loot:[['greatorb',4]] });
+  enhanceDungeon('oss2',{ gate:'key', keyName:'Bone Key', secret:1, camp:1, party:[['maxpotion',3],['greatorb',4]], traps:2, loot:[['revive',3]] });
+  enhanceDungeon('hedge1',{ gate:'lever', secret:1, traps:3, camp:1, journal:["Someone left a camp here, and a note pinned under a stone:","\"The cores down here hum like they're looking for a body. Don't sleep without a fire. — R\""], loot:[['greatorb',5]] });
+  enhanceDungeon('hedge2',{ gate:'key', keyName:'Rim Key', secret:2, traps:3, party:[['maxpotion',4],['greatorb',5]], loot:[['maxpotion',4],['revive',4]] });
+  enhanceDungeon('hedge3',{ gate:'key', keyName:'Ember-Glass Key', secret:1, camp:1, traps:2, loot:[['greatorb',8]], campLines:["The last campfire before the Rim. Somebody carved the white wolf into the stone beside it.","You rest. Your whole team is restored."] });
+  towerTrial('hspire1','sigils',{ glyphs:[['☾','Moon'],['☉','Sun'],['✦','Star']], order:[1,0,2], lvl:66, foe:'wraithe',
+    hint:["The tablet reads:","\"First the one that rises and burns. Then the one that only borrows its light. Last, the one that was here before both.\""] });
+  towerTrial('hspire2','doors',{ right:1, lvl:68, foe:'gazer', hint:["Carved over the three doors:","\"The honest door is the plainest. The gold one smiles too wide. The one that whispers is lying.\""],
+    doors:[ { name:'Golden Door', tint:'#ffd65a', trap:1, text:["A door of polished gold, set with gems. It's beautiful."] },
+            { name:'Plain Door', tint:'#8a7a68', text:["An ordinary wooden door. Scuffed. Used."] },
+            { name:'Whispering Door', tint:'#8a6ad0', prize:['revive',2], text:["A violet door. If you lean close, it whispers that it's the right one."] } ] });
+  // entrances
+  MAPS.marrowlands.npcs.push({ id:'mw_ossuary', x:8, y:3, obj:'fissure', sp:['M2',3], name:'Ossuary Stair', onTalk:async()=>{ const c=await choose('A stair of fused bones leads down into the dark. Go down?',['Go down','Not now']); if(c===0) await warpTo('oss1',MAPS.oss1.start[0],MAPS.oss1.start[1]); } });
+  MAPS.lakeshore.npcs.push({ id:'ls_edge', x:4, y:2, obj:'fissure', sp:['M2',3], name:'The Fissure', hideIf:g=>!g.flags.act4_done, onTalk:async()=>{ const c=await choose('Where the third island fell, the ground split open. Heat breathes up from below. Climb down?',['Climb down','Not now']); if(c===0) await warpTo('hedge1',MAPS.hedge1.start[0],MAPS.hedge1.start[1]); } });
+  MAPS.gloaming.buildings=(MAPS.gloaming.buildings||[]).concat([{ kind:'tower', x:12, y:1, w:3, h:4, door:[13,4], label:'The Hollowspire', to:'hspire1', color:'#8a6ad0' }]);
+}
+// ---------- the old dungeons and towers get the same treatment ----------
+function upgradeOldDungeons(){
+  enhanceDungeon('gloom1',{ gate:'lever', secret:1, traps:2, journal:["A torn pack. Inside, a new adventurer's first notebook:","\"Warden Elric says Gloomroot is 'basically a basement.' Basement my foot. Something keeps taking my socks.\""], loot:[['superpotion',3]] });
+  enhanceDungeon('gloom2',{ gate:'key', keyName:'Mossy Key', secret:1, camp:1, loot:[['greatorb',2]] });
+  enhanceDungeon('crypt1',{ gate:'lever', secret:1, traps:2, camp:1, journal:["Wax-sealed pages, still dry:","\"The crypt floods at high tide in the old town above. Whatever lives in the lowest hall doesn't mind.\""], loot:[['maxpotion',1]] });
+  enhanceDungeon('crypt2',{ gate:'key', keyName:'Drowned Key', secret:1, party:[['maxpotion',2],['greatorb',2]], traps:1, loot:[['revive',2]] });
+  enhanceDungeon('grotto1',{ gate:'lever', secret:1, traps:2, journal:["A lighthouse keeper's log, swollen with salt:","\"The grotto sings at low tide. Ondine says don't answer it.\""], loot:[['greatorb',3]] });
+  enhanceDungeon('grotto2',{ gate:'key', keyName:'Tidewater Key', secret:1, camp:1, party:[['maxpotion',2],['greatorb',3]], loot:[['maxpotion',2]] });
+  enhanceDungeon('bramble1',{ secret:1, traps:3, camp:1, loot:[['greatorb',3]] });
+  enhanceDungeon('bramble2',{ secret:1, party:[['maxpotion',2],['greatorb',3]], loot:[['revive',2]] });
+  towerTrial('spire1','riddle',{ lvl:11, foe:'foxfire', q:["A stone face in the wall opens its eyes.","\"I eat everything and am never full. Give me water and I die. What am I?\""], opts:['A wolf','Fire','The sea'], a:1 });
+  towerTrial('spire2','sigils',{ glyphs:[['🜂','Flame'],['🜁','Smoke'],['🜃','Ash']], order:[0,1,2], lvl:13, foe:'foxfire', hint:["The tablet reads:","\"What burns, then what rises, then what is left.\""] });
+  towerTrial('storm1','doors',{ right:2, lvl:23, foe:'gale', hint:["Scratched under the doors:","\"Lightning never strikes the door that's already been struck.\""],
+    doors:[ { name:'Shining Door', tint:'#f5d02a', trap:1, text:["A bright brass door. Not a scratch on it."] }, { name:'Copper Door', tint:'#c87a3a', prize:['superpotion',2], text:["A copper door, green at the edges."] },
+            { name:'Scorched Door', tint:'#3a3530', text:["A blackened door with a lightning scar down the middle."] } ] });
+  towerTrial('storm2','riddle',{ lvl:25, foe:'gale', q:["The stone face crackles with static.","\"You hear me before you see me, though I come first. What am I?\""], opts:['Lightning','Thunder','Rain'], a:0 });
+  towerTrial('tide1','sigils',{ glyphs:[['≈','Wave'],['◯','Pearl'],['⚓','Anchor']], order:[2,0,1], lvl:36, foe:'bloblet', hint:["The tablet reads:","\"Drop what holds you. Let the water lift. Find what the sea was keeping.\""] });
+  towerTrial('tide2','doors',{ right:0, lvl:38, foe:'bloblet', hint:["Painted beside the doors, faded:","\"The sea leaves salt on everything it touches. Trust what the tide has kissed.\""],
+    doors:[ { name:'Salt-Crusted Door', tint:'#d8e8f0', text:["A door crusted white with dried salt."] }, { name:'Coral Door', tint:'#e87a6a', trap:1, text:["A door grown over with beautiful coral. Wet, somehow."] },
+            { name:'Driftwood Door', tint:'#8a7a5a', prize:['maxpotion',1], text:["A door made of pale driftwood."] } ] });
+}
+(function(){ buildNewDungeons(); upgradeOldDungeons();
+  for(const k in MAPS) (MAPS[k].npcs||[]).forEach(n=>{ if(n.obj) n.invis=1; });
+  // a save made before these changes could be standing where a gate or wall now is: step them back to the floor's start
+  setInterval(()=>{ try{ if(!G||MOVE||TRANS||UI_BUSY) return; const m=curMap(); if(!m) return; const t=tileAt(m,G.x,G.y), n=npcAt(m,G.x,G.y);
+    if((n&&n.obj)||(t==='B'&&m.kind==='tower')){ G.x=m.start[0]; G.y=m.start[1]; } }catch(e){} },1000); })();
+// no wild encounters inside a safe room
+
 // ===================== MAIN =====================
 let BUSY_CLS=false;
 // one bad frame must never stop the game: errors are logged, shown once, and the loop keeps going
@@ -12167,7 +12454,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214232423';   // stamped with a new id on every release
+const BUILD='20261214233909';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

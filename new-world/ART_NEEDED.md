@@ -123,3 +123,7 @@ Everything below is already wired into the game. Until the art exists, the game 
 - Cerberus line: Duskpup, Gravejaw, Threnhowl (Shadow)
 - Winged lion line: Cindercub, Blazewing, Volcanthar (Ember)
 Until art arrives they borrow their element family's sprites.
+
+## Dungeon & tower overhaul (optional art)
+- Hollowspire watchers (currently plain sprites): Watcher Odalys, Watcher Kasimir, High Watcher Nyx — portrait + walk sheet each.
+- Ossuary King and The Ashen Hunger bosses use existing monster sprites; a dedicated boss walk sheet would make them stand out.
