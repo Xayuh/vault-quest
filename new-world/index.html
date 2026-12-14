@@ -8979,7 +8979,7 @@ PARTY.push(
   { id:'ember', name:'Ember Von Ashford', walk:'ember', portrait:'npc_ember', vest:'#a8323a', sp:['R',7], join:g=>g.flags.a3_ch6, gone:g=>false,
     assist:'Scarlet Edge: once a battle, Ember\'s deep-red flame cuts the foe and sets it burning.',
     talk:()=>say(G.flags.act4_done?["My father's back in plate. My queen's on the throne.","…And I'm out here with you. Don't read into it."]:["I told you I'd bring you in myself.","…I'm still deciding where. Keep walking."],'Ember Von Ashford','npc_ember') },
-  { id:'kiyoha', name:'Kiyoha', portrait:'npc_kiyoha', vest:'#c86a3a', sp:['Y',4], join:g=>g.flags.a3_ch6, gone:g=>false,
+  { id:'kiyoha', name:'Kiyoha', walk:'kiyoha', walkH:1.3, portrait:'npc_kiyoha', vest:'#c86a3a', sp:['Y',4], join:g=>g.flags.a3_ch6, gone:g=>false,
     assist:'Foxfire Lullaby: once a battle, Kiyoha\'s song mends a fifth of your health.',
     talk:()=>say(["Nine years I sang that song to a wall.","Now I sing it walking. It's much better walking, little flame."],'Kiyoha','npc_kiyoha') },
 );
@@ -10319,7 +10319,7 @@ MAPS.oldroot.npcs.push(
     talk:["I'm writing it already. A law with a trial in it. Every time.","…Your friend Nyle has opinions about the first page. Loud ones."] },
   { id:'or_ember', x:2, y:4, sp:['R',3], walk:'ember', name:'Ember Von Ashford', portrait:'npc_ember', dir:'right', hideIf:g=>!g.flags.a3_ch6,
     talk:["I'm standing over here. It's not personal.","…I'm still deciding where I stand. Give me a few days."] },
-  { id:'or_kiyoha', x:12, y:6, sp:['R',6], name:'Kiyoha', portrait:'npc_kiyoha', dir:'down', hideIf:g=>!g.flags.a3_ch6,
+  { id:'or_kiyoha', x:12, y:6, sp:['R',6], walk:'kiyoha', walkH:1.3, name:'Kiyoha', portrait:'npc_kiyoha', dir:'down', hideIf:g=>!g.flags.a3_ch6,
     talk:["Nine years I sang that song to a wall. Tonight I sing it to my daughter.","Thank you for opening the door, little flame."] },
   { id:'or_sora', x:8, y:10, sp:['R',6], walk:'sora', name:'Sora', portrait:'npc_sora', dir:'up', hideIf:g=>!g.flags.a3_ch6,
     talk:["Thirty-one people. I'm checking every one of them twice.","You dropped something once, and I picked it up. I'm glad I did."] },
@@ -10331,7 +10331,7 @@ MAPS.oldroot.npcs.push(
     talk:["I flinched at the festival. You didn't.","I'm done flinching."] },
   { id:'or_takumi', x:6, y:8, sp:['R',1], walk:'takumi', name:'Takumi', portrait:'npc_takumi', dir:'right', hideIf:g=>!g.flags.a3_ch6,
     talk:["I'm drawing everyone in the ash. You're next.","Try to smile. You did it once. I have proof."] },
-  { id:'or_riku', x:16, y:8, sp:['R',2], name:'Riku', portrait:'npc_riku', dir:'left', hideIf:g=>!g.flags.a3_ch6,
+  { id:'or_riku', x:16, y:8, sp:['R',2], walk:'riku', name:'Riku', portrait:'npc_riku', dir:'left', hideIf:g=>!g.flags.a3_ch6,
     talk:["Which desk was yours? I asked everyone. Nobody knew.","…I'll remember now. Window seat. Right?"] },
 );
 
@@ -10820,11 +10820,11 @@ MAPS.mistwood.npcs.push(
   MAPS.sylvaris.npcs.push(
     { id:'sy_queen', x:17, y:6, sp:['R',6], walk:'aria', name:'Queen Aria', portrait:'npc_aria_queen', dir:'down', hideIf:g=>!done(g),
       talk:["The crown keeps every people safe. Every people. I'll be reading that line every morning until I stop needing to.","You didn't take the title. Good.","…Stand next to it anyway. I'll know where to find you."] },
-    { id:'sy_ronald', x:18, y:6, sp:['R',3], name:'Commander Ronald', portrait:'npc_ronald', dir:'left', hideIf:g=>!done(g),
+    { id:'sy_ronald', x:18, y:6, sp:['R',3], walk:'ronald', name:'Commander Ronald', portrait:'npc_ronald', dir:'left', hideIf:g=>!done(g),
       talk:["The badge came back with the queen's seal on it. I told her I'd only take it with a trial clause.","She'd already written one."] },
     { id:'sy_ember2', x:16, y:7, sp:['R',7], walk:'ember', name:'Ember Von Ashford', portrait:'npc_ember', dir:'right', hideIf:g=>!done(g),
       talk:["My father's back in plate. My queen's on the throne. And I'm…","…still deciding where I stand. Next to you, mostly. Don't make it weird."] },
-    { id:'sy_mio', x:4, y:10, sp:['R',6], name:'Mio', portrait:'npc_mio', dir:'right', hideIf:g=>!done(g),
+    { id:'sy_mio', x:4, y:10, sp:['R',6], walk:'mio', name:'Mio', portrait:'npc_mio', dir:'right', hideIf:g=>!done(g),
       talk:["I said one \"sorry\" from a classroom doorway. It wasn't enough.","So I'm saying it properly now. I'm sorry, Xayuh. You walked out on your own feet. I'm glad."] },
     { id:'sy_mei', x:5, y:10, sp:['R',6], walk:'mei', name:'Mei', portrait:'npc_mei', dir:'left', hideIf:g=>!done(g),
       talk:["Ithiel's keys are in Greyhold with him. I kept one.","…For the Archive. Luna asked."] },
@@ -12058,7 +12058,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214215833';   // stamped with a new id on every release
+const BUILD='20261214222441';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
