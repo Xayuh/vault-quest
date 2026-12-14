@@ -8975,7 +8975,26 @@ const PARTY = [
     assist:'Father\'s Axe: once a battle, Nyle charges in with his father\'s wood-axe for heavy damage.',
     talk:()=>nyleScene({ name:'Nyle', portrait:'npc_nyle' }) },
 ];
-const partyNow = () => (G && G.flags && G.story!=='walk') ? PARTY.filter(p=>p.join(G) && !p.gone(G)) : [];
+PARTY.push(
+  { id:'ember', name:'Ember Von Ashford', walk:'ember', portrait:'npc_ember', vest:'#a8323a', sp:['R',7], join:g=>g.flags.a3_ch6, gone:g=>false,
+    assist:'Scarlet Edge: once a battle, Ember\'s deep-red flame cuts the foe and sets it burning.',
+    talk:()=>say(G.flags.act4_done?["My father's back in plate. My queen's on the throne.","…And I'm out here with you. Don't read into it."]:["I told you I'd bring you in myself.","…I'm still deciding where. Keep walking."],'Ember Von Ashford','npc_ember') },
+  { id:'kiyoha', name:'Kiyoha', portrait:'npc_kiyoha', vest:'#c86a3a', sp:['Y',4], join:g=>g.flags.a3_ch6, gone:g=>false,
+    assist:'Foxfire Lullaby: once a battle, Kiyoha\'s song mends a fifth of your health.',
+    talk:()=>say(["Nine years I sang that song to a wall.","Now I sing it walking. It's much better walking, little flame."],'Kiyoha','npc_kiyoha') },
+);
+const PARTY_MAX=3;
+// everyone the story says can travel with you right now
+const partyAvail = () => (G && G.flags && G.story!=='walk') ? PARTY.filter(p=>p.join(G) && !p.gone(G)) : [];
+// the (up to 3) you chose to bring; anyone who newly joins slots in if there's room
+function partyNow(){
+  const av=partyAvail(); if(!av.length) return av;
+  if(!G.partySel){ G.partySel=av.slice(0,PARTY_MAX).map(p=>p.id); G.partyKnown=av.map(p=>p.id); }
+  G.partyKnown=G.partyKnown||[];
+  for(const p of av) if(!G.partyKnown.includes(p.id)){ G.partyKnown.push(p.id); if(G.partySel.length<PARTY_MAX) G.partySel.push(p.id); }
+  return av.filter(p=>G.partySel.includes(p.id)).slice(0,PARTY_MAX);
+}
+const inParty = id => partyNow().some(p=>p.id===id);
 // the same people no longer stand around as map NPCs once they travel with you
 [['sanctuary','sun_sanct',g=>g.flags.dragon_gone],['sanctuary','ter_sanct',g=>g.flags.terran_join],['brookhollow','bh_nyle',g=>g.flags.nyle_friend],['mistwood','sune',g=>g.flags.dragon_gone]].forEach(([mp,id,f])=>{
   const n=MAPS[mp] && MAPS[mp].npcs.find(x=>x.id===id); if(!n) return; const h=n.hideIf; n.hideIf=g=>f(g)||(h?h(g):false); });
@@ -8986,14 +9005,14 @@ const TRAIL_N=5;
 (function(){ const _fs=followStep; followStep=function(){ _fs();
   if(!TRAIL || TRAIL.map!==G.map){ TRAIL={ map:G.map, pts:[] }; }
   TRAIL.prev=TRAIL.pts.slice(); TRAIL.pts.unshift({ x:G.x, y:G.y, dir:G.dir }); TRAIL.pts.length=Math.min(TRAIL.pts.length,TRAIL_N); }; })();
-function partySlots(){ const off=follower()?1:0; return partyNow().map((p,i)=>({ p, i:i+off })); }
-function partyPos(slot){ if(!TRAIL || TRAIL.map!==G.map) return null; const a=TRAIL.pts[slot]; if(!a) return null; const b=(TRAIL.prev||[])[slot]||a; return { a, b }; }
+let partySlots=function(){ const off=follower()?1:0; return partyNow().map((p,i)=>({ p, i:i+off })); }
+let partyPos=function(slot){ if(!TRAIL || TRAIL.map!==G.map) return null; const a=TRAIL.pts[slot]; if(!a) return null; const b=(TRAIL.prev||[])[slot]||a; return { a, b }; }
 function drawParty(ents,c,ox,oy,s,t){
   const m=curMap(); if(m.kind==='house'||m.kind==='interior') return;
   for(const {p,i} of partySlots()){ const q=partyPos(i); if(!q) continue; const {a,b}=q; if(a.x===G.x&&a.y===G.y&&!MOVE) continue;
     const k=MOVE?clamp((t-MOVE.t0)/MOVE.dur,0,1):1, fx=b.x+(a.x-b.x)*k, fy=b.y+(a.y-b.y)*k;
     const cx=ox+fx*s+s/2, by=oy+fy*s+s*.95, frame=MOVE&&k<.8&&(a.x!==b.x||a.y!==b.y)?(G.steps%2?1:2):0;
-    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,p.mon?s*.6:s); if(p.mon && walkImg('t_hatchling')) drawPx(c,{walk:'t_hatchling',walkH:1.15},a.dir||'down',frame,cx,by,s); else if(p.mon) drawPxMon(c, monSpr('hatchling'), cx, by, s*.6); else drawPx(c,{ walk:p.walk, walkH:p.walkH, sp:p.sp, vest:p.vest },a.dir||'down',frame,cx,by,s); } }); }
+    ents.push({ y:fy-.02-i*.001, d:()=>{ drawShadow(c,cx,by-s*.05,p.mon?s*.6:s); if(p.mon && walkImg('t_hatchling')) drawPx(c,{walk:'t_hatchling',walkH:1.15},a.dir||'down',frame,cx,by,s); else if(p.mon) drawPxMon(c, monSpr('hatchling'), cx, by, s*.6); else drawPx(c, p._px||(p._px=Object.assign(pxFromSp(p.sp,p.id),{vest:p.vest},p.walk?{walk:p.walk,walkH:p.walkH}:{})),a.dir||'down',frame,cx,by,s); } }); }
 }
 function partyAt(x,y){ for(const {p,i} of partySlots()){ const q=partyPos(i); if(q && q.a.x===x && q.a.y===y) return p; } return null; }
 
@@ -9005,6 +9024,8 @@ async function partyAssist(){
     if(p.id==='sune'){ B.eS.atk=Math.max(-4,B.eS.atk-1); await bMsg(`Sune's fox-fire illusions surround ${mName(E())}! Its Attack fell.`,1200); }
     if(p.id==='terran'){ const h=P(); h.ward=(h.ward||0)+Math.floor(stats(h).hp*.2); bRefresh(); await bMsg(`Terran drives his palm into the ground. Stone rises around ${G.name}! (Ward)`,1200); }
     if(p.id==='hatchling'){ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.1)); hitAnim('e'); await changeHp('e',f,-d); if(!f.st && f.hp>0) f.st='brn'; await bMsg(`The hatchling spits a black ember! ${mName(f)} takes ${d} damage and is burned.`,1200); }
+    if(p.id==='ember'){ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.1)); hitAnim('e'); await changeHp('e',f,-d); if(!f.st && f.hp>0) f.st='brn'; await bMsg(`Ember's blade flares deep red! ${mName(f)} takes ${d} damage and catches fire.`,1200); }
+    if(p.id==='kiyoha'){ const h=P(), st=stats(h), amt=Math.max(1,Math.floor(st.hp*.2)); await changeHp('p',h,Math.min(amt,st.hp-h.hp)); await bMsg(`Kiyoha hums an old lullaby. Warm foxfire mends ${G.name}'s wounds.`,1200); }
     if(p.id==='nyle'){ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.14)); hitAnim('e'); await changeHp('e',f,-d); await bMsg(`Nyle charges in with his father's axe! ${mName(f)} takes ${d} damage.`,1200); }
     break; }
 }
@@ -10824,6 +10845,55 @@ MAPS.mistwood.npcs.push(
 })();
 
 SCENE_ART.push('ash','chronicle','mist','circle4','stones','islands','rootgate','hollow','march','coronation','lake');
+
+// ---------- party: hide map NPCs who are walking with you; pick your three; diamond-or-line formation ----------
+[['oldroot','or_kiyoha','kiyoha'],['oldroot','or_ember','ember'],['sylvaris','sy_ember2','ember']].forEach(([mp,id,pid])=>{
+  const n=MAPS[mp] && MAPS[mp].npcs.find(x=>x.id===id); if(!n) return; const h=n.hideIf; n.hideIf=g=>inParty(pid)||(h?h(g):false); });
+async function choosePartyUI(){
+  const av=partyAvail(); if(!av.length) return;
+  while(true){
+    const sel=G.partySel||[];
+    const opts=av.map(p=>`${sel.includes(p.id)?'✔ ':''}${p.name}`).concat(['Done']);
+    const k=await choose(`Who travels with you? (up to ${PARTY_MAX}) — ${sel.filter(id=>av.some(p=>p.id===id)).length} chosen`,opts);
+    if(k<0||k>=av.length) break;
+    const id=av[k].id;
+    if(sel.includes(id)) G.partySel=sel.filter(x=>x!==id);
+    else if(sel.filter(x=>av.some(p=>p.id===x)).length>=PARTY_MAX) await say([`You can only bring ${PARTY_MAX} along. Send someone home first.`]);
+    else G.partySel=[...sel,id];
+  }
+  FORM=null; save(true);
+}
+(function(){ const _ot=openTeam; openTeam=function(){ _ot(); const sc=[...document.querySelectorAll('.screen')].pop(); if(!sc) return;
+  if(partyAvail().length<=1) return;
+  const body=sc.querySelector('.body'); if(!body) return;
+  const b=el('button','btn gold',`Choose party (${partyNow().length}/${PARTY_MAX})`); b.style.cssText='width:100%;margin:0 0 10px';
+  b.onclick=async()=>{ sc.remove(); await choosePartyUI(); openTeam(); };
+  body.insertBefore(b, body.firstChild); }; })();
+
+// formation: a diamond around your tame where the ground is open; single file on narrow paths
+let FORM=null;
+function formStep(){
+  if(!MOVE || !G) return;
+  const pt=partyNow(), n=pt.length; if(!n){ FORM=null; return; }
+  const m=curMap(), P={x:MOVE.tx,y:MOVE.ty}, C={x:MOVE.fx,y:MOVE.fy};
+  const fx=Math.sign(P.x-C.x), fy=Math.sign(P.y-C.y), sx=-fy, sy=fx;
+  const open=(x,y)=>!(x===P.x&&y===P.y) && !blocked(m,x,y) && !(m.warps||[]).some(w=>w.x===x&&w.y===y);
+  const L={x:C.x+sx,y:C.y+sy}, R={x:C.x-sx,y:C.y-sy}, Bk={x:C.x-fx,y:C.y-fy};
+  const want = n===1?[Bk]:n===2?[L,R]:[L,R,Bk];
+  const indoor = m.kind==='interior'||m.kind==='house';
+  let cur;
+  if(!indoor && (fx||fy) && want.every(q=>open(q.x,q.y))) cur=want.map(q=>({x:q.x,y:q.y,dir:G.dir}));
+  else { const off=follower()?1:0; cur=pt.map((p,i)=>{ const a=TRAIL&&TRAIL.map===G.map?TRAIL.pts[off+i]:null; return a?{x:a.x,y:a.y,dir:a.dir}:null; }); }
+  const prev = (FORM && FORM.map===G.map && FORM.n===n) ? FORM.cur : cur;
+  FORM={ map:G.map, n, cur, prev:prev.map((q,i)=>q||cur[i]) };
+}
+(function(){ const _fs=followStep; followStep=function(){ _fs(); queueMicrotask(formStep); }; })();
+partySlots=function(){ return partyNow().map((p,i)=>({ p, i })); };
+partyPos=function(i){
+  if(FORM && FORM.map===G.map && FORM.cur[i]) return { a:FORM.cur[i], b:FORM.prev[i]||FORM.cur[i] };
+  const off=follower()?1:0; if(!TRAIL || TRAIL.map!==G.map) return null; const a=TRAIL.pts[off+i]; if(!a) return null; const b=(TRAIL.prev||[])[off+i]||a; return { a, b };
+};
+
 // ===================== MAIN =====================
 let BUSY_CLS=false;
 // one bad frame must never stop the game: errors are logged, shown once, and the loop keeps going
@@ -11981,7 +12051,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214213907';   // stamped with a new id on every release
+const BUILD='20261214215014';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
