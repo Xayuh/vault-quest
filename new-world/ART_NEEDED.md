@@ -132,7 +132,7 @@ Until art arrives they borrow their element family's sprites.
 | File | What |
 |---|---|
 | ✅ tiles_gloom_dun · ✅ tiles_crypt_dun · ✅ tiles_grotto_dun · ✅ tiles_ossuary_dun · ✅ tiles_hollow_dun · ✅ tiles_bramble_dun (redone) | Dungeon sheets (4x4, dungeon layout) |
-| tiles_spire_dun · tiles_storm_dun · tiles_tide_dun · tiles_hspire_dun | Tower sheets (4x4, tower layout; cell 12 = carpet runner) |
+| ✅ tiles_spire_dun · ✅ tiles_storm_dun · ✅ tiles_tide_dun · ✅ tiles_hspire_dun | Tower sheets (4x4, tower layout; cell 12 = carpet runner) |
 | objs_dungeon | 4x4 object sheet: gate, levers, key, campfire, cracked wall, runes, 3 doors, speaking stone, ward, pack, plate, dark stair |
 | walk_ossking · walk_ashen · mon_ossking · mon_ashen | Boss walk sheets + battle sprites |
 | npc_seren · npc_corvin · npc_isolde + walks | Hollowspire watchers |
