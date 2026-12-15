@@ -5883,7 +5883,7 @@ function drawDungeonTile(c,t,X,Y,s,m){
   if(RD){ const x=X*s, y=Y*s, T=RD.naturalWidth/4, di=i=>c.drawImage(RD,(i%4)*T,Math.floor(i/4)*T,T,T,x,y,s+.5,s+.5), wall=ch=>ch==='#'||ch==='B', h=hash(X,Y,4);
     if(wall(t)){ const below=tileAt(m,X,Y+1), near=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]].some(([dx,dy])=>{ const q=tileAt(m,X+dx,Y+dy); return !wall(q) && q!=='T'; });
       if(!near){ c.fillStyle='#0d0a0c'; c.fillRect(x,y,s+.5,s+.5); return; }
-      di(!wall(below)&&below!=='T' ? (hash(X,Y,3)<.25?4:0) : 1); return; }
+      di(!wall(below)&&below!=='T' ? (hash(X,Y,3)<.1?11:hash(X,Y,3)<.3?4:0) : 1); return; }
     if(t==='u'||t==='S'){ di(12); return; } if(t==='d'){ di(13); return; }
     di(h<.04?7 : h<.08?5 : h<.2?3 : h<.3?6 : h<.37?8 : h<.44?9 : h<.5?10 : 2); return; }
   const x=X*s, y=Y*s, crypt=m.bg==='bgx_crypt', tower=m.kind==='tower';
@@ -5978,12 +5978,13 @@ const COBBLE = loadImg('art/tiles_cobble.webp?v=1');
 // tiles_<r>_dun.webp  4x4 dungeon sheet: 0 wall face,1 wall top,2 floor,3 floor b,4 wall face deco,5 floor deco,6 floor c,7 floor puddle, 12 stairs up,13 stairs down
 // tiles_<r>_int.webp  4x4 interior sheet in the tiles_interior layout
 // decor_<r>.webp      4x4 prop sheet, keys in REGION[r].deco
+const DUN_V=2;
 const REGION = {
   silver:   { deco:['sv_plaque','sv_milestone','sv_den','sv_wagon','sv_shrine','sv_stump','sv_logs','sv_camp','sv_fence','sv_lantern','sv_cairn','sv_trap','sv_banner','sv_flowers','sv_rocks','sv_cart'] },
   ashen:    { path:3 },
   sylvaris: { deco:['sy_lamp','sy_wolf','sy_banner','sy_stone','sy_bench','sy_fountain','sy_urn','sy_stall','sy_lanternline','sy_statue','sy_wisteria','sy_hedge','sy_crates','sy_notice','sy_planter','sy_guardpost'] },
   weir:     { deco:['wr_lantern','wr_bell','wr_pot','wr_laundry','wr_barrels','wr_crates','wr_grate','wr_ropepost','wr_stall','wr_nets','wr_bunk','wr_pipe','wr_moss','wr_bucket','wr_sign','wr_fishrack'] },
-  bramble:  {}, cistern: {},
+  bramble:  {}, cistern: {}, gloom:{}, crypt:{}, grotto:{}, ossuary:{}, hollow:{},
 };
 const DECO_FALLBACK = { sv_lantern:'lamp', sv_logs:'woodpile', sv_cart:'haycart', sy_lamp:'lamp', sy_bench:'bench', sy_fountain:'fountain', sy_statue:'statue', sy_crates:'crates', sy_notice:'notice', sy_planter:'flowers', wr_lantern:'stonelantern', wr_laundry:'laundry', wr_barrels:'barrels', wr_crates:'crates' };
 Object.assign(DECO_SZ,{ sv_plaque:1.3,sv_milestone:1.1,sv_den:1.4,sv_wagon:1.7,sv_shrine:1.4,sv_stump:1.0,sv_logs:1.4,sv_camp:1.9,sv_fence:1.5,sv_lantern:1.45,sv_cairn:1.1,sv_trap:.9,sv_banner:1.5,sv_flowers:1.1,sv_rocks:1.15,sv_cart:1.6,
@@ -5993,11 +5994,11 @@ const DECO_REG = {}; Object.entries(REGION).forEach(([r,o])=>(o.deco||[]).forEac
 // which regional sheets a map can use, by kind: dungeons use _dun, rooms use _int, everything else the outdoor sheets.
 // Only those are ever requested, so a region never asks for a sheet it has no use for.
 // sheets that actually exist for each region; anything not listed is never requested
-const REG_HAS = { ashen:['base'], silver:['base','road','deco'], sylvaris:['base','road','shore','deco','int'], weir:['base','road','shore','deco','int'], bramble:['dun'], cistern:['dun'] };
+const REG_HAS = { ashen:['base'], silver:['base','road','deco'], sylvaris:['base','road','shore','deco','int'], weir:['base','road','shore','deco','int'], bramble:['dun'], cistern:['dun'], gloom:['dun'], crypt:['dun'], grotto:['dun'], ossuary:['dun'], hollow:['dun'] };
 function regParts(m){ const k=m&&m.kind, want=['dungeon','tower','cave'].includes(k)?['dun']:k==='interior'?['int']:['base','road','shore','deco'];
   const has=REG_HAS[m&&m.region]; return has?want.filter(p=>has.includes(p)):want; }
-function regImg(m,part){ const r=m&&m.region; if(!r || !regParts(m).includes(part)) return null; const f = part==='base'?`tiles_${r}`: part==='deco'?`decor_${r}` : `tiles_${r}_${part}`; const im=loadImg(`art/${f}.webp`); return im.complete&&im.naturalWidth?im:null; }
-function regSig(m){ if(!m||!m.region) return ''; return regParts(m).map(k=>{ const r=m.region, f=k==='base'?`tiles_${r}`:k==='deco'?`decor_${r}`:`tiles_${r}_${k}`, im=loadImg(`art/${f}.webp`); return im.complete ? (im.naturalWidth?'1':'0') : '?'; }).join(''); }
+function regImg(m,part){ const r=m&&m.region; if(!r || !regParts(m).includes(part)) return null; const f = part==='base'?`tiles_${r}`: part==='deco'?`decor_${r}` : `tiles_${r}_${part}`; const im=loadImg(`art/${f}.webp${part==='dun'?'?v='+DUN_V:''}`); return im.complete&&im.naturalWidth?im:null; }
+function regSig(m){ if(!m||!m.region) return ''; return regParts(m).map(k=>{ const r=m.region, f=k==='base'?`tiles_${r}`:k==='deco'?`decor_${r}`:`tiles_${r}_${k}`, im=loadImg(`art/${f}.webp${k==='dun'?'?v='+DUN_V:''}`); return im.complete ? (im.naturalWidth?'1':'0') : '?'; }).join(''); }
 function drawRegionTile(c,img,t,X,Y,s,m){
   const x=X*s, y=Y*s, T=img.naturalWidth/4, h=hash(X,Y,11);
   let idx;
@@ -9195,7 +9196,7 @@ MAPS.oldcistern = genDungeon('oldcistern', 31415, { name:'The Old Cistern', bg:'
 MAPS.oldcistern.entry=MAPS.oldcistern.start;
 // regional tilesets for Act II (see REGION): each map switches to its own art as the files arrive
 Object.entries({ silverroad:'silver', silverroad2:'silver', brookhollow:'ashen', sylvaris_gate:'sylvaris', sylvaris:'sylvaris', weir:'weir',
-  bramble1:'bramble', bramble2:'bramble', oldcistern:'cistern', weir_heal:'weir', weir_mart:'weir', wren_study:'sylvaris', sy_vault:'sylvaris', sy_hall:'sylvaris' }).forEach(([k,r])=>{ if(MAPS[k]) MAPS[k].region=r; });
+  bramble1:'bramble', bramble2:'bramble', oldcistern:'cistern', gloom1:'gloom', gloom2:'gloom', crypt1:'crypt', crypt2:'crypt', grotto1:'grotto', grotto2:'grotto', weir_heal:'weir', weir_mart:'weir', wren_study:'sylvaris', sy_vault:'sylvaris', sy_hall:'sylvaris' }).forEach(([k,r])=>{ if(MAPS[k]) MAPS[k].region=r; });
 { const g=MAPS.oldcistern, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
   let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
   g.npcs.push({ id:'oc_shaft', x:bx, y:by, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran', walk:'terran', hideIf:g=>g.flags.hatched||!g.flags.festival_done, onTalk:()=>cisternShaft() }); }
@@ -11243,6 +11244,7 @@ function buildNewDungeons(){
   const link=(a,b)=>{ const w=MAPS[a].warps.find(w=>w.to===b), tw=MAPS[b].warps.find(w=>w.to===a); w.tx=tw.x; w.ty=tw.y; w.adj=1; };
   [['oss1','oss2'],['hedge1','hedge2'],['hedge2','hedge3']].forEach(([a,b])=>{ link(a,b); link(b,a); });
   ['oss1','hedge1'].forEach(k=>{ MAPS[k].entry=MAPS[k].start; });
+  ['oss1','oss2'].forEach(k=>MAPS[k].region='ossuary'); ['hedge1','hedge2','hedge3'].forEach(k=>MAPS[k].region='hollow');
   // Act IV: the Hollowspire in the Gloaming Hills
   const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
   MAPS.hspire1 = genTower('hspire1', { els:['Shadow','Void'], bg:'bgx_storm', name:'The Hollowspire 1F', color:'#8a6ad0', down:['gloaming',13,5], up:'hspire2', attendant:1,
@@ -12455,7 +12457,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261214234804';   // stamped with a new id on every release
+const BUILD='20261215000038';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
