@@ -8483,10 +8483,10 @@ MAPS.route1.warps.push({ x:0, y:10, to:'brookroad', tx:10, ty:11, req:'dragon_go
 
 // dungeon + lighthouse
 (function(){
-  MAPS.grotto1 = genDungeon2('grotto1', 5, { name:'Drowned Grotto B1', bg:'bgx_crypt', up:['saltmere',17,11], down:'grotto2',
+  MAPS.grotto1 = genDungeon2('grotto1', 5, { name:'Drowned Grotto B1', bg:'bgx_grotto', up:['saltmere',17,11], down:'grotto2',
     enc:{ rate:.1, list:[['clawcrab',36,39,30],['wraithe',36,39,25],['gloop',37,39,15],['oculus',37,40,15],['mimicore',38,40,5],['goldem',38,40,3]] },
     chests:[['maxpotion',2],['greatorb',4,1],['rs_tidal',1]] });
-  MAPS.grotto2 = genDungeon2('grotto2', 12, { name:'Drowned Grotto B2', bg:'bgx_crypt', up:['grotto1',null,null],
+  MAPS.grotto2 = genDungeon2('grotto2', 12, { name:'Drowned Grotto B2', bg:'bgx_grotto', up:['grotto1',null,null],
     enc:{ rate:.11, list:[['wraithe',38,41,28],['oculus',38,41,24],['lichlord',39,41,18],['gloop',39,41,12],['kinggloop',40,41,3],['goldem',40,41,4]] },
     chests:[['revive',2],['maxpotion',2,1],['rs_void',1]],
     boss:{ id:'boss_brinecoil', species:'brinecoil', level:42, sp:['L',0], walk:'brinecoil', gold:3200, drop:['maxpotion',3], out:['saltmere',17,11],
@@ -8498,11 +8498,11 @@ MAPS.route1.warps.push({ x:0, y:10, to:'brookroad', tx:10, ty:11, req:'dragon_go
   const tkR=g2._rooms[1], tkP=(()=>{ for(let y=tkR.y;y<tkR.y+tkR.h;y++) for(let x=tkR.x+tkR.w-1;x>=tkR.x;x--) if(g2.tiles[y][x]==='_' && !(x===tkR.x&&y===tkR.y)) return [x,y]; return [tkR.cx,tkR.cy]; })();
   g2.npcs.push({ id:'takumi_cave', x:tkP[0], y:tkP[1], sp:['R',0], vest:'#3a3a4a', name:'???', portrait:'npc_takumi', walk:'takumi', onTalk:n=>takumiCave(n), hideIf:g=>g.flags.salt_takumi });
   const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
-  MAPS.tide1 = genTower('tide1', { els:['Tidal','Storm'], bg:'bgx_storm', name:'Tidewatch Lighthouse 1F', color:'#2bb3c9', down:['saltmere',13,5], up:'tide2', attendant:1,
+  MAPS.tide1 = genTower('tide1', { els:['Tidal','Storm'], bg:'bgx_tide', name:'Tidewatch Lighthouse 1F', color:'#2bb3c9', down:['saltmere',13,5], up:'tide2', attendant:1,
     trainer: tr('td_a','Keeper Bryn',['R',6],[['bloblet',38],['clawcrab',39]],1800,["Light's for ships, not Hollowborn. But the Harbormaster says anyone can climb.","She also says to hit you hard. So."],"You took that like a breakwater takes a wave.",{portrait:'npc_bryn',walk:'bryn'}) });
-  MAPS.tide2 = genTower('tide2', { bg:'bgx_storm', name:'Tidewatch Lighthouse 2F', color:'#2bb3c9', down:['tide1',5,2], up:'tide3',
+  MAPS.tide2 = genTower('tide2', { bg:'bgx_tide', name:'Tidewatch Lighthouse 2F', color:'#2bb3c9', down:['tide1',5,2], up:'tide3',
     trainer: tr('td_b','Keeper Ondine',['R',8],[['voltwing',40],['gloop',40],['wraithe',41]],2100,["The heroes from Sylvaris climbed this far yesterday. The one with the golden sword laughed at my lamp.","You're not laughing. Good. Then fight me properly."],"Go up. She's already watching the storm for you.",{portrait:'npc_ondine',walk:'ondine'}) });
-  MAPS.tide3 = genTower('tide3', { bg:'bgx_storm', name:'Tidewatch Lighthouse — Summit', color:'#2bb3c9', down:['tide2',5,2], exit:['saltmere',13,5],
+  MAPS.tide3 = genTower('tide3', { bg:'bgx_tide', name:'Tidewatch Lighthouse — Summit', color:'#2bb3c9', down:['tide2',5,2], exit:['saltmere',13,5],
     trainer: tr('td_m','Harbormaster Corsa',['R',3],[['clawcrab',42],['voltwing',42],['kinggloop',43],['leviathan',44]],5000,
       ["I'm Corsa. I keep the light, and the light keeps the ships off the rocks.","Some folk say a Hollowborn is a rock. Let's see if you sink ships, or guide them."],
       "The sea doesn't lie, and neither does a fight. Take the Tide Crest.",
@@ -11026,7 +11026,17 @@ const DGN = {
   set:(id,k)=>{ G.flags['dg_'+id+'_'+k]=1; save(true); },
 };
 // ---------- the interactables are drawn by hand so they read at a glance ----------
+const OBJIMG=loadImg('art/objs_dungeon.webp?v=1');
+const OBJ_CELL={ gate:0, key:3, fire:4, crack:5, face:11, seal:12, journal:13, fissure:15, tablet:null };
+const OBJ_SIZE={ gate:1.35, door:1.35, face:1.25, crack:1.15, seal:1.35, fissure:1.2, journal:1.0, lever:.95, key:1.05, fire:1.0, rune:1.0 };
+function objCell(n){ const k=n.obj; if(k==='lever') return n.on&&n.on(G)?2:1; if(k==='rune') return n.lit&&n.lit(G)?7:6;
+  if(k==='door'){ const nm=n.name||''; return /Gold|Shining|Coral/.test(nm)?8:/Whisper|Violet/.test(nm)?10:9; } return OBJ_CELL[k]; }
 function drawObj(c,n,cx,by,s,t){
+  if(OBJIMG.complete&&OBJIMG.naturalWidth){ const ci=objCell(n); if(ci!=null){ const T=OBJIMG.naturalWidth/4, z=(OBJ_SIZE[n.obj]||1)*s, bob=n.obj==='key'?Math.sin(t/250)*s*.04:0;
+    if(n.obj==='fire'){ const g=c.createRadialGradient(cx,by-s*.4,0,cx,by-s*.4,s*2.2); g.addColorStop(0,'rgba(255,190,90,.28)'); g.addColorStop(1,'rgba(255,190,90,0)'); c.fillStyle=g; c.fillRect(cx-s*2.2,by-s*2.6,s*4.4,s*4.4); }
+    if(n.obj==='seal'){ c.save(); c.globalAlpha=.75+.2*Math.sin(t/300); }
+    c.drawImage(OBJIMG,(ci%4)*T,Math.floor(ci/4)*T,T,T,cx-z/2,by-z+bob+s*.05,z,z);
+    if(n.obj==='seal') c.restore(); return; } }
   const k=n.obj, x=cx, y=by;
   c.save(); c.lineWidth=Math.max(1.5,s*.06); c.strokeStyle='#1a1410';
   if(k==='gate'||k==='seal'){ // iron bars or a glowing ward
@@ -11182,7 +11192,7 @@ function enhanceDungeon(id, f){
 // draw the hand-made objects and any traps you've already found
 (function(){ const _dp=drawParty; drawParty=function(ents,c,ox,oy,s,t){ _dp(ents,c,ox,oy,s,t); const m=curMap();
   (m.npcs||[]).forEach(n=>{ if(!n.obj||!npcVisible(n)) return; ents.push({ y:n.y-.03, d:()=>drawObj(c,n,ox+n.x*s+s/2,oy+n.y*s+s*.95,s,t) }); });
-  (m._traps||[]).forEach(tr=>{ if(!DGN.key(G.map,'trap'+tr.x+'_'+tr.y)) return; ents.push({ y:tr.y-.5, d:()=>{ c.save(); c.globalAlpha=.65; c.fillStyle=tr.k==='gas'?'#6ad46a':tr.k==='pit'?'#120c0c':'#d84a3a'; c.fillRect(ox+tr.x*s+s*.2,oy+tr.y*s+s*.2,s*.6,s*.6); c.restore(); } }); });
+  (m._traps||[]).forEach(tr=>{ if(!DGN.key(G.map,'trap'+tr.x+'_'+tr.y)) return; ents.push({ y:tr.y-.5, d:()=>{ if(OBJIMG.complete&&OBJIMG.naturalWidth){ const T=OBJIMG.naturalWidth/4; c.save(); c.globalAlpha=.9; c.drawImage(OBJIMG,2*T,3*T,T,T,ox+tr.x*s+s*.05,oy+tr.y*s+s*.05,s*.9,s*.9); c.restore(); return; } c.save(); c.globalAlpha=.65; c.fillStyle=tr.k==='gas'?'#6ad46a':tr.k==='pit'?'#120c0c':'#d84a3a'; c.fillRect(ox+tr.x*s+s*.2,oy+tr.y*s+s*.2,s*.6,s*.6); c.restore(); } }); });
 }; })();
 
 // ---------- tower floor tests (Tower of God: each floor tests something different) ----------
@@ -11220,27 +11230,30 @@ function towerTrial(id, kind, data){
 }
 
 // ---------- three new places to fight through ----------
+SPECIES.ossking=Object.assign({},SPECIES.boneking,{ n:'The Ossuary King', boss:1, cr:0, xp:420, b:{hp:120,atk:108,def:100,spd:58}, L:[[1,'voidrend'],[1,'scratch'],[1,'harden'],[1,'nightmare']] });
+SPECIES.ashen=Object.assign({},SPECIES.malgrith,{ n:'The Ashen Hunger', t:'Void', boss:1, cr:0, xp:600, b:{hp:150,atk:118,def:96,spd:72} });
+[['ossking','mon_ossking'],['ashen','mon_ashen']].forEach(([id,f])=>{ const im=new Image(); im.onload=()=>{ SHEETS[f]={ src:`art/${f}.webp`, c:1, r:1 }; SPECIES[id].sp=[f,0]; }; im.src=`art/${f}.webp`; });
 function buildNewDungeons(){
   // Act III: the Ossuary Deeps under the Marrowlands
-  MAPS.oss1 = genDungeon2('oss1', 7, { name:'The Ossuary Deeps B1', bg:'bgx_crypt', up:['marrowlands',8,4], down:'oss2',
+  MAPS.oss1 = genDungeon2('oss1', 7, { name:'The Ossuary Deeps B1', bg:'bgx_ossuary', up:['marrowlands',8,4], down:'oss2',
     enc:{ rate:.1, list:[['grimbite',55,58,30],['dreadarmor',55,59,22],['wraithe',56,59,20],['oculus',55,58,15],['lichlord',57,60,10],['goldem',58,60,3]] },
     chests:[['maxpotion',2],['greatorb',3,1],['revive',2],['rs_shadow',1]] });
-  MAPS.oss2 = genDungeon2('oss2', 13, { name:'The Ossuary Deeps B2', bg:'bgx_crypt', up:['oss1',null,null],
+  MAPS.oss2 = genDungeon2('oss2', 13, { name:'The Ossuary Deeps B2', bg:'bgx_ossuary', up:['oss1',null,null],
     enc:{ rate:.11, list:[['dreadarmor',58,61,26],['wraithe',58,61,22],['lichlord',59,62,20],['grimbite',58,61,16],['boneking',60,62,6],['goldem',60,62,3]] },
     chests:[['revive',3],['maxpotion',3,1],['greatorb',4],['rs_void',1]],
-    boss:{ id:'boss_ossking', species:'boneking', level:63, sp:SPECIES.boneking.sp, gold:9000, drop:['greatorb',5], name:'The Ossuary King', out:['marrowlands',8,4],
+    boss:{ id:'boss_ossking', species:'ossking', level:63, sp:SPECIES.boneking.sp, walk:'ossking', walkH:2.2, gold:9000, drop:['greatorb',5], name:'The Ossuary King', out:['marrowlands',8,4],
       intro:["*Bones skitter across the floor and lock together, rib by rib, into a crowned skeleton the size of a house.*","\"Who walks over my children's graves?\""], lose:"*The crown rolls away, and the bones finally lie still.*" } });
   // Act IV epilogue: the Hollow's Edge, where the islands fell
-  MAPS.hedge1 = genDungeon2('hedge1', 8, { name:'The Hollow\'s Edge B1', bg:'bgx_thornwood', up:['lakeshore',4,3], down:'hedge2',
+  MAPS.hedge1 = genDungeon2('hedge1', 8, { name:'The Hollow\'s Edge B1', bg:'bgx_hollowedge', up:['lakeshore',4,3], down:'hedge2',
     enc:{ rate:.1, list:[['lichlord',72,75,25],['dreadarmor',72,75,22],['wraithe',73,76,20],['gazer',72,75,18],['goldem',74,76,3]] },
     chests:[['maxpotion',3],['greatorb',4,1],['revive',3]] });
-  MAPS.hedge2 = genDungeon2('hedge2', 9, { name:'The Hollow\'s Edge B2', bg:'bgx_thornwood', up:['hedge1',null,null], down:'hedge3',
+  MAPS.hedge2 = genDungeon2('hedge2', 9, { name:'The Hollow\'s Edge B2', bg:'bgx_hollowedge', up:['hedge1',null,null], down:'hedge3',
     enc:{ rate:.11, list:[['lichlord',74,77,24],['warchief',74,77,22],['astralwyrm',75,78,18],['wraithe',74,77,20],['goldem',76,78,3]] },
     chests:[['maxpotion',3,1],['greatorb',5],['revive',3]] });
-  MAPS.hedge3 = genDungeon2('hedge3', 14, { name:'The Hollow\'s Edge B3 — the Rim', bg:'bgx_thornwood', up:['hedge2',null,null],
+  MAPS.hedge3 = genDungeon2('hedge3', 14, { name:'The Hollow\'s Edge B3 — the Rim', bg:'bgx_hollowedge', up:['hedge2',null,null],
     enc:{ rate:.12, list:[['astralwyrm',76,79,24],['lichlord',76,79,22],['warchief',76,79,20],['dreadarmor',77,79,18],['goldem',78,80,3]] },
     chests:[['maxpotion',4],['greatorb',6,1],['revive',4]],
-    boss:{ id:'boss_ashen', species:'malgrith', level:80, sp:SPECIES.malgrith.sp, gold:30000, drop:['greatorb',10], name:'The Ashen Hunger', out:['lakeshore',4,4],
+    boss:{ id:'boss_ashen', species:'ashen', level:80, sp:SPECIES.malgrith.sp, walk:'ashen', walkH:2.4, gold:30000, drop:['greatorb',10], name:'The Ashen Hunger', out:['lakeshore',4,4],
       intro:["*Down here the cores that slipped out of the Hollow have found each other.*","*Hundreds of them, fused into one shape of ash and want. It turns toward the warmth of you.*"], lose:"*The shape breaks apart into a hundred quiet sparks, drifting back toward the dark where they belong.*" } });
   const link=(a,b)=>{ const w=MAPS[a].warps.find(w=>w.to===b), tw=MAPS[b].warps.find(w=>w.to===a); w.tx=tw.x; w.ty=tw.y; w.adj=1; };
   [['oss1','oss2'],['hedge1','hedge2'],['hedge2','hedge3']].forEach(([a,b])=>{ link(a,b); link(b,a); });
@@ -11248,11 +11261,11 @@ function buildNewDungeons(){
   ['oss1','oss2'].forEach(k=>MAPS[k].region='ossuary'); ['hedge1','hedge2','hedge3'].forEach(k=>MAPS[k].region='hollow');
   // Act IV: the Hollowspire in the Gloaming Hills
   const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
-  MAPS.hspire1 = genTower('hspire1', { els:['Shadow','Void'], bg:'bgx_storm', name:'The Hollowspire 1F', color:'#8a6ad0', down:['gloaming',13,5], up:'hspire2', attendant:1,
+  MAPS.hspire1 = genTower('hspire1', { els:['Shadow','Void'], bg:'bgx_hollowspire', name:'The Hollowspire 1F', color:'#8a6ad0', down:['gloaming',13,5], up:'hspire2', attendant:1,
     trainer: tr('hs_a','Watcher Seren',['R',5],[['wraithe',65],['lichlord',66]],6000,["The Hollowspire was built to watch the hills for the night the Wolf fell.","We missed it. We've been very thorough ever since."],"Thorough. Fine. Go up.",{vest:'#3a2a5a'}) });
-  MAPS.hspire2 = genTower('hspire2', { bg:'bgx_storm', name:'The Hollowspire 2F', color:'#8a6ad0', down:['hspire1',5,2], up:'hspire3',
+  MAPS.hspire2 = genTower('hspire2', { bg:'bgx_hollowspire', name:'The Hollowspire 2F', color:'#8a6ad0', down:['hspire1',5,2], up:'hspire3',
     trainer: tr('hs_b','Watcher Corvin',['R',3],[['dreadarmor',68],['gazer',68],['wraithe',69]],7500,["You solved the doors? Most people open the pretty one.","Let's see if you fight as well as you guess."],"You don't guess. You read. Good.",{vest:'#3a2a5a'}) });
-  MAPS.hspire3 = genTower('hspire3', { bg:'bgx_storm', name:'The Hollowspire — Summit', color:'#8a6ad0', down:['hspire2',5,2], exit:['gloaming',13,5],
+  MAPS.hspire3 = genTower('hspire3', { bg:'bgx_hollowspire', name:'The Hollowspire — Summit', color:'#8a6ad0', down:['hspire2',5,2], exit:['gloaming',13,5],
     trainer: tr('hs_m','High Watcher Isolde',['R',8],[['lichlord',71],['astralwyrm',72],['dreadarmor',72],['wraithe',73]],20000,
       "I have watched these hills for a hundred and ninety years. I watched the Wolf fall. I did nothing. Show me you would have done something.","…You would have. Take the Watcher's Sigil, and don't miss what I missed.",
       { master:1, vest:'#2a1a4a', tower:'The Hollowspire', color:'#8a6ad0' }) });
@@ -12460,7 +12473,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261215000623';   // stamped with a new id on every release
+const BUILD='20261215002328';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
