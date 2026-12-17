@@ -11262,13 +11262,13 @@ function buildNewDungeons(){
   // Act IV: the Hollowspire in the Gloaming Hills
   const tr=(id,name,sp,team,gold,intro,lose,extra)=>Object.assign({ id, name, sp, trainer:{ team, gold, intro, lose } }, extra||{});
   MAPS.hspire1 = genTower('hspire1', { els:['Shadow','Void'], bg:'bgx_hollowspire', name:'The Hollowspire 1F', color:'#8a6ad0', down:['gloaming',13,5], up:'hspire2', attendant:1,
-    trainer: tr('hs_a','Watcher Seren',['R',5],[['wraithe',65],['lichlord',66]],6000,["The Hollowspire was built to watch the hills for the night the Wolf fell.","We missed it. We've been very thorough ever since."],"Thorough. Fine. Go up.",{vest:'#3a2a5a'}) });
+    trainer: tr('hs_a','Watcher Seren',['R',5],[['wraithe',65],['lichlord',66]],6000,["The Hollowspire was built to watch the hills for the night the Wolf fell.","We missed it. We've been very thorough ever since."],"Thorough. Fine. Go up.",{vest:'#3a2a5a',portrait:'npc_seren'}) });
   MAPS.hspire2 = genTower('hspire2', { bg:'bgx_hollowspire', name:'The Hollowspire 2F', color:'#8a6ad0', down:['hspire1',5,2], up:'hspire3',
-    trainer: tr('hs_b','Watcher Corvin',['R',3],[['dreadarmor',68],['gazer',68],['wraithe',69]],7500,["You solved the doors? Most people open the pretty one.","Let's see if you fight as well as you guess."],"You don't guess. You read. Good.",{vest:'#3a2a5a'}) });
+    trainer: tr('hs_b','Watcher Merrick',['R',3],[['dreadarmor',68],['gazer',68],['wraithe',69]],7500,["You solved the doors? Most people open the pretty one.","Let's see if you fight as well as you guess."],"You don't guess. You read. Good.",{vest:'#3a2a5a',portrait:'npc_merrick'}) });
   MAPS.hspire3 = genTower('hspire3', { bg:'bgx_hollowspire', name:'The Hollowspire — Summit', color:'#8a6ad0', down:['hspire2',5,2], exit:['gloaming',13,5],
     trainer: tr('hs_m','High Watcher Isolde',['R',8],[['lichlord',71],['astralwyrm',72],['dreadarmor',72],['wraithe',73]],20000,
       "I have watched these hills for a hundred and ninety years. I watched the Wolf fall. I did nothing. Show me you would have done something.","…You would have. Take the Watcher's Sigil, and don't miss what I missed.",
-      { master:1, vest:'#2a1a4a', tower:'The Hollowspire', color:'#8a6ad0' }) });
+      { master:1, vest:'#2a1a4a', portrait:'npc_isolde', tower:'The Hollowspire', color:'#8a6ad0' }) });
   // the new floors' features
   enhanceDungeon('oss1',{ gate:'lever', secret:2, traps:3, camp:1, party:[['maxpotion',3],['greatorb',3]], journal:["A pack, half buried in bone dust. Inside, a hunter's notebook:","\"Day 4. The bones move when you stop looking. Day 5. Found a lever behind the third arch. Day 6. Don't step on the floor plates. Don't step on th\"","The rest of the page is torn away."], loot:[['greatorb',4]] });
   enhanceDungeon('oss2',{ gate:'key', keyName:'Bone Key', secret:2, journal:["Bone dust, and a hunter's hand-drawn map. One room is circled: \"the KING sleeps here. DON'T wake him for less than an army.\""], camp:1, party:[['maxpotion',3],['greatorb',4]], traps:2, loot:[['revive',3]] });
@@ -12473,7 +12473,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261215002328';   // stamped with a new id on every release
+const BUILD='20261217000846';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
