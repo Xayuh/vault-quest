@@ -395,7 +395,8 @@ body.land #ftcard{top:calc(max(10px,env(safe-area-inset-top)) + 92px);right:max(
 .sock.full{border-style:solid;border-color:#c9953e88}
 .sock i{width:24px;height:24px;border-radius:50%;border:2px dashed #ffffff55;display:inline-block}
 .tree{position:relative;margin:6px 0 14px;padding:10px 8px 12px;border-radius:14px;background:linear-gradient(#1a0e0a70,#12080690),var(--art) center/cover;border:1px solid #c9953e44;overflow:hidden}
-.tree.off{opacity:.65}
+.tree.off{filter:saturate(.55)}
+.tree.off .tn{border-style:dashed}
 .tree-trunk{display:flex;flex-direction:column;align-items:center;gap:0;position:relative}
 .tree-trunk .tn{width:min(78%,300px)}
 .tree-trunk .tn+.tn{margin-top:14px}
@@ -405,13 +406,13 @@ body.land #ftcard{top:calc(max(10px,env(safe-area-inset-top)) + 92px);right:max(
 .tree-path{display:flex;flex-direction:column;gap:14px;position:relative}
 .tree-path .tn+.tn:before{content:'';position:absolute;left:50%;top:-16px;width:4px;height:16px;margin-left:-2px;background:#8a5a2a}
 .tree-path.chosen .tn.own+.tn:before,.tree-trunk .tn.own+.tn:before{background:#f3c86b;box-shadow:0 0 6px #f3c86b}
-.tree-path.closed{opacity:.38;filter:grayscale(.8)}
+.tree-path.closed{filter:grayscale(.8) brightness(.7)}
 .tp-h{text-align:center;font-size:11px;color:#e8d6b0;margin-bottom:-6px}.tp-h b{display:block;font-family:Georgia,serif;font-size:13.5px;color:#f3c86b}
-.tn{position:relative;padding:8px 8px 8px;border-radius:12px;background:#2a1712e8;border:2px solid #4a2e1c;text-align:center}
-.tn.big{border-color:#8a6a3a;background:#3a2214f0}
-.tn.own{border-color:#f3c86b;background:#4a2e14f0;box-shadow:0 0 10px #f3c86b40}
+.tn{position:relative;padding:8px 8px 8px;border-radius:12px;background:#2a1712;border:2px solid #4a2e1c;text-align:center}
+.tn.big{border-color:#8a6a3a;background:#3a2214}
+.tn.own{border-color:#f3c86b;background:#4a2e14;box-shadow:0 0 10px #f3c86b40}
 .tn.next{border-color:#ffd36a;box-shadow:0 0 14px #ffd36a55}
-.tn.lock{opacity:.6}
+.tn.lock{color:#b8a88e}.tn.lock .tn-orb{opacity:.7}
 .tn-orb{width:28px;height:28px;margin:-20px auto 3px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;background:#1b0f0a;border:2.5px solid #5a3a22;color:#c9b9a0}
 .tn.big .tn-orb{border-color:#c9953e;color:#ffd36a}
 .tn.own .tn-orb{background:#c9953e;border-color:#ffe39a;color:#2a1508}
@@ -12482,7 +12483,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261217052810';   // stamped with a new id on every release
+const BUILD='20261217053457';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
