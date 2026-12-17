@@ -429,6 +429,11 @@ body.land #ftcard{top:calc(max(10px,env(safe-area-inset-top)) + 92px);right:max(
 .tree.up .tree-path .tp-h{margin-top:2px}
 .ttfoot{flex:none;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:2px solid #c9953e;background:linear-gradient(#2a0f0a,#160806);box-shadow:0 -6px 14px #0008}
 .ttfoot .tt-tabs{margin:0}
+.tt-pts{display:flex;align-items:center;gap:10px;margin:0 2px 8px;font-size:14px;color:#e8dcc0}
+.tt-pts b{font-weight:900;font-size:16px}
+.tt-pts-m{flex:1;height:8px;border-radius:5px;background:#0006;border:1px solid #c9953e66;overflow:hidden}
+.tt-pts-m i{display:block;height:100%;background:linear-gradient(90deg,#c9953e,#ffd36a)}
+.tt-pts-l,.tt-pts-r{white-space:nowrap}
 .rkb{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:10px;font-family:Georgia,serif;font-weight:900;color:#1a0b06;background:radial-gradient(circle at 35% 30%,#fff8,var(--c) 55%);border:2px solid #fff6;box-shadow:0 0 10px var(--c)}
 .bounty{margin-bottom:8px}
 .bk{font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:8px;background:#5a3a1a;color:#ffd59a;letter-spacing:.5px}
@@ -3173,7 +3178,9 @@ function openTrees(tab){
     head.style.marginBottom='8px'; sc.body.appendChild(head);
     const tabs=el('div','tt-tabs');
     [['race','Race'],['style','Weapon'],['skill','Skills'],['moves','Moves']].forEach(([k,n])=>{ const b=el('div','tt-tab'+(cur===k?' on':''),n); b.onclick=()=>{ cur=k; draw(); sc.body.scrollTop=cur==='moves'?0:sc.body.scrollHeight; }; tabs.appendChild(b); });
-    let foot=sc.s.querySelector(':scope > .ttfoot'); if(!foot){ foot=el('div','ttfoot'); sc.s.appendChild(foot); } foot.innerHTML=''; foot.appendChild(tabs);
+    let foot=sc.s.querySelector(':scope > .ttfoot'); if(!foot){ foot=el('div','ttfoot'); sc.s.appendChild(foot); } foot.innerHTML='';
+    { const used=treeSpent(), tot=pts+used; const bar=el('div','tt-pts',`<div class="tt-pts-l" style="color:${pts>0?'#ffd36a':'#c9b9a0'}">${ui2(8,20,'vertical-align:-4px;margin-right:4px')}<b>${pts}</b> to spend</div><div class="tt-pts-m"><i style="width:${tot?Math.round(used/tot*100):0}%"></i></div><div class="tt-pts-r">Used <b>${used}/${tot}</b></div>`); foot.appendChild(bar); }
+    foot.appendChild(tabs);
     if(cur==='race'){ const R=RACE_TREES[raceIdx()]; sc.body.appendChild(el('div','tt-title',R.n)); drawTree('race',raceIdx(),true,'race_'+['elf','wolf','dragon','cat','fairy'][raceIdx()]); }
     if(cur==='style'){
       const row=el('div','tt-styles');
@@ -12475,7 +12482,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261217052522';   // stamped with a new id on every release
+const BUILD='20261217052810';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
