@@ -395,8 +395,9 @@ body.land #ftcard{top:calc(max(10px,env(safe-area-inset-top)) + 92px);right:max(
 .sock.full{border-style:solid;border-color:#c9953e88}
 .sock i{width:24px;height:24px;border-radius:50%;border:2px dashed #ffffff55;display:inline-block}
 .tree{position:relative;margin:6px 0 14px;padding:10px 8px 12px;border-radius:14px;background:linear-gradient(#1a0e0a70,#12080690),var(--art) center/cover;border:1px solid #c9953e44;overflow:hidden}
-.tree.off{filter:saturate(.55)}
+.tree.off{filter:grayscale(1) brightness(.9)}
 .tree.off .tn{border-style:dashed}
+.tt-chip:not(.eq) .uic,.tt-chip:not(.eq) img{filter:grayscale(1)}
 .tree-trunk{display:flex;flex-direction:column;align-items:center;gap:0;position:relative}
 .tree-trunk .tn{width:min(78%,300px)}
 .tree-trunk .tn+.tn{margin-top:14px}
@@ -12483,7 +12484,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261217053457';   // stamped with a new id on every release
+const BUILD='20261217145936';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
