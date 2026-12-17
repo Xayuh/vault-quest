@@ -5422,7 +5422,7 @@ function menuGroups(){
   return [
     { k:'party', t:'Hollowborn', ic:ui2(14,52), sub:'Gear · Skills · Team', tabs:[['Gear',openHollowborn],['Skill Tree',()=>openTrees()],['Skills',openSkills],['Team',openTeam]] },
     { k:'bag', t:'Bag', ic:uiIcon(1,52), sub:'Items · Gear · Materials'+(hasSkill('cook')?' · Cooking':''), tabs:[['Bag',()=>openBag()]].concat(hasSkill('cook')?[['Cooking',openCooking]]:[]) },
-    { k:'journal', t:'Journal'+(qd?' <b class="dq-dot">'+qd+'</b>':''), ic:menuIc(0,'<span class="uic" style="width:52px;height:52px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>'), sub:'Quests · Monsters · Crests · Types', tabs:[['Quests',openQuests],['Monster Log',openDex],['Crests',openCrests],['Type Chart',openTypeChart]] },
+    { k:'journal', t:'Journal'+(qd?' <b class="dq-dot">'+qd+'</b>':''), ic:menuIc(0,'<span class="uic" style="width:52px;height:52px;background:url(art/questicon.webp?v=2) center/contain no-repeat"></span>'), sub:'Quests · Monsters · Crests · Dungeons · Types', tabs:[['Quests',openQuests],['Monster Log',openDex],['Crests',openCrests],['Dungeons',openDelve],['Type Chart',openTypeChart]] },
     { k:'map', t:'World Map', ic:'<span class="uic" style="width:52px;height:52px;border-radius:10px;background:url(art/worldmap2.webp) 30% 70%/200px auto;border:2px solid #c9953e"></span>', sub:'Routes and towns', tabs:[['World Map',openWorldMap]] },
     { k:'shop', t:'Shop', ic:uiIcon(4,52), sub:'Runes and legendary weapons', tabs:[['Shop',openRuneShop]] },
     { k:'mail', t:'Mailbox', ic:'<img src="art/ic_mailbox.webp" class="nwic" style="width:52px;height:52px" alt="">', sub:'Friends, gifts and guilds', tabs:[['Mailbox',()=>openMailbox()]] },
@@ -11327,6 +11327,84 @@ function upgradeOldDungeons(){
     if((n&&(n.obj||n.boss))||(SOLID.has(t)&&(m.kind==='tower'||m.kind==='dungeon'))){ G.x=m.start[0]; G.y=m.start[1]; } }catch(e){} },1000); })();
 // no wild encounters inside a safe room
 
+// =====================================================================
+// DELVER'S LOG: every dungeon floor has a checklist. Master every floor of a dungeon to earn its relic,
+// one piece of the Delver's Regalia set. Secret caches and monster parties pay out real gear.
+// =====================================================================
+const DELVE = [
+  { k:'gloom',   n:'Gloomroot',      floors:['gloom1','gloom2'],           slot:'boots',  look:22, name:'Rootwalker Boots' },
+  { k:'crypt',   n:'Sunken Crypt',   floors:['crypt1','crypt2'],           slot:'helmet', look:28, name:"Drowned Saint's Hood" },
+  { k:'grotto',  n:'Drowned Grotto', floors:['grotto1','grotto2'],         slot:'charm',  look:25, name:'Tideglass Charm' },
+  { k:'bramble', n:'Bramble Deeps',  floors:['bramble1','bramble2'],       slot:'gloves', look:2,  name:'Thornbinder Gloves' },
+  { k:'ossuary', n:'Ossuary Deeps',  floors:['oss1','oss2'],               slot:'armor',  look:27, name:"Ossuary King's Mantle" },
+  { k:'hollow',  n:"Hollow's Edge",  floors:['hedge1','hedge2','hedge3'],  slot:'weapon', name:'Ember-Glass' },
+];
+const DELVE_OF = {}; DELVE.forEach(D=>D.floors.forEach(f=>DELVE_OF[f]=D));
+const DELVER_SET = { id:'delver', v:27, art:27, r:4, n:"Delver's Regalia", theme:'', maps:[], el:null, forge:false, lv:0, rareSp:{},
+  src:{ weapon:'relic', helmet:'relic', armor:'relic', gloves:'relic', boots:'relic', charm:'relic' },
+  b:[[2,{gold:15,xp:10}],[4,{atk:8,def:8,spd:6}],[6,{resAll:8,ward:10,regen:2}]] };
+GSETS.push(DELVER_SET); GSET_BY.delver=DELVER_SET; GSRC.relic='Master a dungeon';
+{ const _ps=pieceSource; pieceSource=(S,sl)=>S.id==='delver' ? (D=>D?`Master <b>${D.n}</b> (Journal → Dungeons)`:'')(DELVE.find(d=>d.slot===sl)) : _ps(S,sl);
+  const _ss=setSource; setSource=S=>S.id==='delver' ? '<b>One relic per dungeon</b><br>'+DELVE.map(D=>`<b>${GSLOTS.find(x=>x.id===D.slot).n}:</b> master ${D.n}`).join('<br>') : _ss(S);
+  const _gr=gearRename; gearRename=function(){ const keep=[]; if(G&&G.gear){ const all=Object.values(G.gear.equip).concat(G.gear.bag); all.forEach(g=>{ if(g&&g.relic) keep.push([g,{...g}]); }); } _gr(); keep.forEach(([g,o])=>Object.assign(g,o)); }; }
+
+function floorTasks(id){
+  const m=MAPS[id], out=[]; if(!m) return out; const F=G.flags, has=k=>(m.npcs||[]).find(n=>n.id===id+'_'+k);
+  if(has('gate')) out.push({ n:has('lever')?'Pull the lever and open the way':'Find the key and open the gate', d:!!F['dg_'+id+'_gate'] });
+  const cracks=(m.npcs||[]).filter(n=>n.obj==='crack'); if(cracks.length){ const k=cracks.filter((_,i)=>F['dg_'+id+'_crack'+i]).length; out.push({ n:`Break the secret walls (${k}/${cracks.length})`, d:k===cracks.length }); }
+  if(m._party) out.push({ n:'Survive the monster party', d:!!F['dg_'+id+'_party'] });
+  if(has('journal')) out.push({ n:'Read the lost journal', d:!!F['dg_'+id+'_journal'] });
+  if(m.chests&&m.chests.length){ const k=m.chests.filter(c=>F['chest_'+c.id]).length; out.push({ n:`Open every chest (${k}/${m.chests.length})`, d:k===m.chests.length }); }
+  const boss=(m.npcs||[]).find(n=>n.boss); if(boss) out.push({ n:`Defeat ${boss.name}`, d:!!F['beat_'+boss.id] });
+  return out;
+}
+const floorDone = id => floorTasks(id).every(t=>t.d);
+function relicPiece(D){
+  const lvl=Math.max(mapLevel(MAPS[D.floors[D.floors.length-1]]), hero()?hero().lvl:1);
+  const g=makeGear(lvl, 4, D.slot, [DELVER_SET, D.slot]); g.relic=D.k; g.set='delver';
+  if(D.slot==='weapon'){ let st=heroStyle(); if(!WEAPON_STYLE.includes(st)) st='greatsword'; const v=WEAPON_STYLE.indexOf(st)+1; g.v=v; g.style=st; g.el='Ember'; g.name=`${D.name} ${WEAPON_N[v-1]}`; }
+  else { g.v=D.look; g.name=D.name; }
+  noteSet('delver'); return g;
+}
+// small payouts as you go: secret caches hold better gear, monster parties drop a piece
+(function(){
+  for(const D of DELVE) for(const f of D.floors){ const m=MAPS[f]; if(!m) continue;
+    (m.chests||[]).forEach(c=>{ if(/_secret\d/.test(c.id)) c.gearFloor=Math.max(c.gearFloor||0, ['ossuary','hollow'].includes(D.k)?3:2); });
+    (m.npcs||[]).forEach(n=>{ if(n.obj==='journal'){ const t=n.onTalk; n.onTalk=async(...a)=>{ G.flags['dg_'+f+'_journal']=1; await t(...a); }; } }); }
+  const _as=afterStep; afterStep=async function(...a){ const had=G.flags['dg_'+G.map+'_party']; await _as(...a); const m=curMap();
+    if(m && m._party && !had && G.flags['dg_'+G.map+'_party']) await gearFound(makeGear(mapLevel(m), 2, null, 'chest'), 'Among the remains of the monster party…'); };
+})();
+// watch for floors and dungeons being mastered
+let DELVE_LAST=null, DELVE_BUSY=0;
+setInterval(async()=>{ try{
+  if(!G||UI_BUSY||MOVE||TRANS||DELVE_BUSY) return; const D=DELVE_OF[G.map]; if(G.map!==DELVE_LAST){ DELVE_LAST=G.map;
+    if(D){ G.flags['dgv_'+G.map]=1; const t=floorTasks(G.map); toast(`Delver's Log · ${t.filter(x=>x.d).length}/${t.length} on this floor`); } }
+  if(!D) return;
+  if(floorDone(G.map) && !G.flags['dgm_'+G.map]){ G.flags['dgm_'+G.map]=1; toast('★ Floor mastered!'); save(true); }
+  if(D.floors.every(f=>G.flags['dgm_'+f]) && !G.flags['relic_'+D.k]){ DELVE_BUSY=1; G.flags['relic_'+D.k]=1;
+    try{ sfx&&sfx('heal'); await say([`★ ${D.n} mastered! ★`,'Every floor charted, every secret found. Something was waiting for whoever went this far…']);
+      await gearFound(relicPiece(D), `${D.n} relic · Delver's Regalia`); save(true); } finally { DELVE_BUSY=0; } }
+}catch(e){ DELVE_BUSY=0; } }, 1200);
+// Journal → Dungeons
+function openDelve(){
+  const sc=screen("Delver's Log");
+  const mastered=DELVE.filter(D=>G.flags['relic_'+D.k]).length;
+  sc.body.appendChild(el('div','small',`Chart every floor: open the way, break the secret walls, survive the monster party, read the journals, open every chest and beat the boss. Master a whole dungeon to claim its relic. <b class="gold">${mastered}/${DELVE.length}</b> relics claimed.`)).style.marginBottom='10px';
+  DELVE.forEach(D=>{
+    const seen=D.floors.some(f=>G.flags['dgv_'+f]), got=G.flags['relic_'+D.k];
+    const fake={ slot:D.slot, v:D.slot==='weapon'?WEAPON_STYLE.indexOf(WEAPON_STYLE.includes(heroStyle())?heroStyle():'greatsword')+1:D.look, r:4 };
+    const c=el('div','card'); c.style.cssText+=';margin-bottom:10px'+(seen?'':';opacity:.6');
+    const head=`<div class="row" style="gap:10px;align-items:center"><div style="flex:none;${got?'':'filter:grayscale(1) brightness(.7)'}">${gearArt(fake,44)}</div><div style="flex:1"><div style="font-weight:900;font-size:16px">${seen?D.n:'???'} ${got?'<span class="small" style="color:#ffb238">· Relic claimed</span>':''}</div><div class="small">Relic: <b style="color:${GRAR[4].c}">${seen?(D.slot==='weapon'?'Ember-Glass weapon':D.name):'???'}</b></div></div></div>`;
+    let body='';
+    if(seen) D.floors.forEach(f=>{ const t=floorTasks(f), v=G.flags['dgv_'+f], ok=t.every(x=>x.d);
+      body+=`<div style="margin-top:8px;padding-top:6px;border-top:1px solid #c9953e33"><b>${v?MAPS[f].name:'Unexplored floor'}</b> ${ok?'<span style="color:#ffd36a">★ mastered</span>':''}`+
+        (v?'<div class="small">'+t.map(x=>`<span style="color:${x.d?'#7fe07f':'#c9b9a0'}">${x.d?'✓':'○'} ${x.n}</span>`).join('<br>')+'</div>':'')+'</div>'; });
+    else body='<div class="small" style="margin-top:6px">You haven\'t found this dungeon yet.</div>';
+    c.innerHTML=head+body; sc.body.appendChild(c);
+  });
+  sc.body.appendChild(el('div','',setRow(DELVER_SET, setCounts().delver||0)));
+}
+
 // ===================== MAIN =====================
 let BUSY_CLS=false;
 // one bad frame must never stop the game: errors are logged, shown once, and the loop keeps going
@@ -12484,7 +12562,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261217145936';   // stamped with a new id on every release
+const BUILD='20261217151218';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
