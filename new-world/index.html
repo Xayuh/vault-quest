@@ -11031,7 +11031,9 @@ const OBJ_CELL={ gate:0, key:3, fire:4, crack:5, face:11, seal:12, journal:13, f
 const OBJ_SIZE={ gate:1.35, door:1.35, face:1.25, crack:1.15, seal:1.35, fissure:1.2, journal:1.0, lever:.95, key:1.05, fire:1.0, rune:1.0 };
 function objCell(n){ const k=n.obj; if(k==='lever') return n.on&&n.on(G)?2:1; if(k==='rune') return n.lit&&n.lit(G)?7:6;
   if(k==='door'){ const nm=n.name||''; return /Gold|Shining|Coral/.test(nm)?8:/Whisper|Violet/.test(nm)?10:9; } return OBJ_CELL[k]; }
+const TABIMG=loadImg('art/obj_tablet.webp?v=1');
 function drawObj(c,n,cx,by,s,t){
+  if(n.obj==='tablet'&&TABIMG.complete&&TABIMG.naturalWidth){ const h=s*1.15, w=h*TABIMG.naturalWidth/TABIMG.naturalHeight; c.drawImage(TABIMG,cx-w/2,by-h+s*.05,w,h); return; }
   if(OBJIMG.complete&&OBJIMG.naturalWidth){ const ci=objCell(n); if(ci!=null){ const T=OBJIMG.naturalWidth/4, z=(OBJ_SIZE[n.obj]||1)*s, bob=n.obj==='key'?Math.sin(t/250)*s*.04:0;
     if(n.obj==='fire'){ const g=c.createRadialGradient(cx,by-s*.4,0,cx,by-s*.4,s*2.2); g.addColorStop(0,'rgba(255,190,90,.28)'); g.addColorStop(1,'rgba(255,190,90,0)'); c.fillStyle=g; c.fillRect(cx-s*2.2,by-s*2.6,s*4.4,s*4.4); }
     if(n.obj==='seal'){ c.save(); c.globalAlpha=.75+.2*Math.sin(t/300); }
@@ -11225,7 +11227,7 @@ function towerTrial(id, kind, data){
         if(i===data.right) return open(["The door swings open onto a stair. That was the one."]);
         DGN.set(id,'door'+i); if(d.trap){ await say(["Behind the door: a wall of eyes. The door was bait!"]); await ambush(data.lvl); }
         else { addItem(d.prize[0],d.prize[1]); await say([`Behind it, only a small alcove, and a forgotten ${ITEMS[d.prize[0]].n}. The door crumbles away, but the wall behind it is solid.`]); } } }));
-    m.npcs.push({ id:id+'_tab', x:2, y:7, obj:'tablet', sp:['M2',3], name:'Carved Warning', onTalk:()=>say(data.hint) });
+    m.npcs.push({ id:id+'_tab', x:8, y:7, obj:'tablet', sp:['M2',3], name:'Carved Warning', onTalk:()=>say(data.hint) });
   }
 }
 
@@ -12473,7 +12475,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261217052119';   // stamped with a new id on every release
+const BUILD='20261217052522';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
