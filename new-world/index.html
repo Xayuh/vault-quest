@@ -1515,7 +1515,7 @@ function learnset(id){
   const out=[]; for(const c of chain) for(const e of SPECIES[c].L) out.push(e);
   return out;
 }
-const LV_CAP=80; // raised from 60 for Act IV
+const LV_CAP=100; // raised from 80 for Acts V-VI
 function xpFor(L){ return L<=1 ? 0 : Math.floor(0.8*L*L*L); }
 function stats(m){
   if(m.coopStats) return m.coopStats;
@@ -11405,6 +11405,424 @@ function openDelve(){
   sc.body.appendChild(el('div','',setRow(DELVER_SET, setCounts().delver||0)));
 }
 
+// =====================================================================
+// ACT V: THE SECOND SUMMONING (Book 6). Three months into peace, the dark in the north starts moving.
+// Flags: a5_c0 start · a5_c1 empty villages · a5_envoy · a5_c2 Osric refuses · a5_c3 the relay waits
+//        a5_c4 the raid / the second summoning · a5_hina found · a5_c5 the standoff · a5_haze · act5_done
+// =====================================================================
+Object.assign(SCENE_BG, {
+  a5peace:  'radial-gradient(ellipse at 50% 70%,#ffcf8a 0%,#a8703a 30%,#3a2614 70%,#140c06 100%)',
+  ashline:  'linear-gradient(180deg,#4a4038 0%,#6a5a48 35%,#2a221c 60%,#0e0a08 100%)',
+  hollin:   'linear-gradient(180deg,#6a7080 0%,#4a505a 40%,#2a2e36 75%,#101216 100%)',
+  ironhall: 'radial-gradient(ellipse at 50% 60%,#e8ecf0 0%,#8a9098 15%,#2a2e34 50%,#0a0c0e 100%)',
+  summon:   'radial-gradient(ellipse at 50% 55%,#ffffff 0%,#c8d0ff 12%,#3a3a6a 40%,#08081a 100%)',
+  deadfields:'linear-gradient(180deg,#5a5450 0%,#8a8070 40%,#4a463e 70%,#1a1814 100%)',
+  hazecamp: 'radial-gradient(ellipse at 50% 80%,#c8783a 0%,#4a2a1a 25%,#1a1410 60%,#060404 100%)',
+  sunless:  'radial-gradient(ellipse at 50% 50%,#1a1a1e 0%,#0a0a0c 60%,#000000 100%)',
+  throne:   'radial-gradient(ellipse at 50% 30%,#3a2a2a 0%,#1a1012 45%,#050304 100%)',
+  rennorth: 'radial-gradient(ellipse at 50% 70%,#e0b050 0%,#6a4a20 22%,#1a1008 60%,#000 100%)',
+});
+// portraits that aren't drawn yet stay blank until their art arrives (see ART_NEEDED.md)
+const ART_HAS=new Set(['npc_first','npc_grieve','npc_emi','npc_natsuki','npc_ronald','npc_aria_queen']);
+const P8={ ...P7, hina:'npc_hina', souta:'npc_souta', osric:'npc_osric', first:'npc_first', grieve:'npc_grieve', yuna:'npc_yuna', brisa:'npc_brisa', aria:'npc_aria_queen', ronald:'npc_ronald', natsuki:'npc_natsuki', emi:'npc_emi' };
+// new wild things in the north
+SPECIES.gloamstalker = { n:'Gloamstalker', t:'Shadow', sp:SPECIES.wraithe.sp, b:{hp:70,atk:96,def:58,spd:104}, cr:.08, xp:260, L:[[1,'shadowclaw'],[1,'hex'],[1,'nightmare'],[40,'voidrend']] };
+SPECIES.mutedemon    = { n:'Mute Demon',   t:'Void',   sp:SPECIES.lichlord.sp, b:{hp:96,atk:104,def:80,spd:66}, cr:0, xp:300, L:[[1,'voidrend'],[1,'hex'],[1,'crushblow'],[1,'nightmare']] };
+SPECIES.ironwarden   = { n:'Ironwarden',   t:'Earth',  sp:SPECIES.gargant.sp, b:{hp:96,atk:92,def:112,spd:46}, cr:0, xp:260, L:[[1,'rockslam'],[1,'crushblow'],[1,'quake'],[1,'roar']] };
+
+STORY_Q.push({ id:'m_march', title:'The Second Summoning', giver:'Queen Aria', where:'Sylvaris', tag:'story',
+  blurb:'Three months into peace, the dark in the north starts moving. And a second kingdom has bought itself a Sage of Summoning.',
+  obj:[ {t:'count', f:()=>G.flags.a5_c1?1:0, n:1, label:'Look for the missing villagers (Gloaming Hills, west of Oldroot)'},
+        {t:'count', f:()=>G.flags.a5_c2?1:0, n:1, label:'Take the envoy to Kaldmark (north of the Gloaming Hills, over the Ashenflow)'},
+        {t:'count', f:()=>G.flags.a5_c3?1:0, n:1, label:'Wait at the Ashenflow relay'},
+        {t:'count', f:()=>G.flags.a5_c4?1:0, n:1, label:'Stop the cut in the summoning circle'},
+        {t:'count', f:()=>G.flags.a5_hina?1:0, n:1, label:'Find the girl who fell north (Kaldmark\'s dead fields)'},
+        {t:'count', f:()=>G.flags.a5_c5?1:0, n:1, label:'Get Hina out of the standoff'},
+        {t:'count', f:()=>G.flags.a5_haze?1:0, n:1, label:'Hold the camp at the Ashline'},
+        {t:'count', f:()=>G.flags.act5_done?1:0, n:1, label:'Walk the Sunless March'} ], reward:{ gold:60000, items:[['greatorb',12],['maxpotion',10]] } });
+{ const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+
+// ---------- the places ----------
+Object.assign(MAPS, {
+  ashenflow: {
+    name:'The Ashenflow Relay', kind:'route', bg:'bgx_silverroad', region:'silver',
+    tiles:[
+      'TTTTTTTTTTT=TTTTTTTTTT',
+      'T~~~~~~~~~~=~~~~~~~~~T',
+      'T~~~~~~~~~~=~~~~~~~~~T',
+      'T~~~~~~~~~~=~~~~~~~~~T',
+      'T..........=.........T',
+      'T..r.......=......r..T',
+      'T....,,,...=...,,,...T',
+      'T....,,,...=...,,,...T',
+      'T..........=.........T',
+      'T.r........=.......r.T',
+      'T..........=.........T',
+      'T..,,,,....=....,,,,.T',
+      'TTTTTTTTTTT=TTTTTTTTTT',
+    ],
+    warps:[ {x:11,y:12,to:'gloaming',tx:11,ty:1}, {x:11,y:0,to:'hollincrag',tx:11,ty:11,req:'a5_cross',reqMsg:["The bridge over the Ashenflow. Across it, Hollin Crag.","Queen Aria's order is still in your pocket: nobody crosses the river."]} ],
+    npcs:[
+      { id:'af_relay', x:8, y:6, sp:['R',9], vest:'#4a5a3a', name:'Relay Keeper', dir:'right', talk:g=>g.flags.a5_c4?["The bridge guards on the Kaldmark side doubled overnight.","They're nailing paper to every post. Big teeth on it. Your teeth, I think."]:["The Lantern Road ends here, at the river. Across it is Kaldmark.","Mind the bridge guards. They hold a crystal up to every face."] },
+      { id:'af_sune', x:14, y:6, sp:['Y',4], walk:'sune', walkH:1.45, name:'Sune', portrait:'npc_sune', dir:'left', hideIf:g=>!g.flags.a5_c2||g.flags.a5_c4, onTalk:()=>a5Relay() },
+      { id:'af_terran', x:15, y:7, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'left', hideIf:g=>!g.flags.a5_c2||g.flags.a5_c4,
+        talk:["The new circle in the Iron Hall has one straight line where every line should curve.","That's not a mistake. Somebody cut it that way on purpose."] },
+    ],
+    signs:[ { x:6, y:4, text:'ASHENFLOW RELAY. Last lantern of the Lantern Road. Across the river: KALDMARK. Hollin Crag, half a day.' } ],
+    deco:[ ['stonelantern',10,4],['stonelantern',12,4],['crates',3,8],['barrels',18,8],['woodpile',4,10] ],
+    chests:[ { id:'af1', x:1, y:11, item:'maxpotion', qty:5 } ],
+  },
+  hollincrag: {
+    name:'Kaldmark — Hollin Crag', kind:'route', bg:'bgx_storm',
+    tiles:[
+      'TTTTTTTTTTT=TTTTTTTTTT',
+      'TrrrrrrrrT.=.TrrrrrrrT',
+      'Tr.......T.=.T......rT',
+      'Tr.......T.=.T......rT',
+      'T..........=.........T',
+      'T..rr......=......rr.T',
+      'T..........=.........T',
+      'T...,,,....=....,,,..T',
+      'T..........=.........T',
+      'T.r........=.......r.T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'TTTTTTTTTTT=TTTTTTTTTT',
+    ].map(r=>r.slice(0,22)),
+    warps:[ {x:11,y:12,to:'ashenflow',tx:11,ty:1}, {x:11,y:0,to:'deadfields',tx:11,ty:11,req:'a5_c4',reqMsg:["The north gate of Hollin Crag. Beyond it, Kaldmark's north road runs toward the dark."]} ],
+    npcs:[
+      { id:'hc_gate', x:10, y:4, sp:['R',1], vest:'#5a5a62', name:'Gate of Iron Captain', portrait:'npc_soldier', walk:'soldier', dir:'down', onTalk:()=>a5Gate() },
+      { id:'hc_hall', x:5, y:2, sp:['M2',3], invis:1, name:'The Iron Hall', onTalk:()=>a5HallDoor() },
+      { id:'hc_guard1', x:6, y:6, sp:['R',1], vest:'#5a5a62', name:'Iron Guard', portrait:'npc_soldier', walk:'soldier', dir:'right', hideIf:g=>!g.flags.a5_raid||g.flags.a5_c4,
+        onTalk:n=>a5Guard(n,'a5_g1',["*A detection crystal flares red at his belt.*","HOLLOWBORN! In the city! Sound the—"]) },
+      { id:'hc_guard2', x:4, y:3, sp:['R',1], vest:'#5a5a62', name:'Iron-Priest', portrait:'npc_cultist', dir:'down', hideIf:g=>!g.flags.a5_raid||g.flags.a5_c4,
+        onTalk:n=>a5Guard(n,'a5_g2',["*He's carrying a ladle of molten silver toward the hall.*","The circle is not finished! You will not— guards!"]) },
+      { id:'hc_kid', x:16, y:8, sp:['R',0], name:'Crag Kid', dir:'left', talk:g=>g.flags.a5_c4?["Dad says the new heroes came out of the floor.","He says one of them fell back through it. He doesn't want to talk about it."]:["Is it true elves have three ears? Dad says they hide one."] },
+      { id:'hc_poster', x:13, y:6, sp:['M2',3], invis:1, name:'Notice Post', hideIf:g=>!g.flags.a5_c4, onTalk:()=>say(["A bounty poster, still wet: THE WHITE DEMON — ON SIGHT.","The drawing has very big fangs. Sune would want one."]) },
+    ],
+    signs:[ { x:12, y:4, text:'HOLLIN CRAG. By order of King Osric: every face to the crystal. Hollowborn are property of the crown of Kaldmark.' } ],
+    deco:[ ['statue',9,1],['statue',13,1],['lamp',9,4],['lamp',13,4],['crates',17,9],['barrels',3,9],['notice',12,6] ],
+  },
+  ironhall: {
+    name:'The Iron Hall', kind:'dungeon', bg:'bgx_storm', region:'storm', dark:1,
+    tiles:[
+      '###############',
+      '#_____________#',
+      '#_____________#',
+      '#_____________#',
+      '#_____________#',
+      '#_____________#',
+      '#_____________#',
+      '#_____________#',
+      '#______u______#',
+      '###############',
+    ],
+    warps:[ {x:7,y:8,to:'hollincrag',tx:5,ty:3,stairs:1} ],
+    start:[7,7],
+    npcs:[
+      { id:'ih_circle', x:7, y:4, sp:['M2',3], obj:'seal', name:'The Summoning Circle', hideIf:g=>g.flags.a5_c4, onTalk:()=>a5Circle() },
+      { id:'ih_desk', x:12, y:2, sp:['M2',3], obj:'journal', name:"Yusuke's Desk", hideIf:g=>!g.flags.a5_summoned||g.flags.a5_c4, onTalk:()=>a5Desk() },
+    ],
+    signs:[], chests:[ { id:'ih1', x:1, y:1, item:'greatorb', qty:4 } ],
+  },
+  deadfields: {
+    name:"Kaldmark's North Road — the Dead Fields", kind:'route', bg:'bgx_thornwood', region:'ashen',
+    tiles:[
+      'TTTTTTTTTTT=TTTTTTTTTT',
+      'T.,,,,.....=.....,,,,T',
+      'T.,,,,..r..=..r..,,,,T',
+      'T..........=.........T',
+      'T..r..,,,,.=.,,,,..r.T',
+      'T.....,,,,.=.,,,,....T',
+      'T..........=.........T',
+      'T.r..,,,...=...,,,.r.T',
+      'T....,,,...=...,,,...T',
+      'T..........=.........T',
+      'T..,,,,....=....,,,,.T',
+      'T..........=.........T',
+      'TTTTTTTTTTT=TTTTTTTTTT',
+    ],
+    enc:{ rate:.15, list:[['gloamstalker',80,84,30],['hornfiend',80,84,22],['dreadarmor',81,84,18],['wraithe',80,83,16],['lichlord',81,84,12],['goldem',82,84,2]] },
+    warps:[ {x:11,y:12,to:'hollincrag',tx:11,ty:1}, {x:11,y:0,to:'sunless',tx:11,ty:15,req:'a5_haze',reqMsg:["A wall of brown-gray dark stands across the road.","The light doesn't fade into it. It just stops."]} ],
+    npcs:[
+      { id:'df_hina', x:6, y:2, sp:['R',6], vest:'#2a3a6a', name:'A Girl in a Navy Blazer', portrait:'npc_hina', dir:'down', hideIf:g=>!g.flags.a5_c4||g.flags.a5_c5, onTalk:()=>a5Hina() },
+      { id:'df_halvard', x:4, y:1, sp:['M2',3], walk:'halvard', big:1, walkH:1.8, name:'Halvard', portrait:'npc_halvard', dir:'right', hideIf:g=>!g.flags.a5_c4||g.flags.a5_hina },
+      { id:'df_souta', x:11, y:6, sp:['R',3], vest:'#6a6a72', name:'Souta, Hero of Iron', portrait:'npc_souta', dir:'up', hideIf:g=>!g.flags.a5_hina||g.flags.a5_c5, onTalk:()=>a5Standoff() },
+      { id:'df_camp', x:13, y:1, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'down', hideIf:g=>!g.flags.a5_c5,
+        onTalk:n=>g_a5Camp(n) },
+    ],
+    signs:[ { x:9, y:9, text:'THE WHITE DEMON — ON SIGHT. (Somebody has drawn a tiny fox next to the fangs.)' }, { x:9, y:3, text:'Tarrow 2 mi. ← The sign has been painted over: GONE.' } ],
+    deco:[ ['haycart',3,8],['woodpile',18,8],['notice',9,9],['stonelantern',10,1],['stonelantern',12,1] ],
+    chests:[ { id:'df1', x:1, y:11, item:'maxpotion', qty:5 }, { id:'df2', x:20, y:1, item:'greatorb', qty:4 } ],
+  },
+  sunless: {
+    name:'The Sunless March', kind:'route', bg:'bgx_hollowedge', region:'ashen', dark:1,
+    tiles:[
+      'TTTTTTTTTTT=TTTTTTTTTT',
+      'Trr.r......=......r.rT',
+      'T....rr....=....rr...T',
+      'T..........=.........T',
+      'Tr..r......=......r..T',
+      'T......r...=...r.....T',
+      'T..........=.........T',
+      'T.r........=........rT',
+      'T....r.....=.....r...T',
+      'T..........=.........T',
+      'Tr.....r...=...r....rT',
+      'T..........=.........T',
+      'T...r......=......r..T',
+      'T..........=.........T',
+      'T.r........=........rT',
+      'T..........=.........T',
+      'TTTTTTTTTTT=TTTTTTTTTT',
+    ],
+    enc:{ rate:.14, list:[['mutedemon',84,88,32],['gloamstalker',84,87,26],['lichlord',84,88,18],['hornfiend',85,88,16],['goldem',86,88,2]] },
+    warps:[ {x:11,y:16,to:'deadfields',tx:11,ty:1} ],
+    npcs:[
+      { id:'sm_throne', x:11, y:1, sp:['M2',3], obj:'fissure', name:'The Steps of the Throne', hideIf:g=>g.flags.act5_done, onTalk:()=>a5Throne() },
+      { id:'sm_mute1', x:9, y:8, sp:SPECIES.mutedemon.sp, name:'Mute Demon', dir:'right', hideIf:g=>g.flags.act5_done, talk:["*It walks beside you. Red pinprick eyes. It never makes a sound.*","*It isn't attacking. It's escorting.*"] },
+      { id:'sm_mute2', x:13, y:5, sp:SPECIES.mutedemon.sp, name:'Mute Demon', dir:'left', hideIf:g=>g.flags.act5_done, talk:["*No moons here. No stars. You look down: you have no shadow.*"] },
+    ],
+    signs:[ { x:10, y:13, text:'(Distances fold here. The road is exactly as long as someone wants it to be.)' } ],
+    chests:[ { id:'sm1', x:1, y:15, item:'maxpotion', qty:6 }, { id:'sm2', x:20, y:2, item:'greatorb', qty:6, mimic:1 } ],
+  },
+});
+Object.assign(ANIMAL_POOL, { ashenflow:['fowl','crab'], deadfields:['fowl'] });
+// the road north opens off the Gloaming Hills
+MAPS.gloaming.tiles[0]=MAPS.gloaming.tiles[0].slice(0,11)+'='+MAPS.gloaming.tiles[0].slice(12);
+MAPS.gloaming.warps.push({ x:11, y:0, to:'ashenflow', tx:11, ty:11, req:'a5_envoy', reqMsg:["North of the hills, the Lantern Road runs on toward the border river.","No reason to go that way. Yet."] });
+MAPS.gloaming.npcs.push(
+  { id:'gl_village', x:16, y:2, sp:['M2',3], invis:1, name:'Abandoned Farmstead', hideIf:g=>!g.flags.a5_c0, onTalk:()=>a5Village() },
+);
+['ashenflow','hollincrag','deadfields','sunless'].forEach(k=>{ if(!MAPS[k].start) MAPS[k].start=[11,MAPS[k].tiles.length-2]; });
+
+// party: Hina joins after the standoff; the hatchling flies with you from the relay
+PARTY.push(
+  { id:'hina', name:'Hina', portrait:'npc_hina', vest:'#2a3a6a', sp:['R',6], join:g=>g.flags.a5_c5, gone:g=>g.flags.a5_haze,
+    assist:'Shadow-step: once a battle, Hina sinks into the foe\'s shadow and drags at its feet (its Speed falls).',
+    talk:()=>say(G.flags.a5_haze?["…"]:["Hide on three. Come out on five. Sune taught me.","…It still pushes. I'm not going where it pushes."],'Hina',P8.hina) },
+  { id:'hatchling', name:'The Hatchling', walk:'t_hatchling', walkH:1.0, portrait:'npc_hatchling', vest:'#c8a040', sp:['M2',3], join:g=>g.flags.a5_c3, gone:g=>false,
+    assist:'Gold Fire: once a battle, the hatchling spits fire at the foe and sets it burning.',
+    talk:()=>say(["*The hatchling is chewing a lantern. Again.*"],'The Hatchling','npc_hatchling') },
+);
+{ const _pa=partyAssist; partyAssist=async function(){ if(B && !B.opts.noParty && P() && E() && P().hp>0 && E().hp>0 && partyNow().some(p=>p.id==='hina') && !(B.pa&&B.pa.hina) && Math.random()<.5){
+    B.pa=B.pa||{}; B.pa.hina=1; B.eS.spd=Math.max(-4,B.eS.spd-1); await bMsg(`Hina slips into ${mName(E())}'s shadow and drags at its feet! Its Speed fell.`,1200); return; } return _pa(); }; }
+
+// ---------- Chapter 1: peace, and signs from the north ----------
+async function a5Start(){
+  if(G.flags.a5_c0) return;
+  G.quests=G.quests||{}; if(!G.quests.m_march) startQuest('m_march'); G.track='m_march';
+  await a3Interlude('a5peace', async()=>{
+    await N(["Three months into the Second Pact.","Sylvaris paves its streets with the old warding stones. Oldroot is being rebuilt inside the ribs of a giant beast.","The fallen islands are grassed over in the lakes. One has goats."]);
+    await N(["Queen Aria spends three days in Oldroot learning to cook. On the second day the hatchling eats the stove."]);
+    await say(["It was a very good stove.","…I'm writing a law about this."],'Queen Aria',P8.aria);
+    await say(["*Odo hammers a little copper kettle on the forge. Marina pretends she didn't see him leave it at the infirmary door.*"]);
+  });
+  await a3Interlude('ashline', async()=>{
+    await N(["Then the news comes down the Road.","Three villages in the Gloaming Hills, empty. Doors left open. Shoes still lined up by the doors."]);
+    await N(["The brown-gray haze at the edge of the north, the Ashline, is creeping south.","And the Road has started saying a new word. ^Demon King^."]);
+  });
+  await a3Interlude('a5peace', async()=>{
+    await N(["Sylvaris. Ren's tower room.","Powerless Ren hasn't left it in weeks. Every morning a mouse-eared woman named Brisa brings him tea, though he once struck her."]);
+    await N(["That morning, there's something on his windowsill.","A small red-lacquer fox mask. Cracked down the middle."]);
+    await say(["That's Grieve's. That's her calling card."],'Sune',P7.sune);
+    await N(["That night, Day 195, Ren and Yuna slip out of Sylvaris.","Daiki stays."]);
+    await say(["He asked me to come.","…I said no. First time I ever said no to him."],'Daiki',P7.daiki);
+  });
+  G.flags.a5_c0=1; save(true); storyCheck();
+  await say(["(Look for the missing villagers in the ^Gloaming Hills^, west of Oldroot.)"]);
+}
+async function a5Village(){
+  if(G.flags.a5_c1) return say(["Shoes by the door. Nobody coming back for them."]);
+  await a3Interlude('ashline', async()=>{
+    await N(["A farmstead in the Gloaming Hills. The door is open. The table is set.","Three pairs of shoes stand by the door, lined up neatly. Small, medium, large."]);
+    await say(["No blood. No fight. They just… walked out.","Barefoot."],'Nyle',P7.nyle);
+    await say(["*North, past the hills, the haze stands like a wall. It's closer than it was on the maps.*"]);
+    await say(["Hollowborn. All three villages. Every one of them was Hollowborn."],'Terran',P7.terran);
+  });
+  await a3Interlude('a5peace', async()=>{
+    await N(["Back in Sylvaris, a second piece of news is waiting.","King Osric of Kaldmark, across the border river, has hired a ^Sage of Summoning^."]);
+    await say(["It's obviously Yusuke.","Rule nine of the Trope Ledger: the guy who ran off with the notebook always sells it."],'Kenta',P7.kenta);
+    await say(["Ember. Xayuh. Sune, Kenta, Terran. You'll go to Hollin Crag as my envoy.","Ask him what he wants. Don't give it to him."],'Queen Aria',P8.aria);
+  });
+  G.flags.a5_c1=1; G.flags.a5_envoy=1; G.flags.a5_cross=1; save(true); storyCheck();
+  await say(["(Take the envoy north. The road runs from the ^Gloaming Hills^ to the ^Ashenflow relay^ and over the river to ^Hollin Crag^.)"]);
+}
+// ---------- Chapter 2: the envoy ----------
+async function a5Gate(){
+  if(!G.flags.a5_envoy) return say(["Turn around. Kaldmark's closed to elf business."],'Gate of Iron Captain','npc_soldier');
+  if(G.flags.a5_c2) return say(G.flags.a5_c4?["You. YOU. Every bell in the Crag is ringing for you."]:["The King gave his answer. The bridge is that way."],'Gate of Iron Captain','npc_soldier');
+  await a3Interlude('hollin', async()=>{
+    await N(["Hollin Crag: a fortress city cut into a mountain spur. Gray stone, iron banners, crossed hammers.","At the Gate of Iron a guard holds a detection crystal at your throat. It glows. It stays there for your whole stay."]);
+    await say(["*King Osric. Sixties. Iron-gray beard, plain iron crown, a soldier's hands.*","Tarrow. Hesk. Low Ferrin. Three villages lost to the north this year. Mine.","Your elves let demons live in their forest. I want heroes of my own."],'King Osric',P8.osric);
+    await say(["*Behind the throne, a familiar smile.*","Two buyers, Xayuh. I always have two buyers. It's just good business."],'Yusuke',P7.yusuke);
+    await say(["The Second Pact keeps every people safe. Including yours.","You could sign it."],'Ember Von Ashford','npc_ember');
+    await say(["I could. And I won't. Day two hundred and five, write it down: Kaldmark refuses."],'King Osric',P8.osric);
+  });
+  await a3Interlude('ironhall', async()=>{
+    await N(["On the way out you pass the Iron Hall. Iron-priests are cutting a new summoning circle into the floor in silver lines."]);
+    await say(["…That line. One straight cut, where every line should curve.","That's not a mistake. That's on purpose. Somebody wants the circle to drop someone."],'Terran',P7.terran);
+  });
+  G.flags.a5_c2=1; delete G.flags.a5_cross; save(true); storyCheck();
+  await say(["(Wait at the ^Ashenflow relay^, back across the river.)"]);
+  await a5RenNorth();
+}
+async function a5RenNorth(){
+  if(G.flags.a5_ren) return; G.flags.a5_ren=1;
+  await a3Interlude('rennorth', async()=>{
+    await N(["Meanwhile. North.","Sick without his core, Ren walks with Yuna to the Weeping Stones. Halvard and Mother Grieve are waiting."]);
+    await say(["*Through Cinderfall, a dead town of small graves. To the Throne of the Throat.*"]);
+    await say(["*A man with his face hidden fishes in the Hollow's north mouth with a dead white root.*","*He pulls up a gold core. The Sunmaned Lion.*","Everything rolls downhill. Eventually, to me."],'The Demon King',P8.first);
+    await N(["Ren takes it back. Yuna refuses a core of her own.","She stays at his side anyway."]);
+  });
+}
+async function a5Relay(){
+  if(G.flags.a5_c3) return a5Raid();
+  await a3Interlude('a5peace', async()=>{
+    await N(["The envoy waits at the Ashenflow relay. A day. Two.","On the third morning, Nyle walks up the road with the hatchling on his shoulder."]);
+    await say(["Aria said you'd need somebody who doesn't talk.","…And this one ate my tent."],'Nyle',P7.nyle);
+    await say(["*A letter from Mei, by relay.* The haze isn't creeping anymore. It's running."],'Mei',P7.mei);
+  });
+  G.flags.a5_c3=1; save(true); storyCheck();
+  await say(["(^Nyle^ and ^the Hatchling^ can travel with you now. Talk to ^Sune^ again when you're ready.)"]);
+}
+// ---------- Chapter 4: the raid and the second summoning ----------
+async function a5Raid(){
+  if(G.flags.a5_raid) return say(["The bridge. The Iron Hall's on the north side of the Crag, past the guards."],'Sune',P7.sune);
+  await say(["*A relay rider: from Queen Aria. Nobody crosses the river.*"]);
+  const c=await choose('If they finish that circle, someone falls through it. Cross anyway?',['"We stop the cut. Not the summoning. Just the cut."','Not yet']);
+  if(c!==0) return;
+  await say(["I'll hold their attention. Terran fixes the line. Nyle carries whoever needs carrying.","…And you don't get caught. You're very easy to draw."],'Sune',P7.sune);
+  G.flags.a5_raid=1; G.flags.a5_cross=1; save(true);
+  await say(["(Cross the bridge at night. Get past the guards to the ^Iron Hall^ on the northwest side of Hollin Crag.)"]);
+}
+async function a5Guard(n, flag, lines){
+  if(G.flags[flag]) return say(["*Out cold. Breathing. Nobody gets killed tonight.*"]);
+  await say(lines, n.name, n.portrait);
+  const foe=mkFoePerson({ id:flag, name:n.name, portrait:n.portrait, sp:n.sp }, [{sp:'ironwarden',lvl:81},{sp:'dreadarmor',lvl:80}], false);
+  await startBattle({ kind:'trainer', team:[foe], trainer:{ name:n.name, gold:3000, lose:'*Down, not dead.*' }, bg:'bgx_storm', noLose:1 }); a3Heal();
+  G.flags[flag]=1; save(true);
+  await say(["*Nyle lays him down gently in a doorway.*"]);
+}
+async function a5HallDoor(){
+  if(!G.flags.a5_raid) return say(["The Iron Hall. Iron-priests go in and out with ladles of molten silver."]);
+  if(!(G.flags.a5_g1&&G.flags.a5_g2) && !G.flags.a5_c4) return say(["Guards between you and the door. Deal with them first, quietly."]);
+  await warpTo('ironhall',7,7);
+}
+async function a5Circle(){
+  await a3Interlude('ironhall', async()=>{
+    await N(["Moonlight through a high window. The circle in the floor is still warm.","Terran kneels and presses a stone patch over the straight cut. It holds. Then it doesn't."]);
+    await say(["It's not in the floor. The cut is in the pattern. Fixing one line won't—","The whole circle wants to drop somebody."],'Terran',P7.terran);
+    await N(["Then the silver lights by itself."]);
+  });
+  await a3Interlude('summon', async()=>{
+    await N(["White light fills the Iron Hall.","Twelve students in navy blazers appear in the middle of cleaning a classroom. Seiran Academy, Class 1-A. Mops. Buckets. Someone's still holding a board eraser."]);
+    await N(["The circle takes its tithe.","It finds the emptiest seat. A small girl at the back, by herself.","The floor opens under her."]);
+    const c=await choose('She falls. North. Into the dark.',['Reach into the dark','Reach into the dark']);
+    await say(["*You throw yourself flat and reach into the hole.*","*Your fingers brush hers. Gray-violet eyes. Then she's gone.*","*So she isn't falling alone. That's all you could do.*"]);
+    await N(["Fenrir's ache wakes sharp in your chest, and points north."]);
+    await say(["Is there a status screen? Why is there no status screen?"],'A Boy with Glasses');
+  });
+  G.flags.a5_summoned=1; save(true);
+  await say(["(The heroes are shouting for guards. There's a desk by the far wall: ^Yusuke's^.)"]);
+}
+async function a5Desk(){
+  await a3Interlude('ironhall', async()=>{
+    await N(["Yusuke's desk. Neat stacks. A receipt.","Under it: a curved horn tip, dark and old. And a note.","\"One seat. Paid. —H.\""]);
+    await say(["Halvard's.","…The Named bought the fall. They bought a person."],'Sune',P7.sune);
+    await N(["You put the horn tip in your pocket."]);
+  });
+  await a3Interlude('summon', async()=>{
+    await say(["*Yusuke, to the new heroes, in a calm sad voice:*","A demon came in the night. It dragged your classmate into the dark.","White hair. Wolf eyes. You'll know him."],'Yusuke',P7.yusuke);
+    await say(["*A tall boy with a square jaw. Iron-gray gauntlets grow plates up his arms.*","Then I'll hunt him down myself."],'Souta',P8.souta);
+    await N(["King Osric crowns him that same night. ^Souta Mikami, Hero of Iron^."]);
+  });
+  G.flags.a5_c4=1; save(true); storyCheck();
+  await warpTo('hollincrag',11,10);
+  await say(["(Kaldmark's north gate is open: bells or not, the girl fell north. Find her on the ^north road^.)"]);
+}
+// ---------- Chapter 5: the girl who fell north ----------
+async function a5Hina(){
+  if(G.flags.a5_hina) return say(["…Is he coming back? The big one. With the horn."],'Hina',P8.hina);
+  await a3Interlude('ashline', async()=>{
+    await N(["At the Ashline, a small girl in a torn navy blazer sits in gray grass. Her hair is ash-gray now. It was black.","A huge man with a broken horn is sitting beside her, very gently, a long way off."]);
+    await say(["Little shadow. You've had a fright.","…Your friend is here. I'll come back for you."],'Halvard',P7.halvard);
+    await N(["He stands up and walks into the haze."]);
+    await say(["*Her shadow lags behind her. It pulls at her feet.*","Don't. Don't come closer. It wants me to go under."],'Hina',P8.hina);
+  });
+  // the mentoring encounter: calm her core, don't fight it
+  const steps=[
+    ['Her shadow is pulling her down.',['"Breathe. Count with me."','Grab her arm'],0,"*You grab her arm. Her shadow surges up your wrist, cold. She screams. You let go and try again.*"],
+    ['"It wants me to hide. Forever. It feels like being held."',['"It\'s gonna push. You don\'t have to go where it pushes."','"Then hide. It\'s fine."'],0,"*She sinks to her waist. No. That's the core talking. Try again.*"],
+    ['"Why are you helping me?"',['"Because nobody was, for me."','"Because I have to."'],0,"*\"Have to.\" She doesn't believe it. Neither do you.*"],
+  ];
+  for(const [q,o,ok,bad] of steps){ for(;;){ const c=await choose(q,o); if(c===ok) break; await say([bad]); } }
+  await a3Interlude('ashline', async()=>{
+    await N(["Hina comes halfway out of her shadow. By choice."]);
+    await say(["Hina. Hina Aoyagi. 1-A.","…I was cleaning the board."],'Hina',P8.hina);
+    await say(["*Sune puts her gray blanket around her.* Hide on three. Come out on five. We'll practice."],'Sune',P7.sune);
+  });
+  G.flags.a5_hina=1; save(true); storyCheck();
+  await say(["(Someone's coming up the road from the Crag. Lots of someones.)"]);
+}
+async function a5Standoff(){
+  await say(["You. White hair, wolf eyes. You dragged her into the dark!","Hina, get behind me!"],'Souta',P8.souta);
+  await say(["*Twelve heroes, eleven now. Gauntlets, staves, a girl with a bow.*","*You don't raise a hand.* Nyle. Terran. Nobody gets hurt."],G.name);
+  const foe=mkFoePerson({ id:'souta', name:'Souta, Hero of Iron', portrait:P8.souta, sp:['R',3] },[{sp:'ironwarden',lvl:84},{sp:'gargant',lvl:84},{sp:'geolith',lvl:85}], false);
+  await say(["(Hold the line. Nyle and Terran keep them back without hurting anyone.)"]);
+  await startBattle({ kind:'trainer', team:[foe], trainer:{ name:'Souta, Hero of Iron', gold:12000, lose:'*His gauntlets slam into a wall of Terran\'s stone. Again. Again.*' }, bg:'bgx_thornwood', noLose:1 }); a3Heal();
+  await a3Interlude('ashline', async()=>{
+    await N(["A line of deep-red fire draws itself across the road between both sides.","Ember steps through it with a scroll."]);
+    await say(["Queen Aria's order. \"Stop a war. Whoever starts it.\"","That includes him. That includes you."],'Ember Von Ashford','npc_ember');
+    await say(["*Hina steps out from behind Souta. Then she walks over and stands next to you.*","He didn't drag me. He reached for me.","…He was the only one who reached."],'Hina',P8.hina);
+    await say(["*From the haze, a deep voice.* Then he'll come to fetch her himself."],'Halvard',P7.halvard);
+  });
+  G.flags.a5_c5=1; save(true); storyCheck();
+  await say(["(^Hina^ can travel with you now. The movement makes camp at the Ashline: talk to ^Terran^ there.)"]);
+}
+async function g_a5Camp(n){
+  if(G.flags.a5_haze) return say(["I'll hold the line. Someone has to be here when you come back out.","…Come back out."],n.name,n.portrait);
+  await a3Interlude('hazecamp', async()=>{
+    await N(["The camp at the Ashline. Two fires. Eleven heroes on one side, the movement on the other. Nobody sleeps much.","In the night, the haze moves. It doesn't creep. It rolls. By dawn it has swallowed the camp."]);
+    await say(["Hina's gone. Her bedroll's still warm.","Her core walked her north in her sleep."],'Sune',P7.sune);
+    await say(["I stay. Somebody holds the line, or there's no line to come back to.","Go."],'Terran',P7.terran);
+  });
+  G.flags.a5_haze=1; save(true); storyCheck();
+  await say(["(Walk north into ^the Sunless March^ after Hina.)"]);
+}
+// ---------- Chapter 6: the Sunless March and the face ----------
+async function a5Throne(){
+  const c=await choose('Great black steps rise into a roofless hall. Banners hang from it, each painted with one character: 家. Climb?',['Climb','Not yet']);
+  if(c!==0) return;
+  await a3Interlude('throne', async()=>{
+    await N(["The Throne of the Throat. A roofless black hall over the Hollow's north mouth.","Hina is curled asleep at the foot of the throne, under someone's coat."]);
+    await say(["*A man on the throne. Faded black gakuran. Tarnished gold buttons, the same as yours. A broken umbrella handle on the armrest.*","*He speaks, and it's Japanese. The first Japanese anyone in this world has ever said to you.*","久しぶりだな、後輩。","…Long time no see, kouhai."],'The Demon King',P8.first);
+    await say(["*You can't answer. Your mouth has forgotten how.*"]);
+    await say(["I can send you all home. Every one of you. Both classes. The girl, too.","I only need the wolf."],'The Demon King',P8.first);
+    await N(["Above the throne, on a ledge in the dark, a gold mane streaked with black."]);
+    await say(["Hey, Furniture.","Look who's above you now."],'Ren',P7.ren);
+  });
+  G.flags.act5_done=1; save(true); storyCheck();
+  await say(["(End of ^Act V: The Second Summoning^. The story continues in ^Act VI: The Fallen One^.)"]);
+}
+// blank any Act V portrait whose art file isn't in yet, so nobody shows a broken picture
+const A5_PENDING=['npc_hina','npc_souta','npc_osric','npc_brisa','npc_yuna'];
+A5_PENDING.forEach(f=>{ const im=new Image(); im.onerror=()=>{ for(const k in P8) if(P8[k]===f) P8[k]=''; for(const m of Object.values(MAPS)) (m.npcs||[]).forEach(n=>{ if(n.portrait===f) n.portrait=''; }); PARTY.forEach(p=>{ if(p.portrait===f) p.portrait='npc_sune'; }); }; im.src='art/'+f+'.webp'; });
+// Act V begins with Queen Aria on the Sylvaris terraces after Act IV
+(function(){
+  const q=MAPS.sylvaris.npcs.find(n=>n.id==='sy_queen'); if(!q) return; const t=q.talk; delete q.talk;
+  q.onTalk=n=>(G.flags.act4_done && !G.flags.a5_c0) ? a5Start() : say(G.flags.act5_done?["You came back out of the March. You came back.","…The other king asked what my price was. I told him the Pact doesn't have one."]:(G.flags.a5_c0&&!G.flags.a5_c1)?["The Gloaming Hills, west of Oldroot. Find out where those people went."]:t,n.name,n.portrait);
+  MAPS.sylvaris.npcs.push(
+    { id:'sy_brisa', x:3, y:6, sp:['R',6], vest:'#8a6a5a', name:'Brisa', portrait:'npc_brisa', dir:'right', hideIf:g=>!g.flags.a5_c0,
+      talk:["I bring tea up to the tower every morning. Two cups.","…He's gone. I still set his out. Somebody should."] },
+    { id:'sy_daiki', x:6, y:9, sp:['R',3], walk:'daiki', name:'Daiki', portrait:'npc_daiki', dir:'down', hideIf:g=>!g.flags.a5_c0,
+      talk:["He asked me to come with him. North.","I said no. I've never said no to Ren in my life.","…Felt like breathing."] },
+  );
+})();
+// a nudge the first time you're back in Sylvaris after Act IV
+{ const _soa=storyOnArrive; storyOnArrive=async function(){ await _soa(); if(!G) return;
+  if(G.map==='sylvaris' && G.flags.act4_done && !G.flags.a5_c0 && !G.flags.a5_hint){ G.flags.a5_hint=1; await sleep(300); await say(["(Queen Aria is on the terraces. Word has come down the Road from the north.)"]); } }; }
+
 // ===================== MAIN =====================
 let BUSY_CLS=false;
 // one bad frame must never stop the game: errors are logged, shown once, and the loop keeps going
@@ -12562,7 +12980,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261217151218';   // stamped with a new id on every release
+const BUILD='20261218173823';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

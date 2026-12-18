@@ -137,3 +137,12 @@ Until art arrives they borrow their element family's sprites.
 | ✅ walk_ossking · ✅ walk_ashen · ✅ mon_ossking · ✅ mon_ashen | Boss walk sheets + battle sprites |
 | ✅ npc_seren · ✅ npc_merrick · ✅ npc_isolde · ✅ walk_seren · ✅ walk_merrick · ✅ walk_isolde | Hollowspire watchers |
 | ✅ bgx_grotto · ✅ bgx_tide · ✅ bgx_ossuary · ✅ bgx_hollowedge · ✅ bgx_hollowspire | Battle backgrounds |
+
+## Act V: The Second Summoning (Dec 18) — refs in /tmp/refs13
+| File | What |
+|---|---|
+| npc_hina · walk_hina | Hina Aoyagi (16), party member |
+| npc_souta | Souta Mikami, Hero of Iron |
+| npc_osric | King Osric of Kaldmark |
+| npc_brisa | Brisa (Sylvaris, mouse ears) |
+| sc_a5peace · sc_ashline · sc_hollin · sc_ironhall · sc_summon · sc_hazecamp · sc_throne · sc_rennorth | Act V scene art |
