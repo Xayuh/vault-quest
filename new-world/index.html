@@ -11702,7 +11702,7 @@ async function a5Guard(n, flag, lines){
   if(G.flags[flag]) return say(["*Out cold. Breathing. Nobody gets killed tonight.*"]);
   await say(lines, n.name, n.portrait);
   const foe=mkFoePerson({ id:flag, name:n.name, portrait:n.portrait, sp:n.sp }, [{sp:'ironwarden',lvl:81},{sp:'dreadarmor',lvl:80}], false);
-  await startBattle({ kind:'trainer', team:[foe], trainer:{ name:n.name, gold:3000, lose:'*Down, not dead.*' }, bg:'bgx_storm', noLose:1 }); a3Heal();
+  await startBattle({ kind:'boss', team:[foe], boss:{ lose:'*Down, not dead.*', gold:3000 }, bg:'bgx_storm', noLose:1 }); a3Heal();
   G.flags[flag]=1; save(true);
   await say(["*Nyle lays him down gently in a doorway.*"]);
 }
@@ -11770,9 +11770,9 @@ async function a5Hina(){
 async function a5Standoff(){
   await say(["You. White hair, wolf eyes. You dragged her into the dark!","Hina, get behind me!"],'Souta',P8.souta);
   await say(["*Twelve heroes, eleven now. Gauntlets, staves, a girl with a bow.*","*You don't raise a hand.* Nyle. Terran. Nobody gets hurt."],G.name);
-  const foe=mkFoePerson({ id:'souta', name:'Souta, Hero of Iron', portrait:P8.souta, sp:['R',3] },[{sp:'ironwarden',lvl:84},{sp:'gargant',lvl:84},{sp:'geolith',lvl:85}], false);
+  const foe=mkFoePerson({ id:'souta', name:'Souta, Hero of Iron', portrait:P8.souta, sp:['R',3] },[{sp:'ironwarden',lvl:84},{sp:'gargant',lvl:84},{sp:'gargant',lvl:85}], false);
   await say(["(Hold the line. Nyle and Terran keep them back without hurting anyone.)"]);
-  await startBattle({ kind:'trainer', team:[foe], trainer:{ name:'Souta, Hero of Iron', gold:12000, lose:'*His gauntlets slam into a wall of Terran\'s stone. Again. Again.*' }, bg:'bgx_thornwood', noLose:1 }); a3Heal();
+  await startBattle({ kind:'boss', team:[foe], boss:{ lose:'*His gauntlets slam into a wall of Terran\'s stone. Again. Again.*', gold:12000 }, bg:'bgx_thornwood', noLose:1 }); a3Heal();
   await a3Interlude('ashline', async()=>{
     await N(["A line of deep-red fire draws itself across the road between both sides.","Ember steps through it with a scroll."]);
     await say(["Queen Aria's order. \"Stop a war. Whoever starts it.\"","That includes him. That includes you."],'Ember Von Ashford','npc_ember');
@@ -11805,7 +11805,7 @@ async function a5Throne(){
     await say(["Hey, Furniture.","Look who's above you now."],'Ren',P7.ren);
   });
   G.flags.act5_done=1; save(true); storyCheck();
-  await say(["(End of ^Act V: The Second Summoning^. The story continues in ^Act VI: The Fallen One^.)"]);
+  await say(["(End of ^Act V: The Second Summoning^. Talk to him again when you're ready: ^Act VI: The Fallen One^.)"]);
 }
 // blank any Act V portrait whose art file isn't in yet, so nobody shows a broken picture
 const A5_PENDING=['npc_hina','npc_souta','npc_osric','npc_brisa','npc_yuna'];
@@ -11824,6 +11824,301 @@ A5_PENDING.forEach(f=>{ const im=new Image(); im.onerror=()=>{ for(const k in P8
 // a nudge the first time you're back in Sylvaris after Act IV
 { const _soa=storyOnArrive; storyOnArrive=async function(){ await _soa(); if(!G) return;
   if(G.map==='sylvaris' && G.flags.act4_done && !G.flags.a5_c0 && !G.flags.a5_hint){ G.flags.a5_hint=1; await sleep(300); await say(["(Queen Aria is on the terraces. Word has come down the Road from the north.)"]); } }; }
+
+// =====================================================================
+// ACT VI: THE FALLEN ONE (Book 7). A guest in the Demon King's hall, two armies at the Ashline, the march in,
+// Grieve at Cinderfall, Ren's choice, the Demon King, the Gleaner, the Truce of the Open Line.
+// Flags: a6_c0 guest · a6_c1 the terms · a6_c2 the march in · a6_c3 Grieve · a6_war · a6_ren · a6_halvard
+//        a6_king1 · a6_king2 (the forced kill) · act6_done
+// =====================================================================
+Object.assign(SCENE_BG, {
+  a6dinner: 'radial-gradient(ellipse at 50% 70%,#c8783a 0%,#4a2a1a 30%,#120a08 70%,#000 100%)',
+  a6flash:  'linear-gradient(180deg,#6a7a8a 0%,#9aa4ae 40%,#4a5058 75%,#1a1c20 100%)',
+  cinderfall:'radial-gradient(ellipse at 50% 60%,#6a3a2a 0%,#2a1a14 40%,#0a0606 100%)',
+  a6war:    'radial-gradient(ellipse at 50% 40%,#8a3a1a 0%,#3a1a10 35%,#0a0606 100%)',
+  leviathan:'radial-gradient(ellipse at 50% 50%,#4a5a6a 0%,#1a2228 40%,#050708 100%)',
+  gleaner:  'radial-gradient(ellipse at 50% 45%,#6a0a0a 0%,#2a0404 30%,#000 75%)',
+  a6truce:  'linear-gradient(180deg,#b8c8e0 0%,#e8d8b0 45%,#6a6a5a 80%,#2a2a24 100%)',
+  fallen:   'radial-gradient(ellipse at 50% 30%,#e8e8f0 0%,#7a7a8a 20%,#1a1a22 60%,#000 100%)',
+});
+SPECIES.ashleviathan = Object.assign({}, SPECIES.leviathan, { n:'Ash Leviathan', t:'Void', boss:1, cr:0, xp:900, b:{hp:150,atk:122,def:104,spd:80} });
+
+STORY_Q.push({ id:'m_fallen', title:'The Fallen One', giver:'The Demon King', where:'The Sunless March', tag:'story',
+  blurb:'"I can send you all home. I only need the wolf." You said no. He let you stay for dinner anyway.',
+  obj:[ {t:'count', f:()=>G.flags.a6_c1?1:0, n:1, label:'Hear the Demon King\'s terms'},
+        {t:'count', f:()=>G.flags.a6_c2?1:0, n:1, label:'Get word out to the armies'},
+        {t:'count', f:()=>G.flags.a6_c3?1:0, n:1, label:'Meet the march at Cinderfall'},
+        {t:'count', f:()=>G.flags.a6_war?1:0, n:1, label:'Hold the forecourt of the Throne'},
+        {t:'count', f:()=>G.flags.a6_ren?1:0, n:1, label:'Face Ren'},
+        {t:'count', f:()=>G.flags.a6_king2?1:0, n:1, label:'Face the Demon King'},
+        {t:'count', f:()=>G.flags.act6_done?1:0, n:1, label:'See what rises'} ], reward:{ gold:120000, items:[['greatorb',20],['maxpotion',15],['revive',10]] } });
+{ const q=STORY_Q[STORY_Q.length-1]; QUESTS.push(q); QUEST[q.id]=q; }
+
+MAPS.cinderfall = {
+  name:'Cinderfall', kind:'route', bg:'bgx_ossuary', region:'ashen', dark:1,
+  tiles:[
+    'TTTTTTTTTTTTTTTTTTTTTT',
+    'T..r....rr....rr....rT',
+    'T....,,......,,......T',
+    'T.r..................T',
+    'T......r......r......T',
+    'T........o..o........T',
+    'T.......o....o.......T',
+    'T........o..o........T',
+    'T..r.................T',
+    'T....,,........,,..r.T',
+    'T..........=.........T',
+    'Tr.........=........rT',
+    'TTTTTTTTTTT=TTTTTTTTTT',
+  ],
+  enc:{ rate:.12, list:[['mutedemon',88,92,30],['gloamstalker',88,91,26],['lichlord',89,92,18],['wraithe',88,91,16],['goldem',90,92,2]] },
+  warps:[ {x:11,y:12,to:'sunless',tx:3,ty:13} ],
+  start:[11,11],
+  npcs:[
+    { id:'cf_ring', x:10, y:6, sp:['M2',3], obj:'rune', glyph:'◯', name:'The Stone Ring', talk:["A ring of stones in the square. This is where the Named were given their cores.","Someone has scratched words into one stone: IT WILL FEEL LIKE BEING HELD. IT ISN'T."] },
+    { id:'cf_grieve', x:11, y:3, sp:['P',3], name:'Mother Grieve', portrait:'npc_grieve', dir:'down', hideIf:g=>!g.flags.a6_c2||g.flags.a6_c3, onTalk:()=>a6Grieve() },
+    { id:'cf_grave', x:11, y:3, sp:['M2',3], obj:'tablet', name:"Grieve's Grave", hideIf:g=>!g.flags.a6_c3,
+      talk:g=>["A small grave among the children's graves. Four names cut under hers: Hotaru. Kohaku. Suzu. Tobi.", g.flags.act6_done?"The red fox mask that hung here is gone. Big footprints lead away north.":"A cracked red fox mask hangs on the stone."] },
+  ],
+  signs:[ { x:5, y:10, text:'(Rows of small graves. Burned-out paper lanterns on every one.)' }, { x:16, y:10, text:'(Carved lintels over empty doors. The first Hollowborn exiles lived here.)' } ],
+  chests:[ { id:'cf1', x:1, y:1, item:'revive', qty:4 }, { id:'cf2', x:20, y:9, item:'greatorb', qty:6 } ],
+};
+MAPS.sunless.npcs.push(
+  { id:'sm_road', x:3, y:13, sp:['M2',3], obj:'fissure', name:'Road to Cinderfall', hideIf:g=>!g.flags.a6_c2, onTalk:async()=>{ const c=await choose('West, through the dark, the dead town of Cinderfall. Go?',['Go','Not yet']); if(c===0) await warpTo('cinderfall',11,11); } },
+  { id:'sm_grave', x:13, y:2, sp:['M2',3], obj:'tablet', name:'A Grave on the Terrace', hideIf:g=>!g.flags.act6_done,
+    talk:["A plain stone. One name, in the old way: 一郎.","A broken umbrella handle lies on it, pointing south. Toward home."] },
+  { id:'sm_tear', x:11, y:1, sp:['M2',3], obj:'seal', name:'The Tear', hideIf:g=>!g.flags.act6_done,
+    talk:["Where the haze was cut open, there are stars. Through the tear: a white city with its own floating islands, and a second black throne.","Ostmoor. (The road beyond isn't open. Yet.)"] },
+);
+{ const th=MAPS.sunless.npcs.find(n=>n.id==='sm_throne'); th.hideIf=g=>g.flags.act6_done; th.onTalk=()=>G.flags.act5_done?a6Throne():a5Throne(); }
+{ const h=PARTY.find(p=>p.id==='hina'); h.gone=g=>g.flags.a5_haze && !g.flags.a6_c0; }
+Object.assign(ANIMAL_POOL, { cinderfall:[] });
+
+// ---------- Chapter 1: the host ----------
+async function a6Host(){
+  await a3Interlude('throne', async()=>{
+    await say(["*You don't answer him. You don't attack him either.*","No.","…Hina comes with me when I go."],G.name);
+    await say(["Then stay. Both of you. Nobody's attacked a guest in this hall in four hundred years.","…Mostly because I don't get guests."],'The Demon King',P8.first);
+  });
+  await a3Interlude('a6dinner', async()=>{
+    await N(["Dinner is curry. A four-hundred-year-old attempt at curry, made from memory with things that are not curry ingredients.","It's terrible.","Everyone eats it."]);
+    await say(["*Hina, very quietly:* It tastes like the cafeteria.","…That's a compliment."],'Hina',P8.hina);
+  });
+  await a3Interlude('a6flash', async()=>{
+    await N(["He tells it plainly, like a story about somebody else.","Kiregawa High. Cleaning duty, alone, after school. A circle on the classroom floor.","His little sister was waiting at the gate in a yellow raincoat. They only had one umbrella. He had it."]);
+    await N(["Elvaran's crown looked at what came through and threw him out.","\"A demon in human skin.\" They said it about him first."]);
+    await say(["Something in the Hollow talked to me. Said: fill the dark with enough cores, and the door will open both ways.","So I filled it. Four hundred years."],'The Demon King',P8.first);
+  });
+  await a3Interlude('a6dinner', async()=>{
+    await N(["Later, by the fire, two boys from the same country argue about snacks. Which convenience store. Which flavor of chips. Whether that one drink is even still made."]);
+    await say(["…Ichirō. My name. Nobody here's ever asked.","Don't use it in front of the others. I have a reputation."],'Ichirō',P8.first);
+  });
+  await a3Interlude('throne', async()=>{
+    await say(["Here are the real terms, kouhai.","Give Fenrir's core to the Throat, and the way home opens. For every summoned student. Both kingdoms. Hina too.","You'd die. Or wake up ordinary. I honestly don't know which."],'Ichirō',P8.first);
+    await say(["No."],G.name);
+    await N(["You turn to leave. Mute demons step into the doorway. They don't attack.","Guests. Who can't leave."]);
+  });
+  G.flags.a6_c0=1; G.flags.a6_c1=1; G.quests=G.quests||{}; if(!G.quests.m_fallen) startQuest('m_fallen'); G.track='m_fallen'; save(true); storyCheck();
+  await a6Camp();
+}
+// ---------- Chapter 2: the camp, the kings, the message out ----------
+async function a6Camp(){
+  await a3Interlude('hazecamp', async()=>{
+    await N(["At the Ashline, Halvard walks out of the haze under a truce flag: a strip of gray gakuran lining.","He delivers the offer. Then he sits down by the fire and waits to be argued with."]);
+    await say(["Not if he's the ticket. Not if the ticket is him."],'Natsuki',P7.natsuki||'npc_natsuki');
+    await say(["…I have a sister. She's nine.","I'm not saying yes. I'm saying I thought about it."],'Souta',P8.souta);
+    await say(["Rule fifteen. The offer to go home is always a trap.","…I really hate that I wrote that one."],'Kenta',P7.kenta);
+  });
+  await a3Interlude('ashline', async()=>{
+    await N(["Two kings come to the Ashline. Queen Aria, with Ronald and the guard. King Osric, with his whole army.","They don't sit down. They glare."]);
+    await say(["Score's still four-three, Ember. My favor."],'Natsuki',P7.natsuki||'npc_natsuki');
+    await say(["It is FOUR-ALL and you know it."],'Ember Von Ashford','npc_ember');
+    await N(["Both kings watch two girls argue over a score in front of both their armies.","Osric laughs first. After that, they sit down."]);
+  });
+  await a3Interlude('hazecamp', async()=>{
+    await N(["Terran and Mei watch Yusuke go back and forth between the tents."]);
+    await say(["He sold the movement the Demon King's weak spot: the haze runs on his own core.","And he sold the camp plan to the Demon King. Same night."],'Terran',P7.terran);
+    await say(["*Aiko puts the cuffs on him herself.*"],'Aiko',P7.aiko);
+    await say(["Arrest me after. You'll need me after."],'Yusuke',P7.yusuke);
+    await N(["Takumi draws in the dirt by the fire: the old Class 2-B seating chart. Boys on one side, girls on the other, and one desk at the window, alone.","Then he draws the campfire. Everyone mixed. The window seat empty."]);
+    await say(["…Huh. When did that happen?"],'Takumi',P6.takumi||'npc_takumi');
+    await say(["One at a time."],'Mei',P7.mei);
+  });
+  await a3Interlude('throne', async()=>{
+    await N(["Hina's shadow can carry a message. It costs her.","Through the dark, to the camp, in your words: \"Don't trade me. Come get Hina.\""]);
+    await N(["Day 225. The Demon King lets Sune, Nyle and the hatchling go. They argue. He lets them go anyway.","You stay. Hina's core won't let her leave the March while the haze stands. So you stay."]);
+    await N(["And Elvaran and Kaldmark march into the haze together, under two banners side by side: the wolf-and-dragon-tail, and the crossed hammers."]);
+  });
+  G.flags.a6_c2=1; save(true); storyCheck();
+  await say(["(The armies are coming through ^Cinderfall^, west of the March. ^Hina^ can shadow-step you out to meet them: take the road west from the March.)"]);
+}
+// ---------- Chapter 3: Grieve ----------
+async function a6Grieve(){
+  await a3Interlude('cinderfall', async()=>{
+    await N(["Cinderfall. Carved lintels. Rows of small graves. The stone ring in the square.","Nine smoking tails rise out of the dark. Dull ember-red foxfire, and black smoke."]);
+    await say(["Little sister. You came all this way to lose to me."],'Mother Grieve',P8.grieve);
+    await say(["I'm not your sister. I never was."],'Sune',P7.sune);
+    await N(["Sune fights her alone at five tails. She loses. Grieve's illusions fold the square into a hundred squares."]);
+    await N(["Then a sixth tail. Foxfire rises into a dome over the march, and it holds while she stands.","The ward.","And you come out of Hina's shadow, into the square."]);
+  });
+  let tries=0;
+  for(;;){
+    const gp=mkFoePerson({ id:'a6_grieve', name:'Mother Grieve', portrait:P8.grieve, sp:['P',3] },[{sp:'foxfire',lvl:92},{sp:'wraithe',lvl:92}],true);
+    const st=stats(gp), k=[2.2,1.6,1.1][Math.min(tries,2)];
+    gp.coopStats={ ...st, hp:Math.round(st.hp*k), atk:Math.round(st.atk*1.1) }; gp.hp=gp.coopStats.hp;
+    const r=await startBattle({ kind:'boss', team:[gp], bg:'bgx_ossuary', noLose:1, boss:{ lose:'*Her foxfire gutters. Something inside her is burning.*', gold:20000, drop:['revive',4] } }); a3Heal();
+    if(r==='win'||tries>=2) break; tries++;
+    await say(["*Sune's ward holds. You get back up.*","(Grieve's core is burning her from the inside. She weakens each time you get up.)"]);
+  }
+  await a3Interlude('cinderfall', async()=>{
+    await N(["Her core is burning her alive from the inside. You can feel it through your own.","You've never done this to a demon. You put your hand on her chest, and you pull."]);
+    await N(["The core comes out in your hand like a coal.","The nine tails thin to three. What's left is a small, old kitsune."]);
+    await say(["*Kiyoha and Sune hold her.*","Hotaru. Kohaku. Suzu. Tobi.","…It felt like being held. It wasn't."],'Mother Grieve',P8.grieve);
+    await N(["She doesn't say anything else.","They bury her among the children's graves. Halvard comes in the night and takes her mask. Nobody stops him."]);
+  });
+  G.flags.a6_c3=1; save(true); storyCheck();
+  await say(["(The march goes on to ^the Throne of the Throat^. Climb its steps in the March.)"]);
+}
+// ---------- Chapters 4-6: the Throne ----------
+async function a6Throne(){
+  if(!G.flags.a6_c1) return a6Host();
+  if(!G.flags.a6_c3) return say(G.flags.a6_c2?["*The doors stay shut. Mute demons stand in front of them.*","(The armies are coming through Cinderfall, west of here. Meet them first.)"]:["*Mute demons stand in the doorway. Polite. Immovable.*"]);
+  const c=await choose(G.flags.a6_war?'The Throne. Go back up?':'Both armies stand at the bottom of the great steps. Climb?',['Climb','Not yet']); if(c!==0) return;
+  if(!G.flags.a6_war) await a6War();
+  if(!G.flags.a6_ren) await a6Ren();
+  if(!G.flags.a6_halvard) await a6Halvard();
+  if(!G.flags.a6_king2) await a6King();
+  if(!G.flags.act6_done) await a6End();
+}
+async function a6War(){
+  await a3Interlude('a6war', async()=>{
+    await N(["Mute demons pour up out of the Throat. Hundreds. Red pinprick eyes, and not one sound.","Souta's heroes fight beside Natsuki and Ember. Iron plates and fire, back to back."]);
+    await say(["Hero of Iron. Don't you dare die before I win this argument."],'Ember Von Ashford','npc_ember');
+  });
+  for(let w=0;w<2;w++){
+    const r=await startBattle({ kind:'wild', team:[mkMon('mutedemon',90+w),mkMon('mutedemon',90+w),mkMon(w?'lichlord':'gloamstalker',91)], bg:'bgx_hollowedge', noRun:1, noLose:1 }); a3Heal();
+    if(w===0) await say(["(More of them, climbing out of the dark!)"]);
+  }
+  G.flags.a6_war=1; save(true); storyCheck();
+}
+async function a6Ren(){
+  await a3Interlude('throne', async()=>{
+    await N(["Halfway up the steps, light comes down from above. It always comes from above."]);
+    await say(["Hey, Furniture.","Look at you. Still crawling up stairs."],'Ren',P7.ren);
+    await N(["His mane is gold light, streaked with black. His words fray when the lion pushes."]);
+  });
+  let tries=0;
+  for(;;){
+    const rp=mkFoePerson({ id:'a6_ren', name:'Ren, Above Everyone', portrait:'npc_ren', sp:['R',1] },[{sp:'solfowl',lvl:94}],true);
+    const st=stats(rp), k=[2.2,1.6,1.1][Math.min(tries,2)];
+    rp.coopStats={ ...st, hp:Math.round(st.hp*k), atk:Math.round(st.atk*1.15) }; rp.hp=rp.coopStats.hp;
+    const r=await startBattle({ kind:'boss', team:[rp], bg:'bgx_hollowedge', noLose:1, boss:{ lose:'*He lands hard. He gets up. So do you.*', gold:25000, drop:['greatorb',8] } }); a3Heal();
+    if(r==='win'||tries>=2) break; tries++;
+    await say(["*He strikes from above. Every time. You get back up.*"]);
+  }
+  await a3Interlude('throne', async()=>{
+    await N(["The demons turn on Yuna, at the bottom of the steps.","Ren drops out of the sky and lands in front of her.","He has never protected anyone in his life."]);
+    await N(["A seam of gold runs through the black in his mane."]);
+    const c=await choose('You could pull his core. Like Grieve\'s. Offer?',['"Let me pull it. You won\'t have to fight it anymore."','Say nothing']);
+    await say(c===0?["Not this time.","It's mine."]:["…Don't look at me like that, Furniture."],'Ren',P7.ren);
+    await say(["*She takes his hand.* We're going."],'Yuna',P8.yuna);
+    await N(["Ren and Yuna walk down the steps and out of the battle. Nobody stops them."]);
+  });
+  G.flags.a6_ren=1; save(true); storyCheck();
+}
+async function a6Halvard(){
+  await a3Interlude('throne', async()=>{
+    await N(["At the top of the steps, a huge man with a broken horn. A cracked red fox mask hangs at his belt."]);
+    await say(["I knelt to him for three hundred years.","She was the only reason I stayed standing.","…I'd like to see how this ends. Standing up."],'Halvard',P7.halvard);
+    await N(["He steps aside."]);
+  });
+  G.flags.a6_halvard=1; save(true);
+}
+async function a6King(){
+  if(!G.flags.a6_king1){
+    await a3Interlude('throne', async()=>{
+      await say(["*He takes off his gakuran jacket and folds it over the throne.*","No cores. No wolf. Just like the roof at school, kouhai.","Come on."],'Ichirō',P8.first);
+      await N(["The hatchling flies up and eats the fire off the burning banners. Every 家 goes dark."]);
+    });
+    let tries=0;
+    for(;;){
+      const kp=mkFoePerson({ id:'a6_ichiro', name:'Ichirō, the Demon King', portrait:P8.first, sp:['R',3], master:1 },[{sp:'hornfiend',lvl:96}],true);
+      const st=stats(kp), k=[2.3,1.7,1.2][Math.min(tries,2)];
+      kp.coopStats={ ...st, hp:Math.round(st.hp*k), atk:Math.round(st.atk*1.15), def:Math.round(st.def*1.2) }; kp.hp=kp.coopStats.hp;
+      const r=await startBattle({ kind:'boss', team:[kp], bg:'bgx_hollowedge', noLose:1, boss:{ lose:'*He wipes blood off his lip and grins.*', gold:30000, drop:['maxpotion',8] } }); a3Heal();
+      if(r==='win'||tries>=2) break; tries++;
+      await say(["*A rooftop fight. You both get up.*"]);
+    }
+    G.flags.a6_king1=1; save(true);
+  }
+  await a3Interlude('leviathan', async()=>{
+    await say(["…Fine. You want to see it?"],'Ichirō',P8.first);
+    await N(["A gray-black serpent tears out of his chest and coils around the hall. Fins like torn sails. The air turns heavy, like deep water.","The Ash Leviathan."]);
+    await N(["You let the wolf all the way out. Full wolf form: stonehide ridges, dark flame, and the hatchling's gold fire riding on your back.","Sune holds the doors with her ward."]);
+  });
+  let tries=0;
+  for(;;){
+    const r=await startBattle({ kind:'boss', team:[mkMon('ashleviathan',98-tries*3)], bg:'bgx_hollowedge', noLose:1, boss:{ lose:'*The coils tighten.*', gold:50000, drop:['greatorb',10] } }); a3Heal();
+    if(r==='win'||tries>=2) break; tries++;
+    await say(["*The pressure lets up for one breath. You get up.*"]);
+  }
+  await a3Interlude('leviathan', async()=>{
+    await N(["You reach for his core to pull it, like Grieve's. It won't come. It's rooted all the way down into the Throat.","You hold back. You keep holding back."]);
+    await N(["The coils take Sune. They drag her across the floor toward the Throat."]);
+    await say(["You want to save someone?","Then stop holding back, kouhai."],'Ichirō',P8.first);
+  });
+  await choose('Sune is at the edge of the Throat.',['Shatter the core']);
+  await a3Interlude('gleaner', async()=>{
+    await N(["You shatter the core.","The Leviathan comes apart into ash. Sune rolls clear of the edge. She's alive."]);
+    await N(["Ichirō is lying on the floor of his hall. You're holding him. You don't remember kneeling."]);
+    await say(["Thanks, kouhai…","…And I had the umbrella."],'Ichirō',P8.first);
+    await N(["Your core cracks. Something in it goes black. Your dark flame burns pure black now, with no color at its edge.","A calm new voice inside the core says one word.","AGAIN."]);
+  });
+  G.flags.a6_king2=1; save(true); storyCheck();
+}
+async function a6End(){
+  await a3Interlude('gleaner', async()=>{
+    await N(["His blood pools on the stone. It doesn't stop spreading.","It rises. Dark red, hardening to black. A hood. Two great black-feathered wings. A sickle of hardened blood. No face."]);
+    await say(["*It turns toward you.*","AGAIN."],'The Gleaner');
+    await N(["Then it ignores everyone. It gathers four hundred years of core-dust out of the Throat, like grain into a sack.","And it cuts the haze open."]);
+  });
+  await a3Interlude('fallen', async()=>{
+    await N(["Stars. Over the Sunless March, for the first time in four hundred years.","Through the tear: another kingdom. A white city with its own floating islands. A summoning circle burning on its palace roof. Chained Hollowborn on a road.","A second black throne."]);
+    await say(["…He never told us there was a second throne."],'Halvard',P7.halvard);
+  });
+  await a3Interlude('hazecamp', async()=>{
+    await N(["That night you see a thin black thread in your own reflection. You don't tell anyone."]);
+    await say(["You did what you had to."],'Ember Von Ashford','npc_ember');
+    await N(["You don't say sorry. You notice you don't say it anymore."]);
+  });
+  await a3Interlude('a6truce', async()=>{
+    await N(["Day 241. The Truce of the Open Line.","Kaldmark recognizes Hollowborn under the Pact. King Osric will break his summoning circle with his own hammer."]);
+    await say(["My heroes sign as wardens of the Pact. All eleven.","…And I'll want to see that elf cook, someday."],'King Osric',P8.osric);
+    await say(["I hunted you on a lie. I'm sorry.","*He holds out a board eraser.* …Hina should have this back."],'Souta',P8.souta);
+    await say(["I'm staying. With them.","…Hide on three. Come out on five."],'Hina',P8.hina);
+    await N(["Yusuke is gone by morning, north through the tear, with Emi's circle notebook.","Far up the road, two small figures walk toward the tear. A gold mane. A green cloak."]);
+    await N(["They bury Ichirō on the terrace of his hall, under the name he only said once. The umbrella handle lies on the stone, pointing south."]);
+  });
+  await a3Interlude('fallen', async()=>{
+    await N(["Across the border, on a ruined cathedral spire, the Gleaner kneels with its sack of core-dust.","Someone takes it. Tall. Pale. Long ash-white hair. A halo broken into three floating pieces. Six wings: four black, two burned down to bare bone. A strip of white cloth over the eyes."]);
+    await N(["The Fallen One turns his blindfolded face south.","Toward you."]);
+  });
+  G.flags.act6_done=1; save(true); storyCheck();
+  await say(["(End of ^Act VI: The Fallen One^. To be continued.)"]);
+}
+// the world after the truce
+(function(){
+  const hc=MAPS.hollincrag;
+  hc.npcs.push({ id:'hc_souta', x:14, y:8, sp:['R',3], vest:'#6a6a72', name:'Souta, Pact Warden', portrait:'npc_souta', dir:'left', hideIf:g=>!g.flags.act6_done,
+    talk:["Pact warden. Sounds like a job I'd have made fun of a year ago.","…My sister would think it's cool. If I ever get to tell her."] });
+  hc.npcs.push({ id:'hc_osric', x:8, y:5, sp:['R',9], vest:'#5a5a62', name:'King Osric', portrait:'npc_osric', dir:'down', hideIf:g=>!g.flags.act6_done,
+    talk:["I broke the circle myself. Took forty swings. Good iron.","Tarrow's being rebuilt. Hollowborn hands helping. Don't tell my generals I said thank you."] });
+  const sy=MAPS.sylvaris;
+  sy.npcs.push({ id:'sy_hina', x:9, y:9, sp:['R',6], walk:'hina', vest:'#2a3a6a', name:'Hina', portrait:'npc_hina', dir:'down', hideIf:g=>!g.flags.act6_done,
+    talk:["Brisa's teaching me to make tea. I'm bad at it.","…I come out on five now. Most days."] });
+  const q=sy.npcs.find(n=>n.id==='sy_queen'); if(q){ const t=q.onTalk; q.onTalk=n=>G.flags.act6_done?say(["The Open Line holds. Two kingdoms, one Pact.","…And a second throne beyond it. I've started a new list of laws. It's very long."],n.name,n.portrait):t(n); }
+})();
+// fix Act V fights to use the boss-style person battle
 
 // ===================== MAIN =====================
 let BUSY_CLS=false;
@@ -12982,7 +13277,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261218221009';   // stamped with a new id on every release
+const BUILD='20261218221437';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

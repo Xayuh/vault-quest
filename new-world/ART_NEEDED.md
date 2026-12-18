@@ -147,3 +147,10 @@ Until art arrives they borrow their element family's sprites.
 | ✅ npc_brisa | Brisa (Sylvaris, mouse ears) |
 | ✅ all eight Act V scenes | Act V scene art |
 | ✅ npc_yuna | Yuna (Ren's companion, no core) |
+
+## Act VI: The Fallen One (Dec 18)
+| File | What |
+|---|---|
+| sc_a6dinner · sc_a6flash · sc_cinderfall · sc_a6war · sc_leviathan · sc_gleaner · sc_a6truce · sc_fallen | Act VI scene art |
+| mon_ashleviathan | Ash Leviathan battle sprite (final boss phase 2) |
+| walk_souta · walk_osric | Post-truce map sprites |
