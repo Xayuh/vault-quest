@@ -146,3 +146,4 @@ Until art arrives they borrow their element family's sprites.
 | ✅ npc_osric | King Osric of Kaldmark |
 | ✅ npc_brisa | Brisa (Sylvaris, mouse ears) |
 | ✅ all eight Act V scenes | Act V scene art |
+| ✅ npc_yuna | Yuna (Ren's companion, no core) |
