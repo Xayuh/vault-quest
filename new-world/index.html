@@ -8018,6 +8018,7 @@ async function bossBattle(n){
 // ===== Prologue: from our world to the new one (lore: Magic and Monsters? Book 1) =====
 // Scene backdrops: art/sc_<key>.webp when it exists, otherwise a painted CSS fallback.
 const SCENE_ART = ['classroom','circle','void'];
+const SC_V={ throne:2 };
 const SCENE_POS = { circle:'22% center' };  // scene keys that have art/sc_<key>.webp
 const SCENE_BG = {
   classroom: 'linear-gradient(180deg,#8a96a3 0%,#5d6873 38%,#3e3a36 39%,#26231f 100%)',
@@ -8042,7 +8043,7 @@ let SCENE_EL=null;
 function sceneBg(key){
   if(!SCENE_EL){ SCENE_EL=el('div','scene'); view().appendChild(SCENE_EL); }
   SCENE_EL.style.background=SCENE_BG[key]||'#000';
-  if(SCENE_ART.includes(key)){ const im=new Image(); im.onload=()=>{ if(SCENE_EL) SCENE_EL.style.background=`url(art/sc_${key}.webp) ${SCENE_POS[key]||'center'}/cover, ${SCENE_BG[key]||'#000'}`; }; im.src=`art/sc_${key}.webp`; }
+  if(SCENE_ART.includes(key)){ const im=new Image(); im.onload=()=>{ if(SCENE_EL) SCENE_EL.style.background=`url(art/sc_${key}.webp${SC_V[key]?'?v='+SC_V[key]:''}) ${SCENE_POS[key]||'center'}/cover, ${SCENE_BG[key]||'#000'}`; }; im.src=`art/sc_${key}.webp${SC_V[key]?'?v='+SC_V[key]:''}`; }
   SCENE_EL.classList.remove('shake');
 }
 async function sceneCut(key){ await fade(true); sceneBg(key); await sleep(250); await fade(false); }
@@ -10859,7 +10860,7 @@ MAPS.mistwood.npcs.push(
 })();
 
 SCENE_ART.push('ash','chronicle','mist','circle4','stones','islands','rootgate','hollow','march','coronation','lake');
-SCENE_ART.push('rennorth','a5peace','hollin','ironhall','throne','ashline');
+SCENE_ART.push('rennorth','a5peace','hollin','ironhall','throne','ashline','summon','hazecamp');
 
 // ---------- party: hide map NPCs who are walking with you; pick your three; diamond-or-line formation ----------
 [['oldroot','or_kiyoha','kiyoha'],['oldroot','or_ember','ember'],['sylvaris','sy_ember2','ember']].forEach(([mp,id,pid])=>{
@@ -12981,7 +12982,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261218195650';   // stamped with a new id on every release
+const BUILD='20261218220133';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

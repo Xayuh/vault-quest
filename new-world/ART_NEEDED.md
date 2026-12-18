@@ -145,4 +145,4 @@ Until art arrives they borrow their element family's sprites.
 | ✅ npc_souta | Souta Mikami, Hero of Iron |
 | ✅ npc_osric | King Osric of Kaldmark |
 | ✅ npc_brisa | Brisa (Sylvaris, mouse ears) |
-| sc_a5peace · sc_ashline · sc_hollin · sc_ironhall · sc_summon · sc_hazecamp · sc_throne · sc_rennorth | Act V scene art |
+| ✅ all eight Act V scenes | Act V scene art |
