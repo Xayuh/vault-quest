@@ -10859,6 +10859,7 @@ MAPS.mistwood.npcs.push(
 })();
 
 SCENE_ART.push('ash','chronicle','mist','circle4','stones','islands','rootgate','hollow','march','coronation','lake');
+SCENE_ART.push('rennorth','a5peace','hollin','ironhall','throne','ashline');
 
 // ---------- party: hide map NPCs who are walking with you; pick your three; diamond-or-line formation ----------
 [['oldroot','or_kiyoha','kiyoha'],['oldroot','or_ember','ember'],['sylvaris','sy_ember2','ember']].forEach(([mp,id,pid])=>{
@@ -11545,7 +11546,7 @@ Object.assign(MAPS, {
     enc:{ rate:.15, list:[['gloamstalker',80,84,30],['hornfiend',80,84,22],['dreadarmor',81,84,18],['wraithe',80,83,16],['lichlord',81,84,12],['goldem',82,84,2]] },
     warps:[ {x:11,y:12,to:'hollincrag',tx:11,ty:1}, {x:11,y:0,to:'sunless',tx:11,ty:15,req:'a5_haze',reqMsg:["A wall of brown-gray dark stands across the road.","The light doesn't fade into it. It just stops."]} ],
     npcs:[
-      { id:'df_hina', x:6, y:2, sp:['R',6], vest:'#2a3a6a', name:'A Girl in a Navy Blazer', portrait:'npc_hina', dir:'down', hideIf:g=>!g.flags.a5_c4||g.flags.a5_c5, onTalk:()=>a5Hina() },
+      { id:'df_hina', x:6, y:2, sp:['R',6], walk:'hina', vest:'#2a3a6a', name:'A Girl in a Navy Blazer', portrait:'npc_hina', dir:'down', hideIf:g=>!g.flags.a5_c4||g.flags.a5_c5, onTalk:()=>a5Hina() },
       { id:'df_halvard', x:4, y:1, sp:['M2',3], walk:'halvard', big:1, walkH:1.8, name:'Halvard', portrait:'npc_halvard', dir:'right', hideIf:g=>!g.flags.a5_c4||g.flags.a5_hina },
       { id:'df_souta', x:11, y:6, sp:['R',3], vest:'#6a6a72', name:'Souta, Hero of Iron', portrait:'npc_souta', dir:'up', hideIf:g=>!g.flags.a5_hina||g.flags.a5_c5, onTalk:()=>a5Standoff() },
       { id:'df_camp', x:13, y:1, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'down', hideIf:g=>!g.flags.a5_c5,
@@ -11598,7 +11599,7 @@ MAPS.gloaming.npcs.push(
 
 // party: Hina joins after the standoff; the hatchling flies with you from the relay
 PARTY.push(
-  { id:'hina', name:'Hina', portrait:'npc_hina', vest:'#2a3a6a', sp:['R',6], join:g=>g.flags.a5_c5, gone:g=>g.flags.a5_haze,
+  { id:'hina', name:'Hina', walk:'hina', portrait:'npc_hina', vest:'#2a3a6a', sp:['R',6], join:g=>g.flags.a5_c5, gone:g=>g.flags.a5_haze,
     assist:'Shadow-step: once a battle, Hina sinks into the foe\'s shadow and drags at its feet (its Speed falls).',
     talk:()=>say(G.flags.a5_haze?["…"]:["Hide on three. Come out on five. Sune taught me.","…It still pushes. I'm not going where it pushes."],'Hina',P8.hina) },
   { id:'hatchling', name:'The Hatchling', walk:'t_hatchling', walkH:1.0, portrait:'npc_hatchling', vest:'#c8a040', sp:['M2',3], join:g=>g.flags.a5_c3, gone:g=>false,
@@ -12980,7 +12981,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261218193338';   // stamped with a new id on every release
+const BUILD='20261218195650';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

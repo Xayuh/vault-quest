@@ -141,7 +141,7 @@ Until art arrives they borrow their element family's sprites.
 ## Act V: The Second Summoning (Dec 18) — refs in /tmp/refs13
 | File | What |
 |---|---|
-| ✅ npc_hina · walk_hina | Hina Aoyagi (16), party member |
+| ✅ npc_hina · ✅ walk_hina | Hina Aoyagi (16), party member |
 | ✅ npc_souta | Souta Mikami, Hero of Iron |
 | ✅ npc_osric | King Osric of Kaldmark |
 | ✅ npc_brisa | Brisa (Sylvaris, mouse ears) |
