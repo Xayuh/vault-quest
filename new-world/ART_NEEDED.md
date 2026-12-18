@@ -142,7 +142,7 @@ Until art arrives they borrow their element family's sprites.
 | File | What |
 |---|---|
 | ✅ npc_hina · walk_hina | Hina Aoyagi (16), party member |
-| npc_souta | Souta Mikami, Hero of Iron |
+| ✅ npc_souta | Souta Mikami, Hero of Iron |
 | ✅ npc_osric | King Osric of Kaldmark |
 | ✅ npc_brisa | Brisa (Sylvaris, mouse ears) |
 | sc_a5peace · sc_ashline · sc_hollin · sc_ironhall · sc_summon · sc_hazecamp · sc_throne · sc_rennorth | Act V scene art |
