@@ -11979,7 +11979,7 @@ async function a6Grieve(){
     await N(["She doesn't say anything else.","They bury her among the children's graves. Halvard comes in the night and takes her mask. Nobody stops him."]);
   });
   G.flags.a6_c3=1; save(true); storyCheck();
-  await say(["(The march goes on to ^the Throne of the Throat^. Climb its steps in the March.)"]);
+  await say(["(The march goes on to ^the Throne of the Throat^, at the north end of the March.)"]);
 }
 // ---------- Chapters 4-6: the Throne ----------
 async function a6Throne(){
@@ -12121,6 +12121,172 @@ async function a6End(){
   const q=sy.npcs.find(n=>n.id==='sy_queen'); if(q){ const t=q.onTalk; q.onTalk=n=>G.flags.act6_done?say(["The Open Line holds. Two kingdoms, one Pact.","…And a second throne beyond it. I've started a new list of laws. It's very long."],n.name,n.portrait):t(n); }
 })();
 // fix Act V fights to use the boss-style person battle
+
+// =====================================================================
+// WALKABLE PLACES FOR ACTS V-VI: Hollin Crag as a real city, the Ashline camp, the Throne of the Throat.
+// =====================================================================
+(function(){
+  // ---------- Hollin Crag: Kaldmark's fortress city ----------
+  const hc=MAPS.hollincrag;
+  Object.assign(hc,{ kind:'town', bg:'bgx_storm', region:'ashen', tiles:[
+      'TTTTTTTTTTT=TTTTTTTTTT',
+      'Trrrrrrr..===..rrrrrrT',
+      'Tr......=====.......rT',
+      'Tr......=====.......rT',
+      'T...================.T',
+      'T...=.....===.......rT',
+      'T...=.....===.......rT',
+      'T...=.....===.......rT',
+      'T...=====.===.=====.rT',
+      'Tr.......=====.......T',
+      'Tr.......=====.......T',
+      'T.........===........T',
+      'Tr........===.......rT',
+      'TTTTTTTTTTT=TTTTTTTTTT',
+    ] });
+  hc.buildings=[
+    { kind:'guild', artKey:'bld_hc_ironhall', x:2, y:1, w:6, h:3, door:[5,3], label:'The Iron Hall', onEnter:()=>a5HallDoor() },
+    { kind:'tower', artKey:'bld_hc_guesttower', x:16, y:1, w:3, h:3, door:[17,3], label:'Guest Tower', onEnter:()=>a5GuestTower() },
+    { kind:'house', artKey:'bld_hc_anvil', x:14, y:5, w:5, h:2, door:[16,6], label:'The Anvil & Ale', onEnter:()=>warpTo('hc_tavern',5,6) },
+    { kind:'house', artKey:'bld_hc_healer', x:2, y:9, w:4, h:2, door:[4,10], label:'Iron Cross Infirmary', onEnter:()=>warpTo('hc_heal',5,6) },
+    { kind:'house', artKey:'bld_hc_mart', x:16, y:9, w:4, h:2, door:[18,10], label:'Crag Provisioner', onEnter:()=>warpTo('hc_mart',5,6) },
+  ];
+  hc.npcs=hc.npcs.filter(n=>n.id!=='hc_hall');
+  const mv=(id,x,y)=>{ const n=hc.npcs.find(n=>n.id===id); if(n){ n.x=x; n.y=y; } };
+  mv('hc_gate',10,11); mv('hc_guard1',8,5); mv('hc_guard2',5,4); mv('hc_kid',13,10); mv('hc_poster',9,9); mv('hc_osric',11,5); mv('hc_souta',13,8);
+  { const g=hc.npcs.find(n=>n.id==='hc_gate'); if(g) g.dir='down'; }
+  hc.signs=[ { x:12, y:11, text:'THE GATE OF IRON. By order of King Osric: every face to the crystal. Hollowborn are property of the crown of Kaldmark.' },
+             { x:9, y:4, text:'HOLLIN CRAG. ↖ The Iron Hall · ↗ Guest Tower · ↘ Provisioner · ↙ Infirmary. North gate: the King\'s road.' } ];
+  hc.deco=[ ['statue',9,1],['statue',13,1],['lamp',9,8],['lamp',13,8],['stonelantern',10,12],['stonelantern',12,12],['crates',19,7],['barrels',2,7],['notice',9,9],['woodpile',20,11],['stall_red',7,11],['stall_teal',15,11] ];
+  hc.npcs.push(
+    { id:'hc_smith', x:7, y:10, sp:['R',9], vest:'#5a3a2a', name:'Iron-Smith', dir:'right', talk:g=>g.flags.act6_done?["The King broke the circle with a hammer from my forge. Forty swings. I counted.","Hollowborn lad from Tarrow's apprenticing with me now. Good hands."]:["Crossed hammers on every banner. Kaldmark was built by smiths before it had kings.","The iron-priests buy my silver by the cartload. Don't ask me what for."] },
+    { id:'hc_priest', x:6, y:7, sp:['R',2], vest:'#7a7a80', name:'Iron-Priest', dir:'down', hideIf:g=>g.flags.a5_raid&&!g.flags.a5_c4,
+      talk:g=>g.flags.act6_done?["The silver lines are cold now. We were told they brought heroes.","…They brought children. I'll be a long time praying about that."]:g.flags.a5_c4?["Eleven came through the floor. One fell back through it.","The Sage said that was a demon's doing. I'm… trying to believe him."]:["The new circle will give Kaldmark heroes of its own. The Sage of Summoning promises it."] },
+    { id:'hc_widow', x:18, y:12, sp:['R',6], vest:'#4a4a52', name:'Woman from Tarrow', dir:'up', talk:g=>g.flags.act6_done?["Tarrow's being rebuilt. The ones helping have ears like foxes and horns like goats.","…They carried my mother's stove up the hill. I don't care what they are."]:["Tarrow was mine. Then the haze came and the houses were just… empty.","The King says heroes will fix it. I'd settle for my door back."] },
+    { id:'hc_glasses', x:14, y:10, sp:['R',0], vest:'#2a3a6a', name:'A Boy with Glasses', dir:'left', hideIf:g=>!g.flags.act6_done,
+      talk:["Pact warden. That's basically a class, right? Is there a status screen for it?","…There's never a status screen."] },
+  );
+  // the Iron Hall's way back out lands in front of its door
+  MAPS.ironhall.warps[0].tx=5; MAPS.ironhall.warps[0].ty=4;
+  mkRoom('hc_tavern','The Anvil & Ale',['hollincrag',16,7],{ room:'guild',
+    keeper:{ id:'hc_barkeep', sp:['R',9], vest:'#6a3a2a', name:'Barkeep Hilde', dir:'down',
+      talk:g=>g.flags.act6_done?["Elf soldiers drinking with Kaldmark iron-men. In MY tavern. Paying, too.","If you'd told me that a year ago I'd have poured it on your head."]:g.flags.a5_c4?["Bells all night. Somebody broke into the Iron Hall.","…Whoever it was, nobody died. That's more than I can say for most heroes."]:["Envoys from the elf queen, eh? Drink's the same price for everybody. Even you."] } });
+  mkRoom('hc_heal','Iron Cross Infirmary',['hollincrag',4,11],{ room:'heal',
+    keeper:{ id:'hc_healer', sp:['R',6], vest:'#8a8a7a', name:'Infirmarer Gerd', onTalk:n=>shrineHeal(n,['hollincrag',4,11]) } });
+  mkRoom('hc_mart','Crag Provisioner',['hollincrag',18,11],{ room:'mart',
+    keeper:{ id:'hc_merchant', sp:['R',3], vest:'#5a5a62', name:'Provisioner Lutz', onTalk:n=>shopTalk(n,'mart') } });
+
+  // ---------- the Ashline camp ----------
+  MAPS.ashcamp={ name:'The Ashline Camp', kind:'route', bg:'bgx_thornwood', region:'ashen',
+    tiles:[
+      'TTTTTTTTTTT=TTTTTTTTTT',
+      'T,,,,,,,,,,=,,,,,,,,,T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'T..........=.........T',
+      'TTTTTTTTTTT=TTTTTTTTTT',
+    ],
+    warps:[ {x:11,y:13,to:'deadfields',tx:11,ty:1}, {x:11,y:0,to:'sunless',tx:11,ty:15,req:'a5_haze',reqMsg:["The haze stands like a wall at the edge of the camp, a few steps north.","The light doesn't fade into it. It just stops."]} ],
+    start:[11,12],
+    buildings:[
+      { kind:'house', artKey:'bld_tent_elv', x:2, y:2, w:3, h:2, door:[3,3], label:'Elvaran Tents', onEnter:()=>say(G.flags.a6_c2?["Queen Aria's command tent. Maps of the haze, weighted down with teacups.","On the table, in her handwriting: A LAW ABOUT HATCHLINGS AND STOVES (draft 4)."]:["The movement's tents. Bedrolls, cookpots, somebody's half-finished letter home."]) },
+      { kind:'house', artKey:'bld_tent_kal', x:17, y:2, w:3, h:2, door:[18,3], label:'Kaldmark Tents', onEnter:()=>say(G.flags.a6_c2?["King Osric's command tent. An iron crown on a camp stool. A soldier's cot.","He's been sleeping in his boots."]:["The heroes' tents. Navy blazers drying on a line. A board eraser on a pillow."]) },
+    ],
+    npcs:[
+      { id:'ac_terran', x:11, y:4, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'down', onTalk:n=>g_a5Camp(n) },
+      { id:'ac_fire1', x:6, y:7, sp:['M2',3], obj:'fire', name:'The Movement\'s Fire', onTalk:async()=>{ G.team.forEach(healMon); await say(["Takumi's drawn a seating chart in the dirt by the fire. Everyone mixed. The window seat empty.","You rest. Your whole team is restored."]); } },
+      { id:'ac_fire2', x:16, y:7, sp:['M2',3], obj:'fire', name:'The Heroes\' Fire', onTalk:async()=>{ G.team.forEach(healMon); await say(G.flags.a6_c2?["Kaldmark soldiers and Elvaran guards sharing one fire. Nobody's sure who started it.","You rest. Your whole team is restored."]:["The heroes' fire. They go quiet when you come close. Then one of them scoots over.","You rest. Your whole team is restored."]); } },
+      { id:'ac_kenta', x:4, y:8, sp:['R',3], walk:'kenta', name:'Kenta', portrait:'npc_kenta', dir:'right',
+        talk:g=>g.flags.act6_done?["I added a section to the back of the Trope Ledger. PEOPLE, NOT TROPES.","…And one last rule. I'm not showing anyone."]:["Trope Ledger, rule fifteen: the offer to go home is always a trap.","Rule one: there's always a sequel. I really need rule one to be wrong."] },
+      { id:'ac_mei', x:5, y:9, sp:['R',6], walk:'mei', name:'Mei', portrait:'npc_mei', dir:'up',
+        talk:g=>g.flags.act6_done?["The haze is gone. I keep looking north out of habit.","There are stars up there now. I didn't know I'd missed them."]:["The haze isn't creeping anymore. It runs.","I measure it every morning. Every morning it's closer."] },
+      { id:'ac_takumi', x:7, y:9, sp:['R',3], walk:'takumi', name:'Takumi', portrait:'npc_takumi', dir:'left',
+        talk:["Old seating chart: boys over there, girls over here, one kid alone at the window.","New one: everybody mixed. Window seat empty.","…When did that happen?"] },
+      { id:'ac_souta', x:16, y:4, sp:['R',3], vest:'#6a6a72', name:'Souta, Hero of Iron', portrait:'npc_souta', dir:'down', hideIf:g=>!g.flags.a5_c5||g.flags.act6_done,
+        talk:g=>g.flags.a6_c1?["I have a sister. She's nine. The Demon King says he can send us all home.","…I'm not saying yes. I'm saying I can't stop thinking about it."]:["I'm not apologizing. Not yet.","…But I'm watching. Your people keep standing in front of mine."] },
+      { id:'ac_glasses', x:18, y:8, sp:['R',0], vest:'#2a3a6a', name:'A Boy with Glasses', dir:'left', hideIf:g=>g.flags.act6_done,
+        talk:["Seriously, how do you open the status screen? I've tried every gesture.","…Is it a voice command? STATUS. STATUS OPEN."] },
+      { id:'ac_bow', x:15, y:9, sp:['R',6], vest:'#2a3a6a', name:'Girl with a Bow', dir:'up', hideIf:g=>g.flags.act6_done,
+        talk:["Hina sat behind me in class. I never really talked to her.","…That's why the circle took her, isn't it. The emptiest seat."] },
+      { id:'ac_aria', x:9, y:3, sp:['R',6], walk:'aria', name:'Queen Aria', portrait:'npc_aria_queen', dir:'down', hideIf:g=>!g.flags.a6_c2||g.flags.act6_done,
+        talk:["He glares. I glare. Then two girls argue about a score and he laughs.","…Diplomacy is very strange, Xayuh."] },
+      { id:'ac_osric', x:13, y:3, sp:['R',9], vest:'#5a5a62', name:'King Osric', portrait:'npc_osric', dir:'down', hideIf:g=>!g.flags.a6_c2||g.flags.act6_done,
+        talk:["Two banners, side by side. My grandfather would spit.","…My grandfather lost Tarrow too. Spitting didn't get it back."] },
+      { id:'ac_natsuki', x:14, y:6, sp:['R',6], name:'Natsuki', portrait:'npc_natsuki', dir:'left', hideIf:g=>!g.flags.a6_c2,
+        talk:g=>g.flags.act6_done?["Final score: five-four. Mine.","…Fine. Five-five. Don't tell her I said that."]:["Score's four-three, my favor. Ember says four-all. Ember is wrong."] },
+      { id:'ac_yusuke', x:19, y:5, sp:['R',3], vest:'#3a3a4a', name:'Yusuke (in cuffs)', portrait:'npc_yusuke', dir:'left', hideIf:g=>!g.flags.a6_c2||g.flags.act6_done,
+        talk:["Arrest me after. You'll need me after.","…Two buyers, Xayuh. I always have two buyers."] },
+      { id:'ac_truce', x:11, y:7, sp:['M2',3], obj:'tablet', name:'The Truce Stone', hideIf:g=>!g.flags.act6_done,
+        talk:["THE TRUCE OF THE OPEN LINE. Day 241.","Kaldmark recognizes the Hollowborn under the Second Pact. Two kingdoms. One line. Open."] },
+      { id:'ac_warden', x:12, y:10, sp:['R',1], walk:'soldier', vest:'#2a4a8a', name:'Pact Warden', portrait:'npc_soldier', dir:'down', hideIf:g=>!g.flags.act6_done,
+        talk:["Half of us are elves and half of us are Kaldmark iron. We share a fire. Nobody's died of it yet."] },
+    ],
+    deco:[ ['laundry',3,5],['woodpile',8,5],['barrels',1,10],['crates',2,11],['laundry',19,10],['crates',20,6],['barrels',14,11],['notice',10,1],['haycart',6,12] ],
+    chests:[ { id:'ac1', x:20, y:12, item:'maxpotion', qty:6 } ],
+  };
+  // the camp sits between the dead fields and the March
+  const df=MAPS.deadfields; df.warps=df.warps.filter(w=>w.to!=='sunless'); df.warps.push({ x:11, y:0, to:'ashcamp', tx:11, ty:12, req:'a5_c5', reqMsg:["Up the road, past the standoff, the movement is making camp at the edge of the haze.","(Get Hina out of the standoff first.)"] });
+  df.npcs=df.npcs.filter(n=>n.id!=='df_camp');
+  const sm=MAPS.sunless; sm.warps.find(w=>w.to==='deadfields').to='ashcamp'; sm.warps.find(w=>w.to==='ashcamp').tx=11; sm.warps.find(w=>w.to==='ashcamp').ty=1;
+
+  // ---------- the Throne of the Throat ----------
+  MAPS.thronehall={ name:'The Throne of the Throat', kind:'dungeon', bg:'bgx_hollowedge', region:'hollow', dark:1,
+    tiles:[
+      '###############',
+      '#__#_______#__#',
+      '#__#_______#__#',
+      '#__#_______#__#',
+      '#__##_____##__#',
+      '#___#_____#___#',
+      '#___#_____#___#',
+      '#_____________#',
+      '#_____________#',
+      '#_____________#',
+      '#_____________#',
+      '#______u______#',
+      '###############',
+    ],
+    warps:[ {x:7,y:11,to:'sunless',tx:11,ty:2,stairs:1} ],
+    start:[7,10],
+    npcs:[
+      { id:'th_king', x:7, y:2, sp:['R',3], vest:'#1a1a1e', name:'The Demon King', portrait:'npc_first', dir:'down', hideIf:g=>g.flags.a6_king2,
+        onTalk:()=>G.flags.act5_done?a6Throne():a5Throne() },
+      { id:'th_empty', x:7, y:2, sp:['M2',3], obj:'tablet', name:'The Empty Throne', hideIf:g=>!g.flags.a6_king2,
+        onTalk:()=>G.flags.act6_done?say(["A black throne. A faded gakuran jacket is still folded over its back.","Nobody has moved it. Nobody wants to."]):a6Throne() },
+      { id:'th_mute1', x:5, y:7, sp:SPECIES.mutedemon.sp, name:'Mute Demon', dir:'right', hideIf:g=>g.flags.a6_war, talk:["*Red pinprick eyes. It stands at the foot of the steps and doesn't move.*"] },
+      { id:'th_mute2', x:9, y:7, sp:SPECIES.mutedemon.sp, name:'Mute Demon', dir:'left', hideIf:g=>g.flags.a6_war, talk:["*It turns its head to watch you. Nothing else moves.*"] },
+      { id:'th_banner', x:3, y:8, sp:['M2',3], invis:1, name:'Banner', talk:g=>[g.flags.a6_king1?"A banner painted with one character: 家. The hatchling ate the fire right off it. It's scorched black now.":"A tall banner painted with one character: 家. Home.","Every banner in the hall says the same thing."] },
+      { id:'th_hina', x:6, y:4, sp:['R',6], walk:'hina', name:'Hina', portrait:'npc_hina', dir:'down', hideIf:g=>!g.flags.a5_haze||g.flags.act5_done,
+        talk:["*Curled up asleep at the foot of the steps, under somebody's faded black coat.*"] },
+      { id:'th_grave', x:13, y:2, sp:['M2',3], obj:'tablet', name:'A Grave on the Terrace', hideIf:g=>!g.flags.act6_done,
+        talk:["A plain stone. One name, in the old way: 一郎.","A broken umbrella handle lies on it, pointing south. Toward home."] },
+      { id:'th_tear', x:13, y:1, sp:['M2',3], obj:'seal', name:'The Tear', hideIf:g=>!g.flags.act6_done,
+        talk:["From the terrace you can see where the haze was cut open. Stars. A white city with its own floating islands, and a second black throne.","Ostmoor. (The road beyond isn't open. Yet.)"] },
+      { id:'th_cleft', x:1, y:5, sp:['M2',3], obj:'fissure', name:'The West Cleft', talk:["A crack in the floor, glowing faintly. Far below, the Throat breathes.","Dead white roots climb out of it like something reaching up."] },
+    ],
+    signs:[], chests:[ { id:'th1', x:1, y:1, item:'revive', qty:6 }, { id:'th2', x:13, y:6, item:'greatorb', qty:8 } ],
+  };
+  // the March leads up to the hall
+  sm.npcs=sm.npcs.filter(n=>!['sm_throne','sm_grave','sm_tear'].includes(n.id));
+  sm.tiles[0]=sm.tiles[0].slice(0,11)+'='+sm.tiles[0].slice(12);
+  sm.warps.push({ x:11, y:0, to:'thronehall', tx:7, ty:10 });
+  sm.signs=(sm.signs||[]).concat([{ x:12, y:1, text:'(Great black steps rise north into a roofless hall. Banners hang from it, each painted with one character: 家.)' }]);
+  for(const k of ['ashcamp','thronehall','hc_tavern','hc_heal','hc_mart']) (MAPS[k].npcs||[]).forEach(n=>{ if(n.obj) n.invis=1; });
+  Object.assign(ANIMAL_POOL, { ashcamp:['fowl'], hollincrag:['fowl'] });
+})();
+async function a5GuestTower(){
+  if(!G.flags.a5_envoy) return say(["A tall gray tower with a guard at the door. \"Guests of the crown only.\""]);
+  if(G.flags.act6_done) return say(["The guest tower. The crystal that used to hang over the door has been taken down.","Someone's left a note on the stair: ELVES WELCOME. MIND THE THIRD STEP."]);
+  await say(G.flags.a5_c4?["Your room in the guest tower has been searched. Every drawer is open.","The bed's still made. They didn't think you'd come back."]:["Your room in the guest tower. Narrow bed, iron shutters, a crystal over the door that glows the whole time you're inside.","Sune hangs her scarf over it. It glows through the scarf."]);
+}
 
 // ===================== MAIN =====================
 let BUSY_CLS=false;
@@ -13279,7 +13445,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261219005828';   // stamped with a new id on every release
+const BUILD='20261219010605';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
