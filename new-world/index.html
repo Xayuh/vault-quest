@@ -11842,6 +11842,7 @@ Object.assign(SCENE_BG, {
   fallen:   'radial-gradient(ellipse at 50% 30%,#e8e8f0 0%,#7a7a8a 20%,#1a1a22 60%,#000 100%)',
 });
 SPECIES.ashleviathan = Object.assign({}, SPECIES.leviathan, { n:'Ash Leviathan', t:'Void', boss:1, cr:0, xp:900, b:{hp:150,atk:122,def:104,spd:80} });
+{ const im=new Image(); im.onload=()=>{ SHEETS.mon_ashleviathan={ src:'art/mon_ashleviathan.webp', c:1, r:1 }; SPECIES.ashleviathan.sp=['mon_ashleviathan',0]; }; im.src='art/mon_ashleviathan.webp'; }
 
 STORY_Q.push({ id:'m_fallen', title:'The Fallen One', giver:'The Demon King', where:'The Sunless March', tag:'story',
   blurb:'"I can send you all home. I only need the wolf." You said no. He let you stay for dinner anyway.',
@@ -13277,7 +13278,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261218221437';   // stamped with a new id on every release
+const BUILD='20261219004934';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
