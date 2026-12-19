@@ -10861,6 +10861,7 @@ MAPS.mistwood.npcs.push(
 
 SCENE_ART.push('ash','chronicle','mist','circle4','stones','islands','rootgate','hollow','march','coronation','lake');
 SCENE_ART.push('rennorth','a5peace','hollin','ironhall','throne','ashline','summon','hazecamp');
+SCENE_ART.push('a6dinner','a6flash','cinderfall','leviathan','a6war','gleaner','a6truce','fallen');
 
 // ---------- party: hide map NPCs who are walking with you; pick your three; diamond-or-line formation ----------
 [['oldroot','or_kiyoha','kiyoha'],['oldroot','or_ember','ember'],['sylvaris','sy_ember2','ember']].forEach(([mp,id,pid])=>{
@@ -13278,7 +13279,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261219004934';   // stamped with a new id on every release
+const BUILD='20261219005338';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
