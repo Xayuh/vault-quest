@@ -158,6 +158,6 @@ Until art arrives they borrow their element family's sprites.
 ## Walkable Act V–VI places (Dec 18) — refs in /tmp/refs18
 | File | What |
 |---|---|
-| tiles_kaldmark · tiles_kaldmark_road · decor_kaldmark | Hollin Crag city tiles (gray stone, snow), same layouts as the Weir sheets |
-| bld_hc_ironhall · bld_hc_guesttower · bld_hc_anvil · bld_hc_healer · bld_hc_mart | Hollin Crag buildings |
-| bld_tent_elv · bld_tent_kal | Ashline camp tents |
+| ✅ tiles_kaldmark · ✅ tiles_kaldmark_road · ✅ decor_kaldmark | Hollin Crag city tiles (gray stone, snow), same layouts as the Weir sheets |
+| ✅ all five Hollin Crag buildings | Hollin Crag buildings |
+| ✅ bld_tent_elv · ✅ bld_tent_kal | Ashline camp tents |
