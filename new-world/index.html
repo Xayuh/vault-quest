@@ -1926,7 +1926,7 @@ function openSound(){
 // 16px-wide chibi sprites built from layered templates, 4 directions × 3 walk frames.
 const PX_RACES = ['elf','wolf','dragon','cat','fairy'];
 const PX_HAIR = {
-  elf:   ['#eeeef2','#f2c94c'], wolf:['#4a4756','#6a6470'], dragon:['#d62c2c','#d62c2c'],
+  elf:   ['#eeeef2','#eeeef2'], wolf:['#4a4756','#6a6470'], dragon:['#d62c2c','#d62c2c'],
   cat:   ['#d9823a','#e08a40'], fairy:['#4caf50','#4caf50'],
 };
 const PX_VESTS = ['#7a4a2a','#2f5fa8','#3a8a4a','#8a2a2a','#6a3a8a','#a8782a','#2a6a7a','#555'];
@@ -2523,7 +2523,7 @@ function runeStill(id){
   return RUNE_STILL[src];
 }
 // HD look sheets (Vault Quest lk_<rune>.webp): 5x2 grid of 512px cells, same order as the race sheet
-const LK_V=19; // bump when rune portraits change
+const LK_V=20; // bump when rune portraits change
 ['base',...RUNES.map(r=>r.id)].forEach(k=>SHEETS['lk_'+k]={ src:`art/lk_${k}.webp?v=${LK_V}`, c:5, r:2 });
 // put the tamer's current portrait (rune skin or base art) into a box
 function tamerPortrait(box, runeId){
@@ -8031,7 +8031,7 @@ const SCENE_BG = {
 // the five cores that reach for you in the dark between worlds (order matches the race art: elf, wolf, dragon, cat, fairy)
 const CORES = [
   { race:'Elf', strike:'Storm-light crackles down your arm, and a lance of silver lightning tears the slime off your hand.',    core:'the Moonwell Heart',  blurb:'As the storm calms, the moonlight peers through the clouds.',
-    hair:['snow white','silver'], feel:'Static hums through your veins like a storm about to break. Your ears lengthen to points.' },
+    hair:['snow white','snow white'], feel:'Static hums through your veins like a storm about to break. Your ears lengthen to points.' },
   { race:'Wolf', strike:"Claws split from your fingertips, wrapped in green wildfire. You rake them through the slime before you even know you've moved.",   core:'the Wildheart',        blurb:'The feral heart of the deep woods, where the wolf packs have always run.',
     hair:['ash black','storm grey'], feel:'The whole forest rushes into you at once: every scent, every heartbeat in the green dark. Ears and a heavy tail.' },
   { race:'Dragon', strike:'Heat roars up your arm — your hand bursts into flame, and the slime boils away from your skin.', core:'a Dragon\'s Ember',    blurb:'The last warmth of a dragon, from a time before the hunts.',
@@ -13448,7 +13448,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261223204837';   // stamped with a new id on every release
+const BUILD='20261223205318';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
