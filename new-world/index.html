@@ -1927,7 +1927,7 @@ function openSound(){
 const PX_RACES = ['elf','wolf','dragon','cat','fairy'];
 const PX_HAIR = {
   elf:   ['#eeeef2','#f2c94c'], wolf:['#4a4756','#6a6470'], dragon:['#d62c2c','#d62c2c'],
-  cat:   ['#d9823a','#f29ac0'], fairy:['#4caf50','#4caf50'],
+  cat:   ['#d9823a','#e08a40'], fairy:['#4caf50','#4caf50'],
 };
 const PX_VESTS = ['#7a4a2a','#2f5fa8','#3a8a4a','#8a2a2a','#6a3a8a','#a8782a','#2a6a7a','#555'];
 
@@ -8037,7 +8037,7 @@ const CORES = [
   { race:'Dragon', strike:'Heat roars up your arm — your hand bursts into flame, and the slime boils away from your skin.', core:'a Dragon\'s Ember',    blurb:'The last warmth of a dragon, from a time before the hunts.',
     hair:['flame red','flame red'], feel:'Heat floods your chest. Horns curl from your brow, and wings unfold behind you.' },
   { race:'Cat', strike:"You twist faster than you've ever moved and slam your free hand into it, claws out.",    core:'the Shrine Cat',      blurb:'A two-tailed spirit that guarded the old forest shrines.',
-    hair:['ginger','rose pink'], feel:'Everything slows down, and you land on your feet in your own head. Soft ears, a curling tail.' },
+    hair:['ginger','ginger'], feel:'Everything slows down, and you land on your feet in your own head. Soft ears, a curling tail.' },
   { race:'Fairy', strike:'Your wings snap open and a burst of blinding fairy-light blasts the slime off your hand.',  core:'the Lantern Fae',     blurb:'A will-o\'-wisp queen of the deep woods, all mischief and light.',
     hair:['moss green','moss green'], feel:'You weigh nothing at all. Antennae, and wings like stained glass catching starlight.' },
 ];
@@ -13448,7 +13448,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261223204621';   // stamped with a new id on every release
+const BUILD='20261223204837';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
