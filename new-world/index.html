@@ -2054,7 +2054,7 @@ function pxFromSp(sp, id){
 }
 
 const WALK={}; const WALK_ROW={down:0,left:1,right:2,up:3}, WALK_COL=[1,0,2];
-const POR_V={ npc_ren:23, npc_rina:23, npc_mio:24, npc_emi:23, npc_hina:23, npc_dorne:24, npc_ilvaine:23, npc_marina:23, npc_kiyoha:23, npc_odo:23, npc_brask:23, npc_corvin:23, npc_venn:23, npc_aiko:24, npc_riku:24, npc_genji:25, npc_tamsin:23, npc_daiki:24, npc_haruto:23, npc_takumi:23, npc_yusuke:23, npc_mei:24, npc_hadrik:23, npc_brannoc:23, npc_gorran:23, npc_fenwick:23, npc_hunter:23, npc_hask:23, npc_orrin:23, npc_garrick:23, npc_mark:23, npc_valerian_hb:24, npc_kaito:23, npc_sune:25, npc_ember:25, npc_aria:25, npc_luna:25, npc_nyle:25 };   // bump a portrait here when its art is replaced
+const POR_V={ npc_ren:23, npc_rina:23, npc_mio:24, npc_emi:23, npc_hina:23, npc_dorne:24, npc_ilvaine:23, npc_marina:23, npc_kiyoha:23, npc_odo:23, npc_brask:23, npc_corvin:23, npc_venn:23, npc_aiko:24, npc_riku:24, npc_genji:25, npc_tamsin:23, npc_daiki:24, npc_haruto:23, npc_takumi:23, npc_yusuke:23, npc_mei:24, npc_hadrik:23, npc_brannoc:23, npc_gorran:23, npc_fenwick:23, npc_hunter:23, npc_hask:23, npc_orrin:23, npc_garrick:23, npc_mark:23, npc_valerian_hb:24, npc_kaito:23, npc_sune:26, npc_ember:26, npc_aria:26, npc_luna:26, npc_nyle:26 };   // bump a portrait here when its art is replaced
 const WALK_V={ ilvaine:2, odo:2, tamsin:2 };   // bump a sheet here when its art is replaced
 function walkImg(k){ if(!WALK[k]){ WALK[k]=retryImg(new Image(), `art/walk_${k}.webp?v=${WALK_V[k]||5}`); } const im=WALK[k]; return im.complete&&im.naturalWidth?im:null; }
 function drawPx(c, opt, dir, frame, cx, by, tile){
@@ -4332,8 +4332,8 @@ async function advTalk(n){
 }
 // ---------- Companions registered by Juniper ----------
 const COMP_REG = [
-  { id:'sune', name:'Sune', portrait:'npc_sune', race:'Kitsune', home:'Mistwood Shrine', can:g=>g.flags.dragon_gone, face:[.36,.155,400] },
-  { id:'nyle', name:'Nyle', portrait:'npc_nyle', race:'Human', home:'Brookhollow', can:g=>g.flags.nyle_friend, face:[.55,.165,400] },
+  { id:'sune', name:'Sune', portrait:'npc_sune', race:'Kitsune', home:'Mistwood Shrine', can:g=>g.flags.dragon_gone, face:[.6,.13,460] },
+  { id:'nyle', name:'Nyle', portrait:'npc_nyle', race:'Human', home:'Brookhollow', can:g=>g.flags.nyle_friend, face:[.46,.085,560] },
   { id:'nell', name:'Nell Quickfoot', portrait:'npc_nell', race:'Rabbit-folk', home:'The Weir', can:g=>g.flags.nell_met, face:[.48,.22,460] },
 ];
 const compToRegister = () => COMP_REG.filter(c=>c.can(G) && !(G.flags['reg_'+c.id]));
@@ -8057,7 +8057,7 @@ const N=(lines)=>say(lines,'');  // narration
 function createCharacter(){
   const sc=screen('Before the Fall'); sc.top.querySelector('.btn').remove();
   let fem=false;
-  sc.body.innerHTML=`<div class="small" style="margin-bottom:8px">Tokyo. An ordinary high school student. Black hair, black eyes — nobody anyone looks at twice.</div>`;
+  sc.body.innerHTML=`<div class="small" style="margin-bottom:8px">Tokyo. An ordinary high school senior, eighteen. Black hair, black eyes — nobody anyone looks at twice.</div>`;
   const g=el('div','grid2'); const cards=[];
   [['Boy',false],['Girl',true]].forEach(([t,f])=>{
     const c=el('div','card'); c.style.cssText+=';text-align:center;padding:10px 6px;cursor:pointer';
@@ -8149,7 +8149,7 @@ async function wakeInForest(C){
   await N(['…Birdsong. Wet grass under your cheek.','A sky the wrong shade of violet.']);
   await N(['You push yourself up. You\'re lying at the edge of a pond.','You lean over the water and look down.',
     `A stranger looks back. ${C.race} features. ${C.hair[G.fem?1:0][0].toUpperCase()+C.hair[G.fem?1:0].slice(1)} hair where black used to be.`,
-    'Younger, too. Twelve, maybe. The hands gripping the bank are small again.']);
+    'Still eighteen, at least. Same hands. Everything else, the crossing kept.']);
   await say(['Man… what have I gotten myself into now?'],nm);
   // the slime: first lesson, faces lie
   await say(['Something bounces out of the reeds. A little blue slime — round, shiny, and smiling up at you.'],'','npc_slime');
@@ -8184,9 +8184,9 @@ async function storyOnArrive(){
     await say(['Listen close, because this matters.',
       'The crown has a word for people with cores: Hollowborn. "Demons in human skin." Their crystals glow red near folk like you.',
       'Out here, nobody owns a crystal. Hearthvale takes in anyone who keeps the peace — dragon-kin, elves, wolf-folk, fairies. Folk like me.'],'Warden Elric','npc_elric');
-    await say(['And before you ask why you\'re built like a child: the crossing eats years. It always has.',
-      'Whatever life you had under the other sky stays there. Every soul that comes through lands at about twelve. The age our own young ones wake their first gift.',
-      'Your classmates in the capital will look the same. Don\'t let it fool you. They\'ll still remember everything. So will you.'],'Warden Elric','npc_elric');
+    await say(['And before you ask about the face in the water: you came through the dark with no circle to guide you. Something tore loose on the way, and a core filled the gap.',
+      'Your classmates came through the crown\'s circle, clean. Same faces, same names, crown gear on their backs. You won\'t look like them anymore.',
+      'Don\'t let that fool either side. They\'ll still remember everything. So will you.'],'Warden Elric','npc_elric');
     await starterScene();
   }
 }
@@ -11721,7 +11721,7 @@ async function a5Circle(){
     await N(["Then the silver lights by itself."]);
   });
   await a3Interlude('summon', async()=>{
-    await N(["White light fills the Iron Hall.","Twelve students in navy blazers appear in the middle of cleaning a classroom. Seiran Academy, Class 1-A. Mops. Buckets. Someone's still holding a board eraser."]);
+    await N(["White light fills the Iron Hall.","Twelve students in navy blazers appear in the middle of cleaning a classroom. Seiran Academy, Class 3-A. Mops. Buckets. Someone's still holding a board eraser."]);
     await N(["The circle takes its tithe.","It finds the emptiest seat. A small girl at the back, by herself.","The floor opens under her."]);
     const c=await choose('She falls. North. Into the dark.',['Reach into the dark','Reach into the dark']);
     await say(["*You throw yourself flat and reach into the hole.*","*Your fingers brush hers. Gray-violet eyes. Then she's gone.*","*So she isn't falling alone. That's all you could do.*"]);
@@ -11944,7 +11944,7 @@ async function a6Camp(){
     await say(["He sold the movement the Demon King's weak spot: the haze runs on his own core.","And he sold the camp plan to the Demon King. Same night."],'Terran',P7.terran);
     await say(["*Aiko puts the cuffs on him herself.*"],'Aiko',P7.aiko);
     await say(["Arrest me after. You'll need me after."],'Yusuke',P7.yusuke);
-    await N(["Takumi draws in the dirt by the fire: the old Class 2-B seating chart. Boys on one side, girls on the other, and one desk at the window, alone.","Then he draws the campfire. Everyone mixed. The window seat empty."]);
+    await N(["Takumi draws in the dirt by the fire: the old Class 3-B seating chart. Boys on one side, girls on the other, and one desk at the window, alone.","Then he draws the campfire. Everyone mixed. The window seat empty."]);
     await say(["…Huh. When did that happen?"],'Takumi',P6.takumi||'npc_takumi');
     await say(["One at a time."],'Mei',P7.mei);
   });
@@ -13448,7 +13448,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261223191530';   // stamped with a new id on every release
+const BUILD='20261223200922';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
