@@ -8077,7 +8077,7 @@ function createCharacter(){
 async function prologue(){
   $('#hud').style.display='none'; sceneBg('classroom');
   const nm=G.name;
-  await N(["Our world. Tokyo.","Class 2-B. Rain against the windows. Your desk by the glass is an island, like always."]);
+  await N(["Our world. Tokyo.","Class 3-B. Rain against the windows. Your desk by the glass is an island, like always."]);
   await say([`Hey, ${nm}. You finished my homework, right?`],'Ren Kurosawa','npc_ren_school');
   const ans=await choose('Ren is smiling. He always smiles when other people are watching.',['"Sure, it\'s fine."','"…No."'],'');
   if(ans===1){ G.flags.saidNo=1;
@@ -8608,7 +8608,7 @@ async function takumiCave(n){
   await say(["*In a dry hollow behind a rock, someone has covered the cave wall in charcoal drawings.*","*A classroom. Rain on the windows. Twenty-one desks. One desk by the glass, with a figure hunched over it.*"]);
   await say(["*A boy with ink-stained hands and hair over his eyes presses himself into the corner. Scales shimmer along his neck where they shouldn't be.*","D-don't— Please. I'm not a demon. I just fell. I just fell, I swear—"],T,P);
   await say(["*Through your core you feel him: terror, exhaustion, and under it something stubborn. He kept drawing so he wouldn't forget who he was.*"]);
-  await say([`…Takumi. It's me. ${G.name}. Class 2-B. The desk by the window.`],G.name);
+  await say([`…Takumi. It's me. ${G.name}. Class 3-B. The desk by the window.`],G.name);
   await say([`…${G.name}? But your hair— your eyes—`,"…Oh. Oh. You fell too.","We all woke up small. Even the heroes. Daiki cried about it for a week.","…Don't tell him I said that.","They said it was a demon in the Thornwood. On the posters. I thought… I thought it was something else wearing your face."],T,P);
   await say(["I landed in the sea. Something old was down there. A serpent's heart. Now I can breathe underwater and my neck has scales and the fishermen throw rocks.","The heroes came yesterday. Daiki and Sho. They were laughing about what they'd do when they found me."],T,P);
   await say(["*He pulls a battered sketchbook from his coat and flips it open.*","I drew everyone. Back home. Before.","*It's you, at your desk. The only drawing in the book where you're smiling.*"],T,P);
@@ -8947,7 +8947,7 @@ async function halvardScene(n){
   await N(["Three days later. Sylvaris. The Moonspire.","A Gilded Hunt courier kneels before a man with silver hair and a one-crescent seal on his ring."]);
   await say(["A wolf. The vessel became a wolf the size of a horse, and the Huntmaster wants a bonus.","…Not to my sister's knights. Bring the vessel to me."],'Prince Valerian','npc_valerian');
   await N(["Behind him, a boy in thin glasses smiles and writes everything down."]);
-  await say(["Of course, Your Highness. I'll see that the Huntmaster's courier is… comfortable.","*Yusuke Endo. Class 2-B. He always did take the best notes.*"],'Yusuke Endo','npc_yusuke');
+  await say(["Of course, Your Highness. I'll see that the Huntmaster's courier is… comfortable.","*Yusuke Endo. Class 3-B. He always did take the best notes.*"],'Yusuke Endo','npc_yusuke');
   await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
   await say(["(New lead: the ^Silver Road^ runs east to ^Sylvaris^. The festival of the two moons begins in five days.)"]);
   storyCheck(); save(true);
@@ -9288,7 +9288,7 @@ async function kentaScene(){
   await N(["The Lower Terraces, deep in festival. Paper-wolf stalls, lantern strings, music from every balcony.","A boy in a palace page's coat is pushing through the crowd, looking at every hooded face like he's searching for someone."]);
   await say(["*He spots you. He follows you into an alley.*","*Sune's illusion folds around him. Nyle pins him to the wall.*"]);
   await say(["Ow! OW. Okay. Okay okay okay.","…I KNEW it. White hair under the black. Red eyes. Hollowborn. You're the protagonist!"],'Kenta','npc_kenta');
-  await say(["*You read him. Excitement, bright yellow. Nervous blue. No black in him at all.*","Kenta. Class 2-B. He sat behind Takumi and drew dragons in the margins of everything."]);
+  await say(["*You read him. Excitement, bright yellow. Nervous blue. No black in him at all.*","Kenta. Class 3-B. He sat behind Takumi and drew dragons in the margins of everything."]);
   await say(["I'm a palace page now. Fetch this, carry that. I hear everything.","The egg's in the royal vault under the Moonspire. Only two people understand its wards: Master Ithiel, the Vault Keeper, and the dragon scholar, Aldous Wren.","And the princess. She goes down there. Every night, they say. Nobody knows why."],'Kenta','npc_kenta');
   await say(["Why help? Because… because back home I never did anything. I watched. I'm done watching.","Here. My summon. Pudding. He can carry notes."],'Kenta','npc_kenta');
   await say(["*A round, jelly-ish creature wobbles out of Kenta's sleeve and bows.*"]);
@@ -9316,7 +9316,7 @@ async function kentaHub(n){
 }
 async function kaitoScene(n){
   G.flags.kaito_done=1; STATIC.key='';
-  await say(["*A tall boy in a palace guard-trainee's coat leans on the railing. Kaito. Class 2-B. Front row, loud.*","Hey, Kenta's been sneaking off every night, so I— oh.","…Oh. Hey, uh. Furniture. Long time. Haha. Remember when we put your desk on the roof?"],n.name,'npc_kaito');
+  await say(["*A tall boy in a palace guard-trainee's coat leans on the railing. Kaito. Class 3-B. Front row, loud.*","Hey, Kenta's been sneaking off every night, so I— oh.","…Oh. Hey, uh. Furniture. Long time. Haha. Remember when we put your desk on the roof?"],n.name,'npc_kaito');
   await say(["*You flinch. You can't help it. He laughs, nervous.*","*You don't laugh. You just look at him until he stops.*"]);
   await say(["…Right. Not funny. I won't tell anybody. I swear.","*He goes back up the stairs. Halfway up, he stops, and looks back, and for the first time, he wonders.*"],n.name,'npc_kaito');
   await say(["I looked away. Back then. Every time. That's worse than what Kaito did, I think."],'Terran','npc_terran');
@@ -9996,7 +9996,7 @@ async function a3Ch4(){
     await N(["That night, at the Athenaeum. Aria lays the old sworn scroll beside Marina's testimony. Then the leaf charm.","Aldous Wren cracks."]);
     await say(["She was alive. She healed us. I drew Corvin where her heart-stone sat.","The sacred tomb was my own invention. Crowds love a tomb. I knew that before I knew anything else.","I wrote to Corvin at Greywater. I sent him the alchemist's paper."],'Aldous Wren',P3.wren);
     await say(["And the treasury rolls. Seven Root-works entries for seven islands. Each one held up by a dragon's heart.","A column of figures, written every ten years for four hundred years.","It only ever gets smaller."],'Aldous Wren',P3.wren);
-    await N(["He swears it all again, before the princess. Holm is posted at his door.","Day 49. Captain Aiko reads the inquiry's request at morning roll: every hero is to write what they knew of the Hollowborn before the summoning.","For the first time, Class 2-B argues out loud, around the bare floor by the window where a twenty-first desk should be."]);
+    await N(["He swears it all again, before the princess. Holm is posted at his door.","Day 49. Captain Aiko reads the inquiry's request at morning roll: every hero is to write what they knew of the Hollowborn before the summoning.","For the first time, Class 3-B argues out loud, around the bare floor by the window where a twenty-first desk should be."]);
     await say(["He made me beg. On my knees. That's my statement."],'Daiki',P3.daiki);
     await say(["…Nobody ever picked me either."],'Haruto',P3.haruto);
     await say(["We saw him at the festival. He wasn't hunting anyone.","…I flinched. He didn't."],'Kaito',P3.kaito);
@@ -10535,7 +10535,7 @@ async function a4Emi(){
 
 async function a4Circle(){
   await a3Interlude('circle4', async()=>{
-    await N(["Day 62. A dark round room in Luna's tower, one lamp.","The shard throws the whole circle across the floor: twenty-one seats, laid out like Class 2-B."]);
+    await N(["Day 62. A dark round room in Luna's tower, one lamp.","The shard throws the whole circle across the floor: twenty-one seats, laid out like Class 3-B."]);
     await say(["Every real crack branches. Like ice.","This one doesn't."],'Emi','npc_emi');
     await N(["The line under the window seat runs straight. Cut with a ward-chisel, and signed with Ithiel's key glyph."]);
     await say(["I saw his design notes. Countersigned with Valerian's crescent.","Every other line lifts a soul up, into the palace.","That one drops a soul down. Through the Hollow. Past what lies across its mouth."],'Emi','npc_emi');
@@ -13448,7 +13448,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261223200922';   // stamped with a new id on every release
+const BUILD='20261223202344';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
