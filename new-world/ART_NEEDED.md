@@ -153,7 +153,7 @@ Until art arrives they borrow their element family's sprites.
 |---|---|
 | ✅ all eight Act VI scenes | Act VI scene art |
 | ✅ mon_ashleviathan | Ash Leviathan battle sprite (final boss phase 2) |
-| walk_souta · walk_osric | Post-truce map sprites |
+| ✅ walk_souta · ✅ walk_osric | Post-truce map sprites |
 
 ## Walkable Act V–VI places (Dec 18) — refs in /tmp/refs18
 | File | What |
