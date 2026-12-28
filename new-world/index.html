@@ -1214,7 +1214,7 @@ mkRoom('hearth_hall','Deed Hall',['hearth',4,12],{ room:'hall', props:[['pr_hall
 mkRoom('hearth_decor','Hearth & Home',['hearth',17,12],{ room:'decor', props:[['pr_decor_0',4,3,3],['pr_decor_2',1,1,1.4],['pr_decor_3',7.6,1,2],['pr_decor_6',2.5,1,1.8],['pr_decor_1',1,4,1.9],['pr_decor_4',8.5,4,1.5],['pr_decor_5',8.9,6,1.1],['pr_decor_7',3,6,.9]],
   keeper:{ id:'hk_decor', sp:['R',8], vest:'#8a4a2a', name:'Artisan Pell', portrait:'npc_pell', walk:'pell', onTalk:n=>shopTalk(n,'decor') }, });
 mkRoom('hearth_forge','Forge',['hearth',4,21],{ room:'forge', props:[['pr_toolrack',5.95,1,1.3],['pr_coalbin',1.1,3,1.05],['pr_gearshow',7.4,3,1.55],['pr_hoist',8.05,5,1.5],['pr_coolrack',1.1,4,1.15],['pr_forge_1',1,1,1.8],['pr_forge_7',2.85,1,1.05],['pr_forge_3',7.2,1,1.75],['pr_forge_2',1.02,2,.95],['pr_forge_0',2.25,2,1.25,null,'forge'],['pr_forge_5',8.15,2,1.5],['pr_forge_8',4.55,3,1.9],['pr_forge_6',1.05,6,1.15],['pr_forge_4',9.08,4,.85]],
-  keeper:{ id:'hk_forge', sp:['R',1], vest:'#5a3a2a', name:'Forgemaster Hadrik', portrait:'npc_hadrik', walk:'hadrik', walkH:1.35, onTalk:n=>workshopTalk(n,'forge') }, });
+  keeper:{ id:'hk_forge', sp:['R',1], vest:'#5a3a2a', name:'Forgemaster Hadrik', portrait:'npc_hadrik', walk:'hadrik', walkH:1.6, onTalk:n=>workshopTalk(n,'forge') }, });
 MAPS.hearth_forge.rugs=[[3,4.1,5,2.6,'#3a3a42','#c86a2a','smiths']];
 mkRoom('hearth_jewel','Gem Atelier',['hearth',7,21],{ room:'jewel', props:[['pr_jewelcase',4.1,3.55,2.8,3.6],['pr_alch_3',1,1,1.7],['pr_mart_6',3.15,1,.65],['pr_decor_6',7.3,1,1.7],['pr_mart_6',6.4,1,.65],['pr_hall_6',1.05,2,1.3],['pr_hall_1',9.02,2,.92],['pr_decor_4',1,5,1.6],['pr_hall_1',9.02,5,.92]],
   keeper:{ id:'hk_jewel', sp:['R',6], vest:'#3a5a8a', name:'Jewelcrafter Mirela', portrait:'npc_mirela', walk:'mirela', onTalk:n=>jewelTalk(n) } });
@@ -11552,7 +11552,7 @@ Object.assign(MAPS, {
     npcs:[
       { id:'df_hina', x:6, y:2, sp:['R',6], walk:'hina', vest:'#2a3a6a', name:'A Girl in a Navy Blazer', portrait:'npc_hina', dir:'down', hideIf:g=>!g.flags.a5_c4||g.flags.a5_c5, onTalk:()=>a5Hina() },
       { id:'df_halvard', x:4, y:1, sp:['M2',3], walk:'halvard', big:1, walkH:1.8, name:'Halvard', portrait:'npc_halvard', dir:'right', hideIf:g=>!g.flags.a5_c4||g.flags.a5_hina },
-      { id:'df_souta', x:11, y:6, sp:['R',3], vest:'#6a6a72', name:'Souta, Hero of Iron', portrait:'npc_souta', walk:'souta', dir:'up', hideIf:g=>!g.flags.a5_hina||g.flags.a5_c5, onTalk:()=>a5Standoff() },
+      { id:'df_souta', x:11, y:6, sp:['R',3], vest:'#6a6a72', name:'Souta, Hero of Iron', portrait:'npc_souta', walk:'souta', walkH:1.75, dir:'up', hideIf:g=>!g.flags.a5_hina||g.flags.a5_c5, onTalk:()=>a5Standoff() },
       { id:'df_camp', x:13, y:1, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'down', hideIf:g=>!g.flags.a5_c5,
         onTalk:n=>g_a5Camp(n) },
     ],
@@ -12113,9 +12113,9 @@ async function a6End(){
 // the world after the truce
 (function(){
   const hc=MAPS.hollincrag;
-  hc.npcs.push({ id:'hc_souta', x:14, y:8, sp:['R',3], vest:'#6a6a72', name:'Souta, Pact Warden', portrait:'npc_souta', walk:'souta', dir:'left', hideIf:g=>!g.flags.act6_done,
+  hc.npcs.push({ id:'hc_souta', x:14, y:8, sp:['R',3], vest:'#6a6a72', name:'Souta, Pact Warden', portrait:'npc_souta', walk:'souta', walkH:1.75, dir:'left', hideIf:g=>!g.flags.act6_done,
     talk:["Pact warden. Sounds like a job I'd have made fun of a year ago.","…My sister would think it's cool. If I ever get to tell her."] });
-  hc.npcs.push({ id:'hc_osric', x:8, y:5, sp:['R',9], vest:'#5a5a62', name:'King Osric', portrait:'npc_osric', walk:'osric', walkH:1.2, dir:'down', hideIf:g=>!g.flags.act6_done,
+  hc.npcs.push({ id:'hc_osric', x:8, y:5, sp:['R',9], vest:'#5a5a62', name:'King Osric', portrait:'npc_osric', walk:'osric', walkH:1.6, dir:'down', hideIf:g=>!g.flags.act6_done,
     talk:["I broke the circle myself. Took forty swings. Good iron.","Tarrow's being rebuilt. Hollowborn hands helping. Don't tell my generals I said thank you."] });
   const sy=MAPS.sylvaris;
   sy.npcs.push({ id:'sy_hina', x:9, y:9, sp:['R',6], walk:'hina', vest:'#2a3a6a', name:'Hina', portrait:'npc_hina', dir:'down', hideIf:g=>!g.flags.act6_done,
@@ -12265,7 +12265,7 @@ async function priceScene(){
         talk:g=>g.flags.act6_done?["The haze is gone. I keep looking north out of habit.","There are stars up there now. I didn't know I'd missed them."]:["The haze isn't creeping anymore. It runs.","I measure it every morning. Every morning it's closer."] },
       { id:'ac_takumi', x:7, y:9, sp:['R',3], walk:'takumi', name:'Takumi', portrait:'npc_takumi', dir:'left',
         talk:["Old seating chart: boys over there, girls over here, one kid alone at the window.","New one: everybody mixed. Window seat empty.","…When did that happen?"] },
-      { id:'ac_souta', x:16, y:4, sp:['R',3], vest:'#6a6a72', name:'Souta, Hero of Iron', portrait:'npc_souta', walk:'souta', dir:'down', hideIf:g=>!g.flags.a5_c5||g.flags.act6_done,
+      { id:'ac_souta', x:16, y:4, sp:['R',3], vest:'#6a6a72', name:'Souta, Hero of Iron', portrait:'npc_souta', walk:'souta', walkH:1.75, dir:'down', hideIf:g=>!g.flags.a5_c5||g.flags.act6_done,
         talk:g=>g.flags.a6_c1?["I have a sister. She's nine. The Demon King says he can send us all home.","…I'm not saying yes. I'm saying I can't stop thinking about it."]:["I'm not apologizing. Not yet.","…But I'm watching. Your people keep standing in front of mine."] },
       { id:'ac_glasses', x:18, y:8, sp:['R',0], vest:'#2a3a6a', name:'A Boy with Glasses', dir:'left', hideIf:g=>g.flags.act6_done,
         talk:["Seriously, how do you open the status screen? I've tried every gesture.","…Is it a voice command? STATUS. STATUS OPEN."] },
@@ -12273,7 +12273,7 @@ async function priceScene(){
         talk:["Hina sat behind me in class. I never really talked to her.","…That's why the circle took her, isn't it. The emptiest seat."] },
       { id:'ac_aria', x:9, y:3, sp:['R',6], walk:'aria', name:'Queen Aria', portrait:'npc_aria_queen', dir:'down', hideIf:g=>!g.flags.a6_c2||g.flags.act6_done,
         talk:["He glares. I glare. Then two girls argue about a score and he laughs.","…Diplomacy is very strange, Xayuh."] },
-      { id:'ac_osric', x:13, y:3, sp:['R',9], vest:'#5a5a62', name:'King Osric', portrait:'npc_osric', walk:'osric', walkH:1.2, dir:'down', hideIf:g=>!g.flags.a6_c2||g.flags.act6_done,
+      { id:'ac_osric', x:13, y:3, sp:['R',9], vest:'#5a5a62', name:'King Osric', portrait:'npc_osric', walk:'osric', walkH:1.6, dir:'down', hideIf:g=>!g.flags.a6_c2||g.flags.act6_done,
         talk:["Two banners, side by side. My grandfather would spit.","…My grandfather lost Tarrow too. Spitting didn't get it back."] },
       { id:'ac_natsuki', x:14, y:6, sp:['R',6], name:'Natsuki', portrait:'npc_natsuki', walk:'natsuki', dir:'left', hideIf:g=>!g.flags.a6_c2,
         talk:g=>g.flags.act6_done?["Final score: five-four. Mine.","…Fine. Five-five. Don't tell her I said that."]:["Score's four-three, my favor. Ember says four-all. Ember is wrong."] },
@@ -13500,7 +13500,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261228211309';   // stamped with a new id on every release
+const BUILD='20261228211539';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
