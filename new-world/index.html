@@ -12122,6 +12122,58 @@ async function a6End(){
     talk:["Brisa's teaching me to make tea. I'm bad at it.","…I come out on five now. Most days."] });
   const q=sy.npcs.find(n=>n.id==='sy_queen'); if(q){ const t=q.onTalk; q.onTalk=n=>G.flags.act6_done?say(["The Open Line holds. Two kingdoms, one Pact.","…And a second throne beyond it. I've started a new list of laws. It's very long."],n.name,n.portrait):t(n); }
 })();
+// ---------- after Act VI: the price of a summoning (Valerian's cell) ----------
+SCENE_BG.cell = 'radial-gradient(ellipse at 70% 30%,#8a8a98 0%,#4a4a58 30%,#1a1a22 75%,#08080c 100%)';
+async function priceScene(){
+  if(G.flags.price_done) return;
+  await a3Interlude('cell', async()=>{
+    await N(["Day 243. A cell under the Moonspire. One window, high up. A bench. A stack of books Aria sends down every week.","Valerian is sitting under the window. He was a king seven months ago."]);
+    await say(["Aiko tells me the haze has a hole in it now.","And behind it, a white city. Floating islands. A circle burning on the palace roof."],'Valerian','npc_valerian_hb');
+    await say(["Ask me what it burns."],'Valerian','npc_valerian_hb');
+    await say(["What does it burn?"],G.name);
+    await say(["A heart. Every circle does.","You can't pull twenty souls across a world for nothing."],'Valerian','npc_valerian_hb');
+    await say(["*Emi, at the bars, turns the shard over in her hands.*","…The scorch at the center. I wrote it down as a flaw.","That's where the fuel sits."],'Emi',P8.emi);
+    await say(["For four hundred years ours burned dragon hearts. The same hearts that held the islands up.","Wren's rolls. A column that only ever gets smaller. Did nobody ever ask where the difference went?"],'Valerian','npc_valerian_hb');
+    await say(["Your class cost an island its heart.","It started sinking the night you arrived. I measured it every morning after."],'Valerian','npc_valerian_hb');
+    await N(["You read him. Gray, all the way down. But no lie in it. Not one thread."]);
+    await say(["And when the hearts ran low, Ithiel found a cheaper fuel."],'Valerian','npc_valerian_hb');
+    await say(["*Your core goes very still.*"]);
+    await say(["Every Hollowborn the hunters brought in.","Demons in human skin. The posters were for the crowds. The cores were for the circle."],'Valerian','npc_valerian_hb');
+    await N(["Wren's ledger. \"To the hunters: the hoard. To the Root-works: one core.\""]);
+    await say(["…The kids I got out.","And the ones I didn't."],'Sune',P7.sune);
+    await say(["So you trained my class to hunt us."],G.name);
+    await say(["We trained them to bring in fuel. For the next summoning, and the one after that.","You were walking fuel the whole time, vessel. You just had a wolf in you."],'Valerian','npc_valerian_hb');
+    await say(["Twenty seats were paid for. Yours wasn't.","The cut dropped you through the Hollow. The Hollow paid. The wolf paid."],'Valerian','npc_valerian_hb');
+    await say(["That's why it tore you.","Everyone else was carried. You were dropped."],'Emi',P8.emi);
+    await say(["And Osric's circle? Kaldmark has no dragons."],'Sune',P7.sune);
+    await say(["Ask him what Yusuke charged.","One core. Hollowborn. He always has two buyers."],'Valerian','npc_valerian_hb');
+    await N(["Through the tear: a burning circle. A road. People in chains, walking toward it."]);
+    await say(["Those aren't prisoners on that road.","That's firewood."],'Valerian','npc_valerian_hb');
+    await say(["*Your core: BURN HIM. AGAIN.*"]);
+    const c=await choose('Valerian doesn\'t look away.',['"Why tell me now?"','Turn your back on him']);
+    if(c===1) await say(["*You get as far as the door.*","Yusuke walked through that tear with Emi's notebook."],'Valerian','npc_valerian_hb');
+    else await say(["Because Yusuke walked through that tear with Emi's notebook."],'Valerian','npc_valerian_hb');
+    await say(["He'll sell them a better circle. Cheaper. More seats.","…And because I'd like one true thing in my life to have been said out loud."],'Valerian','npc_valerian_hb');
+  });
+  await a3Interlude('a5peace', async()=>{
+    await say(["*Upstairs, Aria listens to all of it without sitting down.*","Then here's the first law on my new list.","No circle in this kingdom will ever be lit again. Not for heroes. Not for anything."],'Queen Aria',P8.aria);
+    await say(["And the one on that roof?"],G.name);
+    await say(["…That one isn't mine to break.","Yet."],'Queen Aria',P8.aria);
+  });
+  G.flags.price_done=1; save(true); storyCheck();
+  await say(["(You know the price of a summoning now. The story continues in a future act.)"]);
+}
+(function(){
+  const q=MAPS.sylvaris.npcs.find(n=>n.id==='sy_queen'); if(!q) return; const t=q.onTalk;
+  q.onTalk=async n=>{
+    if(G.flags.act6_done && !G.flags.price_done){
+      await say(["My brother has asked for you.","He's never asked for anyone. Not once in his life."],n.name,n.portrait);
+      const c=await choose('Go down to Valerian\'s cell?',['Go','Not yet']); if(c===0) return priceScene(); return;
+    }
+    return t(n);
+  };
+})();
+
 // fix Act V fights to use the boss-style person battle
 
 // =====================================================================
@@ -13448,7 +13500,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261228210946';   // stamped with a new id on every release
+const BUILD='20261228211309';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);

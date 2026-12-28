@@ -7,13 +7,12 @@
 - In game: pond reflection ("Still eighteen"), Warden Elric's Hollowborn talk, Tokyo intro ("high school senior, eighteen").
 - Art: the hero and classmates are being redrawn at 18 (adult cast proportions, about 1/6.5 head). Pixel walk sheets stay chibi for everyone.
 
-## Planned reveal (Lumenhold chapter)
-- The price of a summoning (chosen Dec 23, 2026: dragon hearts, then Hollowborn cores):
-  - Aria's circle burns a core to open the way. For four hundred years that meant a dragon's heart, the same fuel that holds up the Driftholds (Wren's treasury rolls: "it only ever gets smaller").
-  - Summoning the class cost an island its heart. One of the Driftholds is slowly sinking.
-  - The dragon hearts are running out, so the crown switched to Hollowborn cores. That's the real reason for the hunts and the "demons in human skin" story: every Hollowborn caught is fuel for the next summoning. Ties to Wren's ledger line "To the hunters: the hoard. To the Root-works: one core."
-  - The class was trained to hunt the people whose cores pay for summonings. The player, a Hollowborn, is walking fuel.
-  - The player's crossing had no circle and no price paid, which is why it tore something loose.
-  - Reveal not built yet. Who reveals it (Valerian or a palace scholar) and where (Sylvaris chapter) still open.
+## The price of a summoning (built Dec 28, 2026)
+- Every summoning circle burns a heart. For four hundred years Sylvaris burned dragon hearts, the same ones holding up the islands (Wren's rolls: "it only ever gets smaller"). Summoning Class 3-B cost an island its heart; it began sinking that night.
+- When the hearts ran low, Ithiel switched the circle to Hollowborn cores. That is what the hunts were for ("To the hunters: the hoard. To the Root-works: one core."). The class was trained to bring in fuel.
+- Twenty seats were paid for. The player's wasn't: the cut dropped him through the Hollow, and the Hollow (the wolf) paid. That's why only his crossing tore him.
+- Kaldmark's circle ran on one Hollowborn core that Yusuke sold Osric.
+- The kingdom behind the tear has its own circle, and the chained Hollowborn on its road are its fuel. Yusuke went there with Emi's notebook.
+- In game: after Act VI, talk to Queen Aria in Sylvaris. Scene in Valerian's cell under the Moonspire, with Emi and Sune (priceScene, flag price_done). Aria's first new law: no circle in her kingdom is ever lit again.
 
 - Mack: wolfkin orphan assassin, half Korean, short black hair. Art on file (art/npc_mack.webp, art/walk_mack.webp), not in the game yet.
