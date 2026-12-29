@@ -5121,7 +5121,7 @@ SKILL_TREES.butcher=[ {n:'Clean Cuts',e:{butchY:15,butchEase:10}}, {n:'Steady Cl
 SKILL_TREES.fisher=[ {n:'Patient Line',e:{fishEase:15}}, {n:'Strong Line',e:{fishReel:1,fishEase:5}}, {n:'Lucky Lure',e:{fishRare:5}}, {n:'Big Catch',e:{fishY:25}}, {n:'Pearl Diver',e:{fishRare:10,fishY:10}} ];
 Object.assign(TB_TXT, { smithEase:v=>`Forging mini game ${v}% easier`, alchEase:v=>`Brewing mini game ${v}% easier`, tameEase:v=>`Contract mini game ${v}% easier` });
 Object.assign(TB_TXT, { mineEase:v=>`Mining mini game ${v}% easier`, butchEase:v=>`Butchering mini game ${v}% easier`, fishEase:v=>`Fishing mini game ${v}% easier`,
-  fishReel:()=>'Every fish needs one fewer reel', fishY:v=>`+${v}% chance of an extra fish`, fishRare:v=>`+${v}% chance of River Pearls` });
+  fishReel:()=>'The catch meter drains 30% slower', fishY:v=>`+${v}% chance of an extra fish`, fishRare:v=>`+${v}% chance of River Pearls` });
 Object.assign(TB_TXT, { butchY:v=>`+${v}% butchering yield`, focus:()=>'Targeted cuts: choose which material to favour when you butcher', focusX:v=>`Targeted cuts favour your choice even more (+${v}%)`,
   butchRare:v=>`+${v}% chance of Prime Pelts and rare trophies when butchering`, trophy2:()=>'Horns, scales, fangs and feathers yield 50% more' });
 MAPS.hearth.npcs.push({ id:'gorran', x:8, y:27, sp:['R',1], vest:'#7a2a1a', name:'Butcher Gorran', portrait:'npc_gorran', walk:'gorran', dir:'down',
@@ -6850,7 +6850,7 @@ const MG_HINT = {
   wood:'Tap when the ring meets the notch. Gold is a perfect chop.',
   herb:'Hold to pull. Let go inside the green. Gold is a perfect pull.',
   butch:'Tap each cut point before it fades. The center is a perfect cut.',
-  fish:'Wait for a bite, then tap. Reel in when the marker is in the green.',
+  fish:'Wait for the bite, then tap to set the hook. Then tap to keep the ball in the yellow box.',
 };
 function mgPlay(sk, o){
   o=o||{}; const d=Math.max(0,Math.min(1,o.d||0)), e=mgEase(sk), tt=mgTool(sk);
@@ -6947,25 +6947,43 @@ function mgPlay(sk, o){
         c.font='24px serif'; c.fillText('🔪',250,40); fx(); };
       tap=(x,y)=>{ if(!tg) return; const dd=Math.hypot(x-tg.x,y-tg.y), rr=R*(.55+.45*(1-life/L)); const q=dd<=R*.42?2:dd<=rr+6?1:0; hit(q); tg=null; nextT(); };
     }
-    // ---------- FISHING: wait, strike on the bite, then reel ----------
+    // ---------- FISHING: tap the bite to set the hook, then keep the ball in the yellow box ----------
     if(sk==='fish'){
-      let stage='wait', reels=Math.max(1, Math.round(1+d*2.4-tt/3)-(tb('fishReel')?1:0)), left=reels, p=0, dir=1, bob=0, biteT=1400+Math.random()*2600, tmr=0;
-      const spd=(.0007+d*.0011)*(1-e*.45), zw=Math.max(.12,Math.min(.55,.34-d*.24+e*.3)); let zx=.15+Math.random()*(.7-zw);
+      let stage='wait', bob=0, biteT=1400+Math.random()*2600, tmr=0;
+      const bh=Math.max(.12,Math.min(.5,.3-d*.15+e*.2));                  // box height (share of the tube)
+      const bspd=(.00022+d*.0006)*(1-e*.35), turn=[1500-d*900, 700-d*350]; // how fast and how often the fish darts
+      const GR=.0000026, IMP=.00105;                                       // gravity, tap kick
+      const fill=(.00030-d*.0001)*(1+e*.45), drain=.0001*(1+d*.6)*(1-(tb('fishReel')?.3:0));
+      let y=.2, v=0, bc=.45, bt=.6, nextTurn=900, m=.35, inT=0, outT=0;
       S.innerHTML='';
       step=dt=>{ tmr+=dt; bob+=dt;
-        if(stage==='wait' && tmr>=biteT){ stage='bite'; tmr=0; Tt.textContent='!! A bite !!'; H.textContent='Tap now!'; sfx('blip'); }
+        if(stage==='wait' && tmr>=biteT){ stage='bite'; tmr=0; Tt.textContent='!! A bite !!'; H.textContent='Tap now to set the hook!'; sfx('blip'); }
         else if(stage==='bite' && tmr>900){ st.late=1; finish(false); }
-        else if(stage==='reel'){ p+=dir*spd*dt; if(p>1){p=1;dir=-1;} if(p<0){p=0;dir=1;} } };
+        else if(stage==='reel'){
+          v-=GR*dt; v=Math.max(-.0026,Math.min(.0019,v)); y+=v*dt; if(y<0){ y=0; v=0; } if(y>1){ y=1; v=0; }
+          nextTurn-=dt; if(nextTurn<=0){ bt=bh/2+Math.random()*(1-bh); nextTurn=turn[1]+Math.random()*turn[0]; }
+          const dd=bt-bc, mv=Math.sign(dd)*Math.min(Math.abs(dd),bspd*dt*(.6+Math.random()*.8)); bc=Math.max(bh/2,Math.min(1-bh/2,bc+mv));
+          if(window.__mgDbg) window.__mgDbg={y,bc,bh,m};
+          const inside=Math.abs(y-bc)<=bh/2; if(inside){ m+=fill*dt; inT+=dt; } else { m-=drain*dt; outT+=dt; }
+          if(m>=1){ m=1; st.hits=1; st.perf = outT <= (inT+outT)*.12 ? 1 : 0; finish(true); }
+          else if(m<=0){ m=0; st.miss=1; finish(false); }
+        } };
       draw=()=>{ const g=c.createLinearGradient(0,0,0,Hh); g.addColorStop(0,'#1d4a6a'); g.addColorStop(1,'#0e2a40'); c.fillStyle=g; c.fillRect(0,0,W,Hh);
         c.strokeStyle='rgba(255,255,255,.12)'; for(let i=0;i<5;i++){ c.beginPath(); c.moveTo(0,30+i*22+Math.sin(bob/500+i)*3); c.lineTo(W,30+i*22+Math.cos(bob/600+i)*3); c.stroke(); }
-        const fy=stage==='bite'?80+Math.sin(bob/40)*8:70+Math.sin(bob/400)*3; c.strokeStyle='#ddd'; c.lineWidth=1; c.beginPath(); c.moveTo(40,0); c.lineTo(150,fy); c.stroke();
-        c.fillStyle='#e04a3a'; c.beginPath(); c.arc(150,fy,8,Math.PI,0); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(150,fy,8,0,Math.PI); c.fill();
-        if(stage==='reel'){ const by=150,bx=20,bw=260; c.fillStyle='#08141e'; c.fillRect(bx,by,bw,18); c.fillStyle='#3fa04a'; c.fillRect(bx+zx*bw,by,zw*bw,18); c.fillStyle='#ffd84a'; c.fillRect(bx+(zx+zw*.33)*bw,by,zw*.34*bw,18); c.fillStyle='#fff'; c.fillRect(bx+p*bw-2,by-6,4,30);
-          c.font='bold 12px sans-serif'; c.fillText(`Reel ${reels-left+1} of ${reels}`,bx,by-10); }
+        const reel=stage==='reel', fx0=reel?110:150, fy=stage==='bite'?80+Math.sin(bob/40)*8 : reel?95+Math.sin(bob/90)*6 : 70+Math.sin(bob/400)*3;
+        c.strokeStyle='#ddd'; c.lineWidth=1; c.beginPath(); c.moveTo(30,0); c.lineTo(fx0,fy); c.stroke();
+        c.fillStyle='#e04a3a'; c.beginPath(); c.arc(fx0,fy,8,Math.PI,0); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(fx0,fy,8,0,Math.PI); c.fill();
+        if(reel){ c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=2; for(let i=0;i<3;i++){ c.beginPath(); c.arc(fx0,fy+4,12+i*9+(bob/30)%9,0,Math.PI); c.stroke(); }
+          const tx=200, ty=14, th=162, tw=34; c.fillStyle='#08141e'; c.fillRect(tx,ty,tw,th); c.strokeStyle='#c9953e'; c.lineWidth=2; c.strokeRect(tx,ty,tw,th);
+          const by=ty+th*(1-bc-bh/2); c.fillStyle=Math.abs(y-bc)<=bh/2?'rgba(255,216,74,.9)':'rgba(255,216,74,.55)'; c.fillRect(tx+3,by,tw-6,th*bh);
+          c.font='14px serif'; c.fillText('🐟',tx+8,by+th*bh/2+5);
+          const yy=ty+th*(1-y); c.fillStyle='#fff'; c.beginPath(); c.arc(tx+tw/2,Math.max(ty+7,Math.min(ty+th-7,yy)),7,0,7); c.fill(); c.strokeStyle='#1a1a1a'; c.lineWidth=1.5; c.stroke();
+          const mx=250, mw=14; c.fillStyle='#08141e'; c.fillRect(mx,ty,mw,th); c.fillStyle=m>.6?'#3fd06a':m>.3?'#ffd84a':'#ff5a4a'; c.fillRect(mx,ty+th*(1-m),mw,th*m); c.strokeStyle='#c9953e'; c.strokeRect(mx,ty,mw,th);
+          c.fillStyle='#fff'; c.font='bold 10px sans-serif'; c.fillText('CATCH',mx-8,ty+th+12); }
         fx(); };
       tap=()=>{ if(stage==='wait'){ st.early=1; Tt.textContent='Too soon!'; return finish(false); }
-        if(stage==='bite'){ stage='reel'; qb.remove(); Tt.textContent='Reel it in!'; H.textContent='Tap when the marker is in the green.'; return; }
-        const q=judge(p,zx,zw); hit(q); if(!q) return finish(false); left--; zx=.15+Math.random()*(.7-zw); if(left<=0) finish(true); };
+        if(stage==='bite'){ stage='reel'; qb.remove(); Tt.textContent='Hooked! Reel it in!'; H.textContent='Tap fast to raise the ball, stop to let it drop. Keep it in the yellow box.'; sfx('pick'); return; }
+        v=Math.max(v,0)+IMP; sfx('blip'); };
     }
     // ---------- ring games: ALCHEMY (stir past the sigils) and CONTRACT (lock the runes) ----------
     if(sk==='alch' || sk==='tame'){
@@ -13719,7 +13737,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261229201410';   // stamped with a new id on every release
+const BUILD='20261229215202';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
