@@ -6859,8 +6859,9 @@ function mgPlay(sk, o){
     box.innerHTML=`<div class="mg-t">${o.title||MG_NAME[sk]}</div><canvas class="mg-c"></canvas><div class="mg-s"></div><div class="small mg-h">${MG_HINT[sk]}</div>`;
     const qb=el('div','btn sm mg-q','Quick'); qb.title='Normal result, no bonus'; box.appendChild(qb);
     view().appendChild(ov);
-    if(o.sp){ try{ const sd=sprDiv(monSpr(o.sp),'',84); sd.style.cssText+=';position:absolute;left:calc(50% + 95px);top:62px;transform:translateX(-50%);pointer-events:none;z-index:2'; box.appendChild(sd); }catch(_){} }
     const cv=box.querySelector('.mg-c'), S=box.querySelector('.mg-s'), Tt=box.querySelector('.mg-t'), H=box.querySelector('.mg-h');
+    if(o.sp){ try{ const sd=sprDiv(monSpr(o.sp),'',84), SP={maze:[245,70],calm:[150,66],sigil:[150,95],tug:[52,96],echo:[150,95]}[o.style||'maze']||[245,70];
+      sd.style.cssText+=';position:absolute;left:'+(cv.offsetLeft+SP[0]-42)+'px;top:'+(cv.offsetTop+SP[1]-42)+'px;pointer-events:none;z-index:2'+(o.style==='sigil'?';opacity:.22':'')+(o.style==='echo'?';transform:scale(.75)':''); box.appendChild(sd); }catch(_){} }
     const W=300, Hh=190, dpr=Math.min(2,window.devicePixelRatio||1); cv.width=W*dpr; cv.height=Hh*dpr; cv.style.width=W+'px'; cv.style.height=Hh+'px';
     const c=cv.getContext('2d'); c.scale(dpr,dpr);
     let done=false, raf=0, last=performance.now(), t0=last, flash=0, flashC='#fff', shake=0;
@@ -6952,7 +6953,7 @@ function mgPlay(sk, o){
       let stage='wait', bob=0, biteT=1400+Math.random()*2600, tmr=0;
       const bh=Math.max(.12,Math.min(.5,.3-d*.15+e*.2));                  // box height (share of the tube)
       const bspd=(.00022+d*.0006)*(1-e*.35), turn=[1500-d*900, 700-d*350]; // how fast and how often the fish darts
-      const GR=.0000022, IMP=.00105; let lift=0;                                       // gravity, tap kick
+      const GR=.0000036, IMP=.00105; let lift=0;                                       // gravity, tap kick
       const fill=(.00030-d*.0001)*(1+e*.45), drain=.0001*(1+d*.6)*(1-(tb('fishReel')?.3:0));
       let y=.2, v=0, bc=.45, bt=.6, nextTurn=900, m=.35, inT=0, outT=0;
       S.innerHTML='';
@@ -6960,7 +6961,7 @@ function mgPlay(sk, o){
         if(stage==='wait' && tmr>=biteT){ stage='bite'; tmr=0; Tt.textContent='!! A bite !!'; H.textContent='Tap now to set the hook!'; sfx('blip'); }
         else if(stage==='bite' && tmr>900){ st.late=1; finish(false); }
         else if(stage==='reel'){
-          lift=Math.max(0,lift-dt); v-=GR*dt*(lift>0?.55:1); v=Math.max(-.0021,Math.min(.0019,v)); y+=v*dt; if(y<0){ y=0; v=0; } if(y>1){ y=1; v=0; }
+          v-=GR*dt; v=Math.max(-.0028,Math.min(.0017,v)); y+=v*dt; if(y<0){ y=0; v=0; } if(y>1){ y=1; v=0; }
           nextTurn-=dt; if(nextTurn<=0){ bt=bh/2+Math.random()*(1-bh); nextTurn=turn[1]+Math.random()*turn[0]; }
           const dd=bt-bc, mv=Math.sign(dd)*Math.min(Math.abs(dd),bspd*dt*(.6+Math.random()*.8)); bc=Math.max(bh/2,Math.min(1-bh/2,bc+mv));
           if(window.__mgDbg) window.__mgDbg={y,bc,bh,m};
@@ -6983,7 +6984,7 @@ function mgPlay(sk, o){
         fx(); };
       tap=()=>{ if(stage==='wait'){ st.early=1; Tt.textContent='Too soon!'; return finish(false); }
         if(stage==='bite'){ stage='reel'; qb.remove(); Tt.textContent='Hooked! Reel it in!'; H.textContent='Tap fast to raise the ball, stop to let it drop. Keep it in the yellow box.'; sfx('pick'); return; }
-        v=Math.max(v,0)+IMP; lift=380; sfx('blip'); };
+        v=Math.max(v,0)+IMP; sfx('blip'); };
     }
     // ---------- ring games: ALCHEMY (stir past the sigils) and CONTRACT (lock the runes) ----------
     if(sk==='alch'){
@@ -7025,8 +7026,97 @@ function mgPlay(sk, o){
         if(q){ left--; locked.push(tgt); if(left<=0) return finish(true); nextT(); } else { slips++; if(slips>=allow){ upd(); return finish(false); } }
         upd(); };
     }
+    // ---------- CONTRACT style: CALM (hold to soothe, keep the needle in the calm zone) ----------
+    if(sk==='tame' && o.style==='calm'){
+      const zw=Math.max(.1,Math.min(.5,.3-d*.16+e*.2)), Ah=.0000034, Ad=(.0000012+d*.0000016)*(1-e*.3);
+      const zs=.00008+d*.00018, fill=(.00030-d*.0001)*(1+e*.45), drain=.0001*(1+d*.6);
+      let n=.8, v=0, holding=false, burstT=900+Math.random()*900, zc=.45, zt=.45, zT=1200, b=.35, inT=0, outT=0;
+      H.textContent='Hold to soothe it, let go and it grows wild. Keep the needle in the green calm zone until the bond fills.'; S.innerHTML='';
+      step=dt=>{ burstT-=dt; if(burstT<=0){ v+=(.0006+d*.0006)*(1-e*.4); burstT=700+Math.random()*(1500-d*600); shake=.7; }
+        v+=(holding?-Ah:Ad)*dt; v*=Math.exp(-dt/450); n+=v*dt; if(n<0){n=0;v=0;} if(n>1){n=1;v=0;}
+        zT-=dt; if(zT<=0){ zt=zw/2+Math.random()*(1-zw); zT=1000+Math.random()*1500; } const dz=zt-zc; zc+=Math.sign(dz)*Math.min(Math.abs(dz),zs*dt);
+        if(window.__mgDbg) window.__mgDbg={n,zc,zw}; const inside=Math.abs(n-zc)<=zw/2; if(inside){ b+=fill*dt; inT+=dt; } else { b-=drain*dt; outT+=dt; }
+        if(b>=1){ st.hits=1; st.perf=outT<=(inT+outT)*.12?1:0; finish(true); } else if(b<=0){ st.miss=1; finish(false); } };
+      draw=()=>{ c.fillStyle='#120e1e'; c.fillRect(0,0,W,Hh); const inside=Math.abs(n-zc)<=zw/2;
+        const g=c.createRadialGradient(150,70,8,150,70,70); g.addColorStop(0,inside?'rgba(127,227,127,.35)':'rgba(255,90,74,.3)'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.fillRect(0,0,W,140);
+        const bx=24,bw=252,by=146; c.fillStyle='#08060e'; c.fillRect(bx,by,bw,16);
+        const gr=c.createLinearGradient(bx,0,bx+bw,0); gr.addColorStop(0,'#3a6aa0'); gr.addColorStop(1,'#a03a3a'); c.fillStyle=gr; c.globalAlpha=.35; c.fillRect(bx,by,bw,16); c.globalAlpha=1;
+        c.fillStyle='#3fd06a'; c.fillRect(bx+(zc-zw/2)*bw,by,zw*bw,16);
+        const sh=shake>0?(Math.random()-.5)*6*shake:0; c.fillStyle='#fff'; c.fillRect(bx+n*bw-2+sh,by-7,4,30);
+        c.font='14px serif'; c.fillText('😌',bx-20,by+13); c.fillText('😠',bx+bw+4,by+13);
+        c.fillStyle='#3a2a4a'; c.fillRect(bx,176,bw,7); c.fillStyle=b>.6?'#7fe07f':b>.3?'#ffd84a':'#ff5a4a'; c.fillRect(bx,176,bw*Math.max(0,b),7);
+        c.fillStyle='#fff'; c.font='bold 10px sans-serif'; c.fillText(holding?'soothing…':'hold',bx,by-10); c.fillText('BOND',bx+bw-30,by-10); fx(); };
+      down=()=>{ holding=true; }; up=()=>{ holding=false; };
+    }
+    // ---------- CONTRACT style: SIGIL (trace the pact rune before it fades) ----------
+    if(sk==='tame' && o.style==='sigil'){
+      const segs=3+Math.round(d*3), tol=Math.max(9,15+e*10-d*5), allow=Math.max(1,3+(o.great?1:0)+(e>.3?1:0)-(d>.85?1:0));
+      const V=[]; { let x=90+Math.random()*120, y=50+Math.random()*90; V.push([x,y]); let la=null;
+        for(let i=0;i<segs;i++){ for(let t=0;t<30;t++){ const a=Math.floor(Math.random()*8)*Math.PI/4, L=32+Math.random()*28, X=x+Math.cos(a)*L, Y=y+Math.sin(a)*L;
+            if(X<40||X>260||Y<20||Y>170) continue; if(la!=null && Math.abs(((a-la+Math.PI*3)%(Math.PI*2))-Math.PI)<.5) continue; x=X; y=Y; la=a; V.push([x,y]); break; } } }
+      const P=[]; for(let i=1;i<V.length;i++){ const [x0,y0]=V[i-1],[x1,y1]=V[i], n=Math.max(1,Math.round(Math.hypot(x1-x0,y1-y0)/3)); for(let k=(i===1?0:1);k<=n;k++) P.push([x0+(x1-x0)*k/n,y0+(y1-y0)*k/n]); }
+      if(window.__mgDbg) window.__mgDbg={P,tol};
+      const T=(1800+P.length*3*13*(1-d*.3))*(1+e*.6); let k=0, dragging=false, slips=0, tleft=T, started=false, lastP=null;
+      const upd=()=>{ S.innerHTML=`<span class="small">Slips ${slips}/${allow}</span>`; }; upd();
+      H.textContent='Put your finger on the glowing start and trace the rune to its end before it fades.';
+      const slip=(dx,dy)=>{ if(window.__mgDbg) (window.__mgDbg.sl=window.__mgDbg.sl||[]).push([Math.round(dx),Math.round(dy),k]); slips++; st.miss=slips; dragging=false; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); upd(); if(slips>=allow) finish(false); };
+      const at=(x,y)=>{ const D=j=>Math.hypot(x-P[j][0],y-P[j][1]); let kk=k; while(kk<P.length-1 && D(kk+1)<=tol) kk++; let bd=1e9; for(let j=Math.max(0,k-4);j<Math.min(P.length,kk+6);j++) bd=Math.min(bd,D(j)); return [kk,bd]; };
+      step=dt=>{ if(started){ tleft-=dt; if(tleft<=0){ tleft=0; finish(false); } } };
+      draw=()=>{ c.fillStyle='#120e1e'; c.fillRect(0,0,W,Hh); const f=tleft/T, col=o.great?'127,195,255':'255,207,106';
+        c.lineCap='round'; c.lineJoin='round'; c.strokeStyle=`rgba(${col},${.15+.55*f})`; c.lineWidth=tol*1.2; c.beginPath(); P.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y)); c.stroke();
+        c.strokeStyle='#ffd84a'; c.shadowColor='#ffd84a'; c.shadowBlur=10; c.lineWidth=5; c.beginPath(); for(let i=0;i<=k;i++) i?c.lineTo(P[i][0],P[i][1]):c.moveTo(P[0][0],P[0][1]); c.stroke(); c.shadowBlur=0;
+        const [ex,ey]=P[P.length-1]; c.fillStyle=`rgba(${col},.9)`; c.beginPath(); c.arc(ex,ey,6,0,7); c.fill();
+        const [px,py]=P[k], pu=.6+.4*Math.sin(performance.now()/150); c.fillStyle='#fff'; c.shadowColor='#fff'; c.shadowBlur=dragging?14:8*pu; c.beginPath(); c.arc(px,py,7,0,7); c.fill(); c.shadowBlur=0;
+        c.fillStyle='#3a2a4a'; c.fillRect(20,182,260,5); c.fillStyle=f>.3?'#ffcf6a':'#ff5a4a'; c.fillRect(20,182,260*f,5); fx(); };
+      down=(x,y)=>{ if(Math.hypot(x-P[k][0],y-P[k][1])<=tol*1.7){ dragging=true; started=true; lastP=[x,y]; } };
+      move=(x,y)=>{ if(!dragging) return; const [lx,ly]=lastP, n=Math.max(1,Math.ceil(Math.hypot(x-lx,y-ly)/3));
+        for(let q=1;q<=n && dragging && !done;q++){ const [j,dd]=at(lx+(x-lx)*q/n, ly+(y-ly)*q/n); if(dd<=tol){ if(j>k){ k=j; } if(k>=P.length-1){ st.hits=1; st.perf=slips===0&&tleft>T*.4?1:0; sfx('coin'); finish(true); } } else slip(lx+(x-lx)*q/n, ly+(y-ly)*q/n); }
+        lastP=[x,y]; };
+      up=()=>{ dragging=false; };
+    }
+    // ---------- CONTRACT style: TUG (tap fast when it lunges, hold still when it rests) ----------
+    if(sk==='tame' && o.style==='tug'){
+      let p=.45, lunge=false, stT=900+Math.random()*500, restTaps=0, bob=0, age=0;
+      const pullR=(.0002+d*.00028)*(1-e*.35), tapG=.065*(1+e*.5), restG=.0001*(1+e), pen=.05;
+      H.textContent='When it LUNGES, tap fast to hold the chain. When it rests, keep still. Pull the chain all the way to you.'; S.innerHTML='';
+      step=dt=>{ bob+=dt; age+=dt; stT-=dt; if(stT<=0){ lunge=!lunge; age=0; stT= lunge ? (900+Math.random()*700)*(1+d*.3) : (800+Math.random()*600)*(1-d*.2); if(lunge){ sfx('blip'); shake=.8; } }
+        if(window.__mgDbg) window.__mgDbg={lunge,p}; p += lunge ? -pullR*dt : restG*dt;
+        if(p>=1){ p=1; st.hits=1; st.perf=restTaps===0?1:0; finish(true); } else if(p<=0){ p=0; st.miss=1; finish(false); } };
+      draw=()=>{ c.fillStyle='#120e1e'; c.fillRect(0,0,W,Hh);
+        c.fillStyle=lunge?'#ff5a4a':'#ffcf6a'; c.font='bold 16px sans-serif'; c.textAlign='center'; c.fillText(lunge?'LUNGE! Tap fast!':'Resting… keep still',150,24); c.textAlign='left';
+        const sh=lunge?(Math.random()-.5)*4:0, x0=92, x1=250, kx=x0+(x1-x0)*(1-p)*.0+0;
+        const cy=96+sh; c.strokeStyle=lunge?'#d8c8a8':'#a89878'; c.lineWidth=3;
+        const links=12; for(let i=0;i<links;i++){ const t=i/(links-1), x=x0+(x1-x0)*t, y=cy+Math.sin(t*Math.PI)*(lunge?0:6); c.beginPath(); c.ellipse(x,y,7,4,i%2?0:Math.PI/2,0,7); c.stroke(); }
+        c.font='30px serif'; c.fillText('📜',x1+4,cy+10);
+        const bx=24,bw=252,by=160; c.fillStyle='#08060e'; c.fillRect(bx,by,bw,14); c.fillStyle='#3fd06a'; c.fillRect(bx+bw-10,by,10,14);
+        c.fillStyle=lunge?'#ff8a6a':'#ffd84a'; c.fillRect(bx,by,bw*p,14); c.fillStyle='#fff'; c.font='bold 10px sans-serif'; c.fillText('ESCAPE',bx,by+26); c.fillText('SEALED',bx+bw-40,by+26); fx(); };
+      tap=()=>{ if(lunge){ p+=tapG; sfx('pick'); flash=.6; flashC='#ffffff'; } else if(age>300){ p-=pen; restTaps++; st.miss=restTaps; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); } };
+    }
+    // ---------- CONTRACT style: ECHO (repeat the creature's rune call) ----------
+    if(sk==='tame' && o.style==='echo'){
+      const nR=d<.5?4:6, cx=150, cy=95, R=62, L=Math.max(2,3+Math.round(d*3)-Math.floor(e*2)), allow=Math.max(1,2+(o.great?1:0)+(e>.3?1:0)-(d>.85?1:0));
+      const on=(560-d*160)*(1+e*.5), gap=200, seq=[...Array(L)].map(()=>Math.floor(Math.random()*nR)), GL='ᚠᚢᚦᚨᚱᚲ';
+      const rp=i=>{ const a=-Math.PI/2+i*Math.PI*2/nR; return [cx+Math.cos(a)*R, cy+Math.sin(a)*R]; };
+      if(window.__mgDbg) window.__mgDbg={seq,nR,R,cx,cy};
+      let phase='show', t=-500, pos=0, strikes=0, lit=-1, litT=0, idle=0;
+      const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(pos)}<i>${'◇'.repeat(L-pos)}</i></span> <span class="small">· mistakes ${strikes}/${allow}</span>`; }; upd();
+      H.textContent='Watch the runes it lights, then tap them back in the same order.';
+      const strike=()=>{ strikes++; st.miss=strikes; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); pos=0; upd(); if(strikes>=allow) return finish(false); phase='show'; t=-700; H.textContent='Watch again…'; };
+      step=dt=>{ if(litT>0){ litT-=dt; if(litT<=0) lit=-1; }
+        if(phase==='show'){ t+=dt; const i=Math.floor(t/(on+gap)); if(t<0){ lit=-1; } else if(i>=L){ phase='input'; lit=-1; idle=0; H.textContent='Your turn: tap them back in order.'; } else { lit = (t%(on+gap))<on ? seq[i] : -1; if(lit>=0 && (t%(on+gap))<dt+1) sfx('blip'); } }
+        else { idle+=dt; if(idle>4500){ idle=0; strike(); } } };
+      draw=()=>{ c.fillStyle='#120e1e'; c.fillRect(0,0,W,Hh); const col=o.great?'#7fc3ff':'#ffcf6a';
+        const sh=shake>0?(Math.random()-.5)*6*shake:0; c.save(); c.translate(sh,0);
+        c.strokeStyle=col; c.globalAlpha=.4; c.lineWidth=2; c.beginPath(); c.arc(cx,cy,R,0,7); c.stroke(); c.globalAlpha=1;
+        for(let i=0;i<nR;i++){ const [x,y]=rp(i), L2=i===lit; c.fillStyle=L2?col:'#2a2238'; c.shadowColor=col; c.shadowBlur=L2?18:0; c.beginPath(); c.arc(x,y,17,0,7); c.fill(); c.shadowBlur=0;
+          c.strokeStyle=col; c.lineWidth=2; c.stroke(); c.fillStyle=L2?'#2a1606':col; c.font='bold 16px serif'; c.textAlign='center'; c.fillText(GL[i],x,y+6); c.textAlign='left'; }
+        c.restore(); c.fillStyle='#fff'; c.font='bold 11px sans-serif'; c.fillText(phase==='show'?'WATCH':'YOUR TURN',12,18); fx(); };
+      tap=(x,y)=>{ if(phase!=='input') return; let bi=-1,bd=1e9; for(let i=0;i<nR;i++){ const [rx,ry]=rp(i), dd=Math.hypot(x-rx,y-ry); if(dd<bd){bd=dd;bi=i;} } if(bd>30) return;
+        idle=0; lit=bi; litT=220;
+        if(bi===seq[pos]){ pos++; sfx('pluck'); upd(); if(pos>=L){ st.hits=1; st.perf=strikes===0?1:0; sfx('coin'); finish(true); } } else strike(); };
+    }
     // ---------- CONTRACT: drag the seal through the rune maze to the creature ----------
-    if(sk==='tame'){
+    if(sk==='tame' && (!o.style||o.style==='maze')){
       const N = d<.3?4 : d<.6?5 : d<.85?6 : 7, cs=Math.floor(176/N), mx0=14+Math.floor((176-cs*N)/2), my0=7+Math.floor((176-cs*N)/2);
       const open=[...Array(N*N)].map(()=>({n:0,s:0,e:0,w:0}));   // open[i].dir = passage
       { const seen=new Set([0]), stack=[0]; while(stack.length){ const i=stack[stack.length-1], x=i%N, y=Math.floor(i/N);
@@ -13784,7 +13874,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261229215725';   // stamped with a new id on every release
+const BUILD='20261229221435';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
