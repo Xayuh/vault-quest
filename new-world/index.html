@@ -917,7 +917,7 @@ for(const r of PET_ROOTS){ let id=r; while(id && SPECIES[id]){ SPECIES[id].pet=1
 
 const ITEMS = {
   orb:     { n:'Contract Scroll',  price:200, d:'Form a contract with a weakened Tamable creature. Others refuse contracts.', orb:1, ic:0 },
-  greatorb:{ n:'Greater Contract', price:600, d:'A stronger pact: wider rune windows and one extra struggle in the contract.', orb:1.6, ic:1 },
+  greatorb:{ n:'Greater Contract', price:600, d:'A stronger pact: more time and one extra wall touch allowed in the contract maze.', orb:1.6, ic:1 },
   potion:  { n:'Basic Healing Potion', price:100, d:'Restores 30 HP.', heal:30, ic:2 },
   superpotion:{ n:'Healing Potion', price:300, d:'Restores 80 HP.', heal:80, ic:3 },
   maxpotion:{ n:'Advanced Healing Potion', price:900, d:'Fully restores HP.', heal:9999, ic:4 },
@@ -1883,7 +1883,7 @@ const GUIDE=[
   ['Moving and talking', ()=>['Drag the ^stick^ on the left to walk.','Face a person, sign or door and press ^A^ to talk or use it. Press ^B^ to run, or to go back.','Press ^Menu^ for your team, bag, gear, map, quests and settings.']],
   ['Getting to other towns', ()=>['Open the ^World Map^ from the Menu to see every town and road.','Roads leave each town from its edges: walk off the edge of the map to follow them. Signs at each exit say where they go.','Some roads are blocked until you earn a ^Crest^. Beat the Master at the top of a tower to earn its Crest.','The first road out is ^Whisperwood Trail^, north of Hearthvale. Climb the ^Spire of Cinders^ at its far end, then the gate guard will let you into ^Mistfen Marsh^ and on to ^Duskmoor^.','Once you have visited a town, the ^Stables^ in any town will drive you back there for a fare.']],
   ['Chopping wood', ()=>['You need a ^hatchet^. ^Merchant Bram^ at the Hearthvale ^Vault Mart^ gives you a Worn Hatchet for free. Better ones are at the bottom of any Vault Mart under ^Tools^.','Walk up to a tree and press ^A^. Logs go into your ^Bag^ under Materials.','Chopped trees grow back after a few minutes.']],
-  ['Mining, fishing and cooking', ()=>['^Mini games^: mining, woodcutting, herbs, fishing, butchering, forging, brewing and contracts each play a short tap game. A contract seals if you lock every rune before the creature breaks free; weakening it, a status effect, a Greater Contract and the Taming tree make the runes easier. Higher skill levels, better tools and the skill trees make it easier and quicker. A perfect run gives extra materials, better rare finds and more XP. Tap ^Quick^ for the normal result with no bonus.','^Mining^: Forgemaster Hadrik in Hearthvale teaches it (quest: Tools of the Trade) and gives you a pickaxe. Face an ore rock and press A.','^Fishing^: Old Pike at the Hearthvale pond teaches it. Face the water and press A.','^Cooking^: Cook Marta at The Hearth & Hound teaches it. Cook from the Menu, then eat from your Bag before a fight.']],
+  ['Mining, fishing and cooking', ()=>['^Mini games^: mining, woodcutting, herbs, fishing, butchering, forging, brewing and contracts each play a short tap game. A contract seals if you drag the seal through the rune maze to the creature before time runs out, without touching the walls too often; weakening it, a status effect, a Greater Contract and the Taming tree give you a smaller maze and more time. Higher skill levels, better tools and the skill trees make it easier and quicker. A perfect run gives extra materials, better rare finds and more XP. Tap ^Quick^ for the normal result with no bonus.','^Mining^: Forgemaster Hadrik in Hearthvale teaches it (quest: Tools of the Trade) and gives you a pickaxe. Face an ore rock and press A.','^Fishing^: Old Pike at the Hearthvale pond teaches it. Face the water and press A.','^Cooking^: Cook Marta at The Hearth & Hound teaches it. Cook from the Menu, then eat from your Bag before a fight.']],
   ['Battles and taming', ()=>['Walking through ^tall grass^ starts wild battles. Pick ^Attack^ or a skill to fight.','After Elric teaches you the ^Tamer^ skill, weaken a tamable monster and use a ^Contract Scroll^ to make it your partner.','If your team is hurt, rest at a ^Healing Shrine^. Every town has one.']],
   ['Money and gear', ()=>['Win battles and open chests for gold and gear. Sell gear you do not need at a Vault Mart.','Equip gear from the ^Hollowborn^ screen in the Menu. A ▲ means a piece is better than what you wear.','Register at the ^Guild Outpost^ in Hearthvale to take bounties for extra gold and rank.']],
 ];
@@ -5119,7 +5119,7 @@ Object.assign(TB_TXT, { mineY:v=>`+${v}% chance of extra ore when mining`, oreUp
   mineRegrow:v=>`Veins refill ${v}% faster`, gem2:()=>'Every Rough Gem you find comes as a pair' });
 SKILL_TREES.butcher=[ {n:'Clean Cuts',e:{butchY:15,butchEase:10}}, {n:'Steady Cleaver',e:{focus:1,butchY:5,butchEase:10}}, {n:'Keen Eye',e:{butchRare:5}}, {n:'Master Butcher',e:{focusX:50,butchY:10}}, {n:'Trophy Hunter',e:{butchRare:10,trophy2:1}} ];
 SKILL_TREES.fisher=[ {n:'Patient Line',e:{fishEase:15}}, {n:'Strong Line',e:{fishReel:1,fishEase:5}}, {n:'Lucky Lure',e:{fishRare:5}}, {n:'Big Catch',e:{fishY:25}}, {n:'Pearl Diver',e:{fishRare:10,fishY:10}} ];
-Object.assign(TB_TXT, { smithEase:v=>`Forging mini game ${v}% easier`, alchEase:v=>`Brewing mini game ${v}% easier`, tameEase:v=>`Contract mini game ${v}% easier` });
+Object.assign(TB_TXT, { smithEase:v=>`Forging mini game ${v}% easier`, alchEase:v=>`Brewing mini game ${v}% easier`, tameEase:v=>`Contract maze ${v}% easier (more time)` });
 Object.assign(TB_TXT, { mineEase:v=>`Mining mini game ${v}% easier`, butchEase:v=>`Butchering mini game ${v}% easier`, fishEase:v=>`Fishing mini game ${v}% easier`,
   fishReel:()=>'The catch meter drains 30% slower', fishY:v=>`+${v}% chance of an extra fish`, fishRare:v=>`+${v}% chance of River Pearls` });
 Object.assign(TB_TXT, { butchY:v=>`+${v}% butchering yield`, focus:()=>'Targeted cuts: choose which material to favour when you butcher', focusX:v=>`Targeted cuts favour your choice even more (+${v}%)`,
@@ -6859,7 +6859,7 @@ function mgPlay(sk, o){
     box.innerHTML=`<div class="mg-t">${o.title||MG_NAME[sk]}</div><canvas class="mg-c"></canvas><div class="mg-s"></div><div class="small mg-h">${MG_HINT[sk]}</div>`;
     const qb=el('div','btn sm mg-q','Quick'); qb.title='Normal result, no bonus'; box.appendChild(qb);
     view().appendChild(ov);
-    if(o.sp){ try{ const sd=sprDiv(monSpr(o.sp),'',84); sd.style.cssText+=';position:absolute;left:50%;top:'+(42+96-42)+'px;transform:translateX(-50%);pointer-events:none;z-index:2'; box.appendChild(sd); }catch(_){} }
+    if(o.sp){ try{ const sd=sprDiv(monSpr(o.sp),'',84); sd.style.cssText+=';position:absolute;left:calc(50% + 95px);top:62px;transform:translateX(-50%);pointer-events:none;z-index:2'; box.appendChild(sd); }catch(_){} }
     const cv=box.querySelector('.mg-c'), S=box.querySelector('.mg-s'), Tt=box.querySelector('.mg-t'), H=box.querySelector('.mg-h');
     const W=300, Hh=190, dpr=Math.min(2,window.devicePixelRatio||1); cv.width=W*dpr; cv.height=Hh*dpr; cv.style.width=W+'px'; cv.style.height=Hh+'px';
     const c=cv.getContext('2d'); c.scale(dpr,dpr);
@@ -6877,7 +6877,7 @@ function mgPlay(sk, o){
     const hit=q=>{ if(q===2){ st.hits++; st.perf++; flash=1; flashC='#ffd84a'; sfx('coin'); } else if(q===1){ st.hits++; flash=1; flashC='#ffffff'; sfx(sk==='herb'?'pluck':'pick'); } else { st.miss++; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); } };
     const pips=(hp,max,sw)=>{ S.innerHTML=(max?`<span class="mg-hp">${'◆'.repeat(Math.max(0,hp))}<i>${'◇'.repeat(Math.max(0,max-hp))}</i></span>`:'')+(sw!=null?` <span class="small">· ${sw} left</span>`:''); };
     const fx=()=>{ if(flash>0){ c.fillStyle=flashC; c.globalAlpha=flash*.25; c.fillRect(0,0,W,Hh); c.globalAlpha=1; } };
-    let G2={}, tap=null, down=null, up=null, draw=null, step=null;
+    let G2={}, tap=null, down=null, up=null, move=null, draw=null, step=null;
     // ---------- MINING: strike the glint ----------
     if(sk==='mine'){
       const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2)); let hp=max, sw=max+3;
@@ -6986,7 +6986,7 @@ function mgPlay(sk, o){
         v=Math.max(v,0)+IMP; sfx('blip'); };
     }
     // ---------- ring games: ALCHEMY (stir past the sigils) and CONTRACT (lock the runes) ----------
-    if(sk==='alch' || sk==='tame'){
+    if(sk==='alch'){
       const TAU=Math.PI*2, tame=sk==='tame';
       const need = tame ? 3+(d>.55?1:0)+(d>.85?1:0) : 3, allow = tame ? Math.max(1, 2+(o.great?1:0)-(d>.9?1:0)) : 2;
       const arc = (tame ? (.16+(1-d)*.42) : (.32-d*.1)) * (1+e*.9), spd=(tame?(.0028+d*.0034):(.0022+d*.0012))*(1-e*.35);
@@ -7025,6 +7025,52 @@ function mgPlay(sk, o){
         if(q){ left--; locked.push(tgt); if(left<=0) return finish(true); nextT(); } else { slips++; if(slips>=allow){ upd(); return finish(false); } }
         upd(); };
     }
+    // ---------- CONTRACT: drag the seal through the rune maze to the creature ----------
+    if(sk==='tame'){
+      const N = d<.3?4 : d<.6?5 : d<.85?6 : 7, cs=Math.floor(176/N), mx0=14+Math.floor((176-cs*N)/2), my0=7+Math.floor((176-cs*N)/2);
+      const open=[...Array(N*N)].map(()=>({n:0,s:0,e:0,w:0}));   // open[i].dir = passage
+      { const seen=new Set([0]), stack=[0]; while(stack.length){ const i=stack[stack.length-1], x=i%N, y=Math.floor(i/N);
+          const nb=[[0,-1,'n','s'],[0,1,'s','n'],[1,0,'e','w'],[-1,0,'w','e']].filter(([dx,dy])=>{ const X=x+dx,Y=y+dy; return X>=0&&Y>=0&&X<N&&Y<N&&!seen.has(Y*N+X); });
+          if(!nb.length){ stack.pop(); continue; } const [dx,dy,a,b]=nb[Math.floor(Math.random()*nb.length)], j=(y+dy)*N+x+dx; open[i][a]=1; open[j][b]=1; seen.add(j); stack.push(j); } }
+      const start=(N-1)*N, goal=N-1;   // bottom-left → top-right
+      let solLen=0; { const prev={[start]:-1}, q=[start]; while(q.length){ const i=q.shift(); if(i===goal) break; const x=i%N,y=Math.floor(i/N);
+          for(const [dx,dy,a] of [[0,-1,'n'],[0,1,'s'],[1,0,'e'],[-1,0,'w']]) if(open[i][a]){ const j=(y+dy)*N+x+dx; if(!(j in prev)){ prev[j]=i; q.push(j); } } }
+        for(let i=goal;i!==-1;i=prev[i]) solLen++; }
+      const T = (2200 + solLen*620*(1-d*.25)) * (1+e*.6), allow = Math.max(1, 3+(o.great?1:0)+(e>.3?1:0)-(d>.85?1:0));
+      let path=[start], dragging=false, touches=0, tleft=T, started=false, lastP=null;
+      if(window.__mgDbg) window.__mgDbg={N,cs,mx0,my0,open,start,goal,T,allow};
+      const cellAt=(x,y)=>{ const cx=Math.floor((x-mx0)/cs), cy=Math.floor((y-my0)/cs); return (cx<0||cy<0||cx>=N||cy>=N)?-1:cy*N+cx; };
+      const dirTo=(i,j)=>{ const dx=j%N-i%N, dy=Math.floor(j/N)-Math.floor(i/N); return dx===1&&dy===0?'e':dx===-1&&dy===0?'w':dx===0&&dy===1?'s':dx===0&&dy===-1?'n':null; };
+      const upd=()=>{ S.innerHTML=`<span class="small">Wall touches ${touches}/${allow}</span>`; };
+      upd(); H.textContent='Put your finger on the glowing seal and drag it through the maze to the creature. Don\u2019t touch the walls.';
+      const touch=()=>{ touches++; st.miss=touches; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); dragging=false; upd(); if(touches>=allow) finish(false); };
+      const visit=j=>{ const cur=path[path.length-1]; if(j===cur) return; if(j<0) return touch();
+        if(path.length>1 && j===path[path.length-2]){ path.pop(); return; }
+        const dd=dirTo(cur,j); if(dd && open[cur][dd]){ path.push(j); sfx('blip'); if(j===goal){ st.hits=1; st.perf = touches===0 && tleft > T*.4 ? 1 : 0; finish(true); } return; }
+        touch(); };
+      step=dt=>{ if(started){ tleft-=dt; if(tleft<=0){ tleft=0; finish(false); } } };
+      draw=()=>{ c.fillStyle='#120e1e'; c.fillRect(0,0,W,Hh);
+        const sh=shake>0?(Math.random()-.5)*6*shake:0; c.save(); c.translate(sh,0);
+        c.fillStyle='rgba(255,207,106,.06)'; c.fillRect(mx0,my0,cs*N,cs*N);
+        c.strokeStyle='rgba(127,227,127,.55)'; c.lineWidth=Math.max(4,cs*.32); c.lineCap='round'; c.lineJoin='round'; c.beginPath();
+        path.forEach((i,k)=>{ const x=mx0+(i%N+.5)*cs, y=my0+(Math.floor(i/N)+.5)*cs; k?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+        const gx=mx0+(goal%N+.5)*cs, gy=my0+.5*cs; c.fillStyle=o.great?'#7fc3ff':'#ffcf6a'; c.shadowColor=c.fillStyle; c.shadowBlur=12; c.beginPath(); c.arc(gx,gy,cs*.28,0,7); c.fill(); c.shadowBlur=0;
+        c.strokeStyle=o.great?'#7fc3ff':'#ffcf6a'; c.lineWidth=3; c.lineCap='square';
+        for(let i=0;i<N*N;i++){ const x=mx0+(i%N)*cs, y=my0+Math.floor(i/N)*cs; c.beginPath();
+          if(!open[i].n){ c.moveTo(x,y); c.lineTo(x+cs,y); } if(!open[i].w){ c.moveTo(x,y); c.lineTo(x,y+cs); }
+          if(i%N===N-1 && !open[i].e){ c.moveTo(x+cs,y); c.lineTo(x+cs,y+cs); } if(Math.floor(i/N)===N-1 && !open[i].s){ c.moveTo(x,y+cs); c.lineTo(x+cs,y+cs); } c.stroke(); }
+        const cur=path[path.length-1], px=mx0+(cur%N+.5)*cs, py=my0+(Math.floor(cur/N)+.5)*cs; c.fillStyle='#fff'; c.shadowColor='#fff'; c.shadowBlur=dragging?14:6; c.beginPath(); c.arc(px,py,cs*.24,0,7); c.fill(); c.shadowBlur=0;
+        c.font=`${Math.round(cs*.36)}px serif`; c.textAlign='center'; c.fillText('📜',px,py+cs*.13); c.textAlign='left';
+        c.restore();
+        const tf=tleft/T; c.fillStyle='#3a2a4a'; c.fillRect(200,176,90,6); c.fillStyle=tf>.3?'#ffcf6a':'#ff5a4a'; c.fillRect(200,176,90*tf,6);
+        c.fillStyle='#fff'; c.font='bold 10px sans-serif'; c.fillText('TIME',200,170);
+        fx(); };
+      down=(x,y)=>{ const cur=path[path.length-1], px=mx0+(cur%N+.5)*cs, py=my0+(Math.floor(cur/N)+.5)*cs;
+        if(Math.hypot(x-px,y-py)<=cs*.75){ dragging=true; started=true; lastP=[x,y]; } };
+      move=(x,y)=>{ if(!dragging) return; const [lx,ly]=lastP, n=Math.max(1,Math.ceil(Math.hypot(x-lx,y-ly)/3));
+        for(let k=1;k<=n && dragging && !done;k++) visit(cellAt(lx+(x-lx)*k/n, ly+(y-ly)*k/n)); lastP=[x,y]; };
+      up=()=>{ dragging=false; };
+    }
     // ---------- BLACKSMITHING: strike while the steel glows hot ----------
     if(sk==='smith'){
       const max=4, allow=max+2; let hp=max, sw=allow, h=0, dir=1;
@@ -7043,7 +7089,8 @@ function mgPlay(sk, o){
         if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
     }
     const pos=ev=>{ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left)*W/r.width,(ev.clientY-r.top)*Hh/r.height]; };
-    ov.addEventListener('pointerdown',ev=>{ if(done||ev.target===qb) return; ev.preventDefault(); if(down) down(); else if(tap) tap(...pos(ev)); });
+    ov.addEventListener('pointerdown',ev=>{ if(done||ev.target===qb) return; ev.preventDefault(); if(down) down(...pos(ev)); else if(tap) tap(...pos(ev)); });
+    ov.addEventListener('pointermove',ev=>{ if(done||!move) return; ev.preventDefault(); move(...pos(ev)); });
     ov.addEventListener('pointerup',ev=>{ if(done) return; if(up) up(); });
     ov.addEventListener('pointercancel',()=>{ if(!done && up) up(); });
     const loop=now=>{ if(done) return; const dt=Math.min(50,now-last); last=now; flash=Math.max(0,flash-dt/300); shake=Math.max(0,shake-dt/250); if(step) step(dt); if(draw) draw(); raf=requestAnimationFrame(loop); };
@@ -13737,7 +13784,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261229215202';   // stamped with a new id on every release
+const BUILD='20261229215417';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
