@@ -1883,7 +1883,7 @@ const GUIDE=[
   ['Moving and talking', ()=>['Drag the ^stick^ on the left to walk.','Face a person, sign or door and press ^A^ to talk or use it. Press ^B^ to run, or to go back.','Press ^Menu^ for your team, bag, gear, map, quests and settings.']],
   ['Getting to other towns', ()=>['Open the ^World Map^ from the Menu to see every town and road.','Roads leave each town from its edges: walk off the edge of the map to follow them. Signs at each exit say where they go.','Some roads are blocked until you earn a ^Crest^. Beat the Master at the top of a tower to earn its Crest.','The first road out is ^Whisperwood Trail^, north of Hearthvale. Climb the ^Spire of Cinders^ at its far end, then the gate guard will let you into ^Mistfen Marsh^ and on to ^Duskmoor^.','Once you have visited a town, the ^Stables^ in any town will drive you back there for a fare.']],
   ['Chopping wood', ()=>['You need a ^hatchet^. ^Merchant Bram^ at the Hearthvale ^Vault Mart^ gives you a Worn Hatchet for free. Better ones are at the bottom of any Vault Mart under ^Tools^.','Walk up to a tree and press ^A^. Logs go into your ^Bag^ under Materials.','Chopped trees grow back after a few minutes.']],
-  ['Mining, fishing and cooking', ()=>['^Mini games^: mining, woodcutting, herbs, fishing, butchering, forging, brewing and contracts each play a short tap game. A contract seals if you echo the creature\'s call: watch the runes it lights, then tap them back in order. Creatures above your level make longer, faster calls, and some steps light every rune at once: remember the one that glows white. Weakening it, a status effect, a Greater Contract and the Taming tree mean shorter calls, slower runes and more mistakes allowed. Higher skill levels, better tools and the skill trees make it easier and quicker. A perfect run gives extra materials, better rare finds and more XP. Tap ^Quick^ for the normal result with no bonus.','^Mining^: Forgemaster Hadrik in Hearthvale teaches it (quest: Tools of the Trade) and gives you a pickaxe. Face an ore rock and press A.','^Fishing^: Old Pike at the Hearthvale pond teaches it. Face the water and press A.','^Cooking^: Cook Marta at The Hearth & Hound teaches it. Cook from the Menu, then eat from your Bag before a fight.']],
+  ['Mining, fishing and cooking', ()=>['^Mini games^: mining, woodcutting, herbs, fishing, butchering, forging, brewing and contracts each play a short tap game. A contract seals if you echo the creature\'s call: watch the runes it lights, then tap them back in order. You have a few seconds to answer, and every retry is a new call. Creatures above your level make longer, faster calls, and some steps light every rune at once: remember the one that glows white. Weakening it, a status effect, a Greater Contract and the Taming tree mean shorter calls, slower runes and more mistakes allowed. Higher skill levels, better tools and the skill trees make it easier and quicker. A perfect run gives extra materials, better rare finds and more XP. Tap ^Quick^ for the normal result with no bonus.','^Mining^: Forgemaster Hadrik in Hearthvale teaches it (quest: Tools of the Trade) and gives you a pickaxe. Face an ore rock and press A.','^Fishing^: Old Pike at the Hearthvale pond teaches it. Face the water and press A.','^Cooking^: Cook Marta at The Hearth & Hound teaches it. Cook from the Menu, then eat from your Bag before a fight.']],
   ['Battles and taming', ()=>['Walking through ^tall grass^ starts wild battles. Pick ^Attack^ or a skill to fight.','After Elric teaches you the ^Tamer^ skill, weaken a tamable monster and use a ^Contract Scroll^ to make it your partner.','If your team is hurt, rest at a ^Healing Shrine^. Every town has one.']],
   ['Money and gear', ()=>['Win battles and open chests for gold and gear. Sell gear you do not need at a Vault Mart.','Equip gear from the ^Hollowborn^ screen in the Menu. A ▲ means a piece is better than what you wear.','Register at the ^Guild Outpost^ in Hearthvale to take bounties for extra gold and rank.']],
 ];
@@ -7096,24 +7096,27 @@ function mgPlay(sk, o){
     if(sk==='tame' && o.style==='echo'){
       const lg=Math.max(0,Math.round(o.gap||0)), nR=lg>=6?8:d<.5?4:6, cx=150, cy=95, R=62;
       const L=Math.max(2,3+Math.round(d*4)-Math.floor(e*2))+Math.min(3,Math.floor(lg/3)), allow=Math.max(1,2+(o.great?1:0)+(e>.3?1:0)-(d>.85?1:0)-(lg>=8?1:0));
-      const on=(560-d*220)*(1+e*.5)*Math.max(.55,1-lg*.05), gap=lg>0?150:200, seq=[...Array(L)].map(()=>Math.floor(Math.random()*nR)), GL='ᚠᚢᚦᚨᚱᚲᛉᛟ';
+      const on=(560-d*220)*(1+e*.5)*Math.max(.55,1-lg*.05), gap=lg>0?150:200, seq=[...Array(L)].map(()=>Math.floor(Math.random()*nR)), TIN=1200+L*(620-d*180)*(1+e*.5)*Math.max(.75,1-lg*.025), GL='ᚠᚢᚦᚨᚱᚲᛉᛟ';
       const flares=new Set(); { const nf=Math.min(3,Math.ceil(lg/3)), idx=[...Array(L).keys()].slice(1).sort(()=>Math.random()-.5); idx.slice(0,nf).forEach(i=>flares.add(i)); }
-      let litAll=false;
+      let litAll=false, tin=TIN;
+      const reroll=()=>{ for(let i=0;i<L;i++) seq[i]=Math.floor(Math.random()*nR); flares.clear(); const nf=Math.min(3,Math.ceil(lg/3)), idx=[...Array(L).keys()].slice(1).sort(()=>Math.random()-.5); idx.slice(0,nf).forEach(i=>flares.add(i)); if(window.__mgDbg) window.__mgDbg.seq=seq.slice(); };
       const rp=i=>{ const a=-Math.PI/2+i*Math.PI*2/nR; return [cx+Math.cos(a)*R, cy+Math.sin(a)*R]; };
       if(window.__mgDbg) window.__mgDbg={seq,nR,R,cx,cy};
       let phase='show', t=-500, pos=0, strikes=0, lit=-1, litT=0, idle=0;
       const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(pos)}<i>${'◇'.repeat(L-pos)}</i></span> <span class="small">· mistakes ${strikes}/${allow}</span>${lg?` <span class="small" style="color:#ff8a7a;white-space:nowrap">· ⚠ Lv +${lg}</span>`:''}`; }; upd();
       H.textContent=flares.size?'Watch the runes it lights. When every rune flares, remember the one glowing white. Then tap them back in order.':'Watch the runes it lights, then tap them back in the same order.';
-      const strike=()=>{ strikes++; st.miss=strikes; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); pos=0; upd(); if(strikes>=allow) return finish(false); phase='show'; t=-700; H.textContent='Watch again…'; };
+      const strike=()=>{ strikes++; st.miss=strikes; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); pos=0; upd(); if(strikes>=allow) return finish(false); phase='show'; t=-700; reroll(); H.textContent='A new call… watch closely.'; };
       step=dt=>{ if(litT>0){ litT-=dt; if(litT<=0){ lit=-1; litAll=false; } }
-        if(phase==='show'){ t+=dt; const i=Math.floor(t/(on+gap)); if(t<0){ lit=-1; litAll=false; } else if(i>=L){ phase='input'; lit=-1; litAll=false; idle=0; H.textContent='Your turn: tap them back in order.'; } else { lit = (t%(on+gap))<on ? seq[i] : -1; litAll = lit>=0 && flares.has(i); if(lit>=0 && (t%(on+gap))<dt+1) sfx('blip'); } }
-        else { idle+=dt; if(idle>4500){ idle=0; strike(); } } };
+        if(phase==='show'){ t+=dt; const i=Math.floor(t/(on+gap)); if(t<0){ lit=-1; litAll=false; } else if(i>=L){ phase='input'; lit=-1; litAll=false; idle=0; tin=TIN; H.textContent='Your turn: tap them back in order, quickly!'; } else { lit = (t%(on+gap))<on ? seq[i] : -1; litAll = lit>=0 && flares.has(i); if(lit>=0 && (t%(on+gap))<dt+1) sfx('blip'); } }
+        else { tin-=dt; if(tin<=0){ tin=0; H.textContent='Too slow!'; strike(); } } };
       draw=()=>{ c.fillStyle='#120e1e'; c.fillRect(0,0,W,Hh); const col=o.great?'#7fc3ff':'#ffcf6a';
         const sh=shake>0?(Math.random()-.5)*6*shake:0; c.save(); c.translate(sh,0);
         c.strokeStyle=col; c.globalAlpha=.4; c.lineWidth=2; c.beginPath(); c.arc(cx,cy,R,0,7); c.stroke(); c.globalAlpha=1;
         for(let i=0;i<nR;i++){ const [x,y]=rp(i), tr=i===lit, L2=tr||litAll, cc=litAll&&tr?'#ffffff':col; c.fillStyle=L2?cc:'#2a2238'; c.shadowColor=litAll&&tr?'#ff7ad9':col; c.shadowBlur=L2?(litAll&&tr?26:18):0; c.beginPath(); c.arc(x,y,17,0,7); c.fill(); c.shadowBlur=0;
           c.strokeStyle=col; c.lineWidth=2; c.stroke(); c.fillStyle=L2?'#2a1606':col; c.font='bold 16px serif'; c.textAlign='center'; c.fillText(GL[i],x,y+6); c.textAlign='left'; }
-        c.restore(); c.fillStyle='#fff'; c.font='bold 11px sans-serif'; c.fillText(phase==='show'?'WATCH':'YOUR TURN',12,18); fx(); };
+        c.restore(); c.fillStyle='#fff'; c.font='bold 11px sans-serif'; c.fillText(phase==='show'?'WATCH':'YOUR TURN',12,18);
+        if(phase==='input'){ const f=tin/TIN; c.fillStyle='#3a2a4a'; c.fillRect(12,180,276,6); c.fillStyle=f>.35?'#ffcf6a':'#ff5a4a'; c.fillRect(12,180,276*f,6); }
+        fx(); };
       tap=(x,y)=>{ if(phase!=='input') return; let bi=-1,bd=1e9; for(let i=0;i<nR;i++){ const [rx,ry]=rp(i), dd=Math.hypot(x-rx,y-ry); if(dd<bd){bd=dd;bi=i;} } if(bd>30) return;
         idle=0; lit=bi; litT=220;
         if(bi===seq[pos]){ pos++; sfx('pluck'); upd(); if(pos>=L){ st.hits=1; st.perf=strikes===0?1:0; sfx('coin'); finish(true); } } else strike(); };
@@ -13877,7 +13880,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261229224755';   // stamped with a new id on every release
+const BUILD='20261229225541';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
