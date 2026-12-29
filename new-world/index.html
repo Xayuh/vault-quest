@@ -6840,6 +6840,8 @@ function nodeReady(n){ gathInit(); const t=G.nodes[nodeKey(n)]; return !t || Dat
 // tool tier and skill tree make it easier (wider windows, slower markers) and quicker (fewer hits needed).
 // Perfect play: extra yield, better rare finds, bonus XP. "Quick" gives the plain result with no bonus.
 const MG_TOOL = { mine:'pick', wood:'hatchet', fish:'rod', butch:'knife' };
+const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
+function mgToolDraw(c, row, tier, x, y, sz, emo){ if(MG_TIC.complete && MG_TIC.naturalWidth){ const q=MG_TIC.naturalWidth/6; c.drawImage(MG_TIC, Math.max(0,Math.min(5,tier))*q, row*q, q, q, x, y, sz, sz); } else { c.font=Math.round(sz*.75)+'px serif'; c.fillText(emo, x, y+sz*.8); } }
 function mgTool(sk){ const k=MG_TOOL[sk]; return k ? Math.max(0,toolTier(k)) : 0; }
 function mgLv(sk){ return sk==='smith'?craftInit().smith.lv : sk==='alch'?craftInit().alch.lv : sk==='tame'?1 : skLevel(sk); }
 function mgEase(sk){ return Math.min(.85, (mgLv(sk)-1)*.035 + mgTool(sk)*.07 + tb(sk+'Ease')/100 + (sk==='tame' ? (tb('contract')+((typeof gearBonus==='function'&&gearBonus().catch)||0))/150 : 0)); }
@@ -6895,7 +6897,7 @@ function mgPlay(sk, o){
         c.restore();
         const by=150, bx=20, bw=260; c.fillStyle='#14101a'; c.fillRect(bx,by,bw,18);
         c.fillStyle='#3fa04a'; c.fillRect(bx+zx*bw,by,zw*bw,18); c.fillStyle='#ffd84a'; c.fillRect(bx+(zx+zw*.33)*bw,by,zw*.34*bw,18);
-        const mx=bx+p*bw; c.fillStyle='#fff'; c.fillRect(mx-2,by-6,4,30); c.font='22px serif'; c.fillText('⛏️',mx-11,by-8); fx(); };
+        const mx=bx+p*bw; c.fillStyle='#fff'; c.fillRect(mx-2,by-6,4,30); mgToolDraw(c,0,tt,mx-16,by-38,34,'⛏️'); fx(); };
       tap=()=>{ const q=judge(p,zx,zw); hit(q); if(q) hp-=q; sw--; zx=.1+Math.random()*(.8-zw); pips(hp,max,sw);
         if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
     }
@@ -6912,7 +6914,7 @@ function mgPlay(sk, o){
         const R=90; c.strokeStyle='rgba(63,160,74,.55)'; c.lineWidth=R*bw; c.beginPath(); c.arc(cx-34,cy,R*(lo+bw/2),0,7); c.stroke();
         c.strokeStyle='rgba(255,216,74,.75)'; c.lineWidth=R*bw*.34; c.beginPath(); c.arc(cx-34,cy,R*(lo+bw/2),0,7); c.stroke();
         c.strokeStyle='#fff'; c.lineWidth=3; c.beginPath(); c.arc(cx-34,cy,Math.max(1,R*r),0,7); c.stroke();
-        c.font='26px serif'; c.fillText('🪓', side?cx+30:cx-90, cy+10); fx(); };
+        mgToolDraw(c,1,tt, side?cx+22:cx-96, cy-30, 44,'🪓'); fx(); };
       tap=()=>{ const q=judge(r,lo,bw); hit(q); if(q) hp-=q; sw--; side^=1; r=1; pips(hp,max,sw);
         if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
     }
@@ -6945,7 +6947,7 @@ function mgPlay(sk, o){
         c.fillStyle='#a8644a'; c.beginPath(); c.ellipse(150,95,100,52,0,0,7); c.fill(); c.fillStyle='#c88a6a'; c.beginPath(); c.ellipse(150,88,80,34,0,0,7); c.fill();
         c.strokeStyle='rgba(255,255,255,.5)'; c.setLineDash([5,5]); c.lineWidth=2; c.beginPath(); c.moveTo(60,95); c.quadraticCurveTo(150,40,240,95); c.stroke(); c.setLineDash([]);
         if(tg){ const k=1-life/L, rr=R*(.55+.45*k); c.strokeStyle='#fff'; c.lineWidth=3; c.beginPath(); c.arc(tg.x,tg.y,rr,0,7); c.stroke(); c.fillStyle='rgba(255,216,74,.85)'; c.beginPath(); c.arc(tg.x,tg.y,R*.4,0,7); c.fill(); }
-        c.font='24px serif'; c.fillText('🔪',250,40); fx(); };
+        mgToolDraw(c,4,tt,244,8,40,'🔪'); fx(); };
       tap=(x,y)=>{ if(!tg) return; const dd=Math.hypot(x-tg.x,y-tg.y), rr=R*(.55+.45*(1-life/L)); const q=dd<=R*.42?2:dd<=rr+6?1:0; hit(q); tg=null; nextT(); };
     }
     // ---------- FISHING: tap the bite to set the hook, then keep the ball in the yellow box ----------
@@ -13880,7 +13882,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261229225541';   // stamped with a new id on every release
+const BUILD='20261229230438';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
