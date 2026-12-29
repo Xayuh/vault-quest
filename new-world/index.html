@@ -6881,7 +6881,7 @@ function mgPlay(sk, o){
     // ---------- MINING: strike the glint ----------
     if(sk==='mine'){
       const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2)); let hp=max, sw=max+3;
-      const spd=(.0008+d*.0011)*(1-e*.5), zw=Math.max(.1,Math.min(.55,.3-d*.14+e*.24)); let zx=.1+Math.random()*(.8-zw), p=0, dir=1;
+      const spd=(.0008+d*.0011)*(1-e*.5), zw=Math.max(.06,Math.min(.5,.26-d*.18+e*.24)); let zx=.1+Math.random()*(.8-zw), p=0, dir=1;
       const col=o.col||'#d0844a', specks=[...Array(9)].map(()=>[60+Math.random()*180, 30+Math.random()*80, 3+Math.random()*4]);
       pips(hp,max,sw);
       step=dt=>{ p+=dir*spd*dt; if(p>1){p=1;dir=-1;} if(p<0){p=0;dir=1;} };
@@ -13719,7 +13719,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261229060327';   // stamped with a new id on every release
+const BUILD='20261229201410';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
