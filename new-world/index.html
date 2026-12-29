@@ -6953,7 +6953,7 @@ function mgPlay(sk, o){
       let stage='wait', bob=0, biteT=1400+Math.random()*2600, tmr=0;
       const bh=Math.max(.12,Math.min(.5,.3-d*.15+e*.2));                  // box height (share of the tube)
       const bspd=(.00022+d*.0006)*(1-e*.35), turn=[1500-d*900, 700-d*350]; // how fast and how often the fish darts
-      const GR=.0000036, IMP=.00105; let lift=0;                                       // gravity, tap kick
+      const GR=.0000052, IMP=.00105; let lift=0;                                       // gravity, tap kick
       const fill=(.00030-d*.0001)*(1+e*.45), drain=.0001*(1+d*.6)*(1-(tb('fishReel')?.3:0));
       let y=.2, v=0, bc=.45, bt=.6, nextTurn=900, m=.35, inT=0, outT=0;
       S.innerHTML='';
@@ -6961,7 +6961,7 @@ function mgPlay(sk, o){
         if(stage==='wait' && tmr>=biteT){ stage='bite'; tmr=0; Tt.textContent='!! A bite !!'; H.textContent='Tap now to set the hook!'; sfx('blip'); }
         else if(stage==='bite' && tmr>900){ st.late=1; finish(false); }
         else if(stage==='reel'){
-          v-=GR*dt; v=Math.max(-.0028,Math.min(.0017,v)); y+=v*dt; if(y<0){ y=0; v=0; } if(y>1){ y=1; v=0; }
+          v-=GR*dt; v=Math.max(-.0034,Math.min(.0016,v)); y+=v*dt; if(y<0){ y=0; v=0; } if(y>1){ y=1; v=0; }
           nextTurn-=dt; if(nextTurn<=0){ bt=bh/2+Math.random()*(1-bh); nextTurn=turn[1]+Math.random()*turn[0]; }
           const dd=bt-bc, mv=Math.sign(dd)*Math.min(Math.abs(dd),bspd*dt*(.6+Math.random()*.8)); bc=Math.max(bh/2,Math.min(1-bh/2,bc+mv));
           if(window.__mgDbg) window.__mgDbg={y,bc,bh,m};
@@ -13874,7 +13874,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261229221435';   // stamped with a new id on every release
+const BUILD='20261229222223';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
