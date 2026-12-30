@@ -7055,14 +7055,15 @@ function mgPlay(sk, o){
       const pts=[[95,72],[150,58],[205,72],[120,100],[180,98],[150,82],[85,90],[215,92]], cuts=[];
       const nextT=()=>{ if(i>=n) return finish(st.hits>=Math.ceil(n*lerp(.5,.9,X))); const b=pts[(i*3+Math.floor(Math.random()*3))%pts.length]; tg={x:b[0]+(Math.random()-.5)*16,y:b[1]+(Math.random()-.5)*12}; life=0; i++; S.innerHTML=`<span class="small">Cut ${i} of ${n}</span>`; };
       nextT();
-      step=dt=>{ if(!tg) return; life+=dt; if(life>=L){ hit(0); tg=null; nextT(); } };
+      step=dt=>{ if(!tg) return; if(tg.dead!=null){ tg.dead-=dt; if(tg.dead<=0){ tg=null; nextT(); } return; } life+=dt; if(life>=L){ fxAt=[tg.x,tg.y]; hit(0); tg.dead=320; } };   // timed out: show it red, then the next cut
       draw=()=>{ if(!mgBgDraw(c,'butch',W,Hh,'#3a2a20')){ c.fillStyle='#6a4a30'; c.fillRect(20,150,260,30);
         c.fillStyle='#a8644a'; c.beginPath(); c.ellipse(150,95,100,52,0,0,7); c.fill(); c.fillStyle='#c88a6a'; c.beginPath(); c.ellipse(150,88,80,34,0,0,7); c.fill(); }
         cuts.forEach(([x,y])=>mgSprDraw(c,'cutmark',x-22,y-12,44));
         if(!mgSpr('ring_silver')){ c.strokeStyle='rgba(255,255,255,.5)'; c.setLineDash([5,5]); c.lineWidth=2; c.beginPath(); c.moveTo(55,82); c.quadraticCurveTo(150,30,245,82); c.stroke(); c.setLineDash([]); }
-        if(tg){ const k=1-life/L, rr=R*(.55+.45*k); if(!(mgRing(c,'gold',tg.x,tg.y,R*.42) && mgRing(c,'silver',tg.x,tg.y,rr))){ c.strokeStyle='#fff'; c.lineWidth=3; c.beginPath(); c.arc(tg.x,tg.y,rr,0,7); c.stroke(); c.fillStyle='rgba(255,216,74,.85)'; c.beginPath(); c.arc(tg.x,tg.y,R*.4,0,7); c.fill(); } }
+        if(tg && tg.dead!=null){ if(MG_SPR.ring_red) mgRing(c,'red',tg.x,tg.y,R*.55); }
+        else if(tg){ const k=1-life/L, rr=R*(.55+.45*k); if(!(mgRing(c,'gold',tg.x,tg.y,R*.42) && mgRing(c,'green',tg.x,tg.y,rr))){ c.strokeStyle='#fff'; c.lineWidth=3; c.beginPath(); c.arc(tg.x,tg.y,rr,0,7); c.stroke(); c.fillStyle='rgba(255,216,74,.85)'; c.beginPath(); c.arc(tg.x,tg.y,R*.4,0,7); c.fill(); } }
         mgToolDraw(c,4,tt,244,8,40,'🔪'); fx(); };
-      tap=(x,y)=>{ if(!tg) return; const dd=Math.hypot(x-tg.x,y-tg.y), rr=R*(.55+.45*(1-life/L)); const q=dd<=R*.42?2:dd<=rr+6?1:0; fxAt=[tg.x,tg.y]; hit(q); if(q){ spawn('fx_slash',0,tg.x,tg.y,80,260); cuts.push([tg.x,tg.y]); } tg=null; nextT(); };
+      tap=(x,y)=>{ if(!tg||tg.dead!=null) return; const dd=Math.hypot(x-tg.x,y-tg.y), rr=R*(.55+.45*(1-life/L)); const q=dd<=R*.42?2:dd<=rr+6?1:0; fxAt=[tg.x,tg.y]; hit(q); if(q){ spawn('fx_slash',0,tg.x,tg.y,80,260); cuts.push([tg.x,tg.y]); } tg=null; nextT(); };
     }
     // ---------- FISHING: tap the bite to set the hook, then keep the ball in the yellow box ----------
     if(sk==='fish'){
@@ -14019,7 +14020,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230015307';   // stamped with a new id on every release
+const BUILD='20261230020000';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
