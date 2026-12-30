@@ -6895,6 +6895,8 @@ const MG_HINT = {
 };
 function mgPlay(sk, o){
   o=o||{}; const d=Math.max(0,Math.min(1,o.d||0)), e=mgEase(sk), tt=mgTool(sk);
+  // X: the extreme tier. 0 until difficulty passes 70%, then climbs to 1 at max (tools and skill trees soften it a little)
+  const X=d>.7?Math.pow((d-.7)/.3,1.4)*(1-e*.55):0, lerp=(a,b,t)=>a+(b-a)*t;
   return new Promise(res=>{ UI_BUSY++;
     const ov=el('div','ov dim'); ov.style.zIndex=50; const box=el('div','panel saybox mgbox'); ov.appendChild(box);
     box.innerHTML=`<div class="mg-t">${o.title||MG_NAME[sk]}</div><canvas class="mg-c"></canvas><div class="mg-s"></div><div class="small mg-h">${MG_HINT[sk]}</div>`;
@@ -6925,8 +6927,8 @@ function mgPlay(sk, o){
     let G2={}, tap=null, down=null, up=null, move=null, draw=null, step=null;
     // ---------- MINING: strike the glint ----------
     if(sk==='mine'){
-      const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2)); let hp=max, sw=max+3;
-      const spd=(.0008+d*.0011)*(1-e*.5), zw=Math.max(.06,Math.min(.5,.26-d*.18+e*.24)); let zx=.1+Math.random()*(.8-zw), p=0, dir=1;
+      const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2))+Math.round(X*2); let hp=max, sw=max+3-Math.round(X*2);
+      const spd=(.0008+d*.0011)*(1-e*.5)*(1+X*1.3), zw=lerp(Math.max(.06,Math.min(.5,.26-d*.18+e*.24)),.022,X); let zx=.1+Math.random()*(.8-zw), p=0, dir=1;
       const col=o.col||'#d0844a', oreK=MG_ORE[o.kind]||'ore_copper', specks=[[92,62],[150,40],[205,66],[118,98],[180,100],[150,74]].map(([x,y])=>[x+(Math.random()-.5)*14, y+(Math.random()-.5)*10, 4+Math.random()*2]); fxAt=[150,80];
       pips(hp,max,sw);
       step=dt=>{ p+=dir*spd*dt; if(p>1){p=1;dir=-1;} if(p<0){p=0;dir=1;} };
@@ -6944,9 +6946,9 @@ function mgPlay(sk, o){
         if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
     }
     // ---------- WOODCUTTING: chop when the ring meets the notch ----------
-    if(sk==='wood'){
-      const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2)); let hp=max, sw=max+3;
-      const bw0=Math.max(.08,Math.min(.32,.17-d*.06+e*.14)), bw=Math.min(bw0,(1-MG_RING_IN)*.95), P=(1300-d*480)*(1+e*.7)*(bw0/bw), Ro=bw/(1-MG_RING_IN), lo=Ro-bw; let r=1, side=0;
+    if(sk==='wood' && (o.style||'ring')==='ring'){
+      const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2))+Math.round(X*2); let hp=max, sw=max+3-Math.round(X*2);
+      const bw0=lerp(Math.max(.08,Math.min(.32,.17-d*.06+e*.14)),.03,X), bw=Math.min(bw0,(1-MG_RING_IN)*.95), P=(1300-d*480)*(1+e*.7)*(bw0/bw)*(1-X*.45), Ro=bw/(1-MG_RING_IN), lo=Ro-bw; let r=1, side=0;
       const trunkK=MG_TRUNK[o.kind]||'trunk_oak';
       const bark=o.bark||'#5a3a1e'; pips(hp,max,sw);
       step=dt=>{ r-=dt/P; if(r<0){ r=1; hit(0); sw--; pips(hp,max,sw); if(sw<=0) finish(false); } };
@@ -6967,10 +6969,72 @@ function mgPlay(sk, o){
       tap=()=>{ const q=judge(r,lo,bw); hit(q); if(q){ hp-=q; spawn('fx_woodchips',0,G2.ox||184,G2.cy||95,86,400); } sw--; side^=1; r=1; pips(hp,max,sw);
         if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
     }
+    // shared trunk for the three new woodcutting styles: trunk art, axe cut at height ny, hatchet
+    const wTrunk=(cx,ny,max,hp)=>{ const tk=mgSpr(MG_TRUNK[o.kind]||'trunk_oak'); if(!tk) return false; const th=tk.naturalHeight*68/tk.naturalWidth; c.drawImage(tk,cx-34,190-th+10,68,th);
+      const kk=(max-hp)/max, ni=kk<=0?-1:kk<.4?0:kk<.75?1:2, nim=ni>=0&&mgSpr('notch_'+ni); if(nim){ const nh=nim.naturalHeight*.2, nw=nim.naturalWidth*.2; c.drawImage(nim,cx+34-nw+4,ny-nh/2,nw,nh); } return true; };
+    // ---------- WOODCUTTING style SWING: lock the power, then the aim ----------
+    if(sk==='wood' && o.style==='swing'){
+      const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2))+Math.round(X*2); let hp=max, sw=max+3-Math.round(X*2);
+      const pP=(1100-d*420)*(1+e*.6)*(1-X*.5), aP=(800-d*330)*(1+e*.6)*(1-X*.5);              // ms per sweep
+      const pw=lerp(Math.max(.08,Math.min(.3,.2-d*.1+e*.14)),.03,X), aw=lerp(Math.max(.07,Math.min(.3,.18-d*.1+e*.12)),.028,X);
+      let phase='power', t=0, pl=.55+Math.random()*(.4-pw), al=.5-aw/2, q1=0, pv=0, av=0;
+      pips(hp,max,sw); H.textContent='Tap to lock your power, then tap again to aim at the cut.';
+      const pos=(tm,P)=>.5-.5*Math.cos(Math.PI*2*tm/P/2*(1+ (X>.4? .35*Math.sin(tm/290):0)));   // eases at the ends; wobbles at the top tier
+      step=dt=>{ t+=dt; if(phase==='power') pv=pos(t,pP); else av=pos(t,aP); if(window.__mgDbg) window.__mgDbg.w={phase,pv,av,pl,pw,al,aw}; };
+      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const sx=shake>0?(Math.random()-.5)*6*shake:0, cx=120+sx, cy=95; wTrunk(cx,cy,max,hp); fxAt=[cx+34,cy];
+        // power bar along the bottom
+        const bx=20,by=160,bw=200; mgFill(c,'track',bx,by,bw,16); mgFill(c,'green',bx+pl*bw,by+1,pw*bw,14); mgFill(c,'gold',bx+(pl+pw*.33)*bw,by+1,pw*.34*bw,14); mgFrameH(c,bx,by,bw,16);
+        mgMark(c,bx+(phase==='power'?pv:G2.pv||pv)*bw-2,by-6,4,28);
+        // aim gauge beside the cut
+        const gx=262,gy=20,gh=150; mgFill(c,'track',gx,gy,22,gh,1); mgFill(c,'green',gx+1,gy+gh*(1-al-aw),20,gh*aw,1); mgFill(c,'gold',gx+1,gy+gh*(1-al-aw*.67),20,gh*aw*.34,1); mgFrameV(c,gx,gy,22,gh);
+        if(phase==='aim') mgMark(c,gx-5,gy+gh*(1-av)-2,32,4);
+        mgToolDraw(c,1,tt,cx+46,cy-60,44,'🪓'); fx(); };
+      tap=()=>{ if(phase==='power'){ q1=judge(pv,pl,pw); G2.pv=pv; if(!q1){ hit(0); sw--; pips(hp,max,sw); t=0; pl=.55+Math.random()*(.4-pw); if(sw<=0) finish(false); return; } sfx('blip'); phase='aim'; t=Math.random()*aP; return; }
+        const q=Math.min(q1,judge(av,al,aw)); hit(q); if(q){ hp-=q; spawn('fx_woodchips',0,154,95,86,400); } sw--; phase='power'; t=0; pl=.55+Math.random()*(.4-pw); al=.15+Math.random()*(.7-aw); pips(hp,max,sw);
+        if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
+    }
+    // ---------- WOODCUTTING style SPOT: chop when your axe line crosses the moving weak spot ----------
+    if(sk==='wood' && o.style==='spot'){
+      const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2))+Math.round(X*2); let hp=max, sw=max+3-Math.round(X*2);
+      const aP=(1500-d*650)*(1+e*.6)*(1-X*.45), tol=lerp(Math.max(5,14-d*7+e*10),2.6,X);         // axe sweep time, hit tolerance (px)
+      let t=0, ay=95, sy=95, ph=Math.random()*6, w=(.0012+d*.0024)*(1-e*.4)*(1+X*1.2), nextJ=900, fade=1, hitY=95;
+      pips(hp,max,sw); H.textContent='Tap when the arrow lines up with the gold weak spot.';
+      step=dt=>{ t+=dt; ay=95-62*Math.cos(Math.PI*2*t/aP); ph+=w*dt; sy=95+55*Math.sin(ph);
+        if(d>.55){ nextJ-=dt; if(nextJ<=0){ nextJ=lerp(1400,500,X)+Math.random()*600; w=(Math.random()<.5?-1:1)*Math.abs(w)*(.7+Math.random()*.7); if(X>.3 && Math.random()<.5){ ph=Math.random()*6; fade=0; } } }
+        fade=Math.min(1,fade+dt/180); if(window.__mgDbg) window.__mgDbg.w={dd:Math.abs(ay-sy),tol,fade}; };
+      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const sx=shake>0?(Math.random()-.5)*6*shake:0, cx=150+sx; wTrunk(cx,hitY,max,hp); fxAt=[cx,sy];
+        c.globalAlpha=fade; mgRing(c,'gold',cx,sy,10); c.globalAlpha=1;
+        const mk=mgSpr('marker'); if(mk){ c.save(); c.translate(cx-46,ay); c.rotate(-Math.PI/2); c.drawImage(mk,-9,-18,18,18*mk.naturalHeight/mk.naturalWidth); c.restore(); }
+        mgToolDraw(c,1,tt,cx+40,ay-26,40,'🪓'); fx(); };
+      tap=()=>{ const dd=Math.abs(ay-sy), q=fade<1?0:dd<=tol*.4?2:dd<=tol?1:0; hit(q); if(q){ hp-=q; hitY=sy; spawn('fx_woodchips',0,150,sy,86,400); } sw--; pips(hp,max,sw);
+        if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
+    }
+    // ---------- WOODCUTTING style RHYTHM: chop on every beat, skip the fakes, build a combo ----------
+    if(sk==='wood' && o.style==='rhythm'){
+      const max=(5+Math.round(d*4)-Math.floor(tt/2))+Math.round(X*4); let hp=max, combo=0, best=0;
+      const I=(900-d*380)*(1+e*.5)*(1-X*.4), lead=I*1.7, win=lerp((120-d*55)*(1+e*.6),24,X), fakeP=d<.4?0:lerp(.12,.3,(d-.4)/.6)+X*.12, total=Math.round(max*1.6)+3;
+      const B=[]; let made=0, t=0, nextB=500, RR=70, rt=20, ox=184, oy=95, strikes=0; const allow=Math.max(1,Math.round(lerp(5,2,d))+(e>.3?1:0)-(X>.5?1:0));
+      const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(Math.max(0,hp))}<i>${'◇'.repeat(Math.max(0,max-hp))}</i></span> <span class="small">· combo ${combo} · misses ${strikes}/${allow}</span>`; }; upd();
+      H.textContent='Chop when a ring reaches the gold mark. Rings that turn back are fakes: let them go.';
+      const miss=()=>{ combo=0; strikes++; st.miss=strikes; hit(0); upd(); if(strikes>=allow) finish(false); };
+      step=dt=>{ t+=dt; nextB-=dt; if(nextB<=0 && made<total){ B.push({t0:t, fake:Math.random()<fakeP, done:false}); made++; nextB=I*(X>.4?(.75+Math.random()*.5):1); }
+        for(const b of B){ const k=(t-b.t0)/lead; if(!b.done && !b.fake && t-b.t0>lead+win){ b.done=true; miss(); } if(b.fake && k>1.25) b.done=true; }
+        for(let i=B.length-1;i>=0;i--) if(B[i].done) B.splice(i,1);
+        if(window.__mgDbg) window.__mgDbg.w={near:Math.min(...B.filter(b=>!b.done&&!b.fake).map(b=>Math.abs(t-b.t0-lead)),1e9),win}; if(hp<=0) return finish(true); if(made>=total && !B.length) return finish(false); };
+      const rad=b=>{ const k=(t-b.t0)/lead; if(b.fake){ const kk=Math.min(k,.82); const back=k>.82?(k-.82)*2.4:0; return rt+(RR-rt)*(1-kk)+ (RR-rt)*back; } return rt+(RR-rt)*(1-k); };
+      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const sx=shake>0?(Math.random()-.5)*6*shake:0, cx=150+sx; ox=cx+34; wTrunk(cx,oy,max,hp); fxAt=[ox,oy];
+        mgRing(c,'gold',ox,oy,rt+3); for(const b of B){ const r=rad(b); if(r>2) mgRing(c,'silver',ox,oy,r); }
+        mgToolDraw(c,1,tt,cx+52,oy-58,44,'🪓'); fx(); };
+      tap=()=>{ let bi=-1, bd=1e9; B.forEach((b,i)=>{ if(b.done) return; const dt0=Math.abs(t-b.t0-lead); if(dt0<bd){ bd=dt0; bi=i; } });
+        const b=bi>=0?B[bi]:null;
+        if(!b || bd>win*1.8 || b.fake){ if(b&&b.fake&&bd<=win*1.8) b.done=true; return miss(); }
+        b.done=true; const q=bd<=win*.4?2:bd<=win?1:0; if(!q) return miss();
+        combo++; best=Math.max(best,combo); hit(q); hp-=q+(combo>=4?1:0); spawn('fx_woodchips',0,ox,oy,86,400); upd(); if(hp<=0) finish(true); };
+    }
     // ---------- HERBALISM: hold to pull, let go in the green ----------
     if(sk==='herb'){
-      const max=d>.5?2:1; let hp=max, tries=max+1, g=0, holding=false;
-      const rate=(.0006+d*.0006)*(1-e*.4), zw=Math.max(.1,Math.min(.4,.22-d*.1+e*.16)); let zl=.45+Math.random()*(.45-zw);
+      const max=(d>.5?2:1)+(X>.5?1:0); let hp=max, tries=max+(X>.6?0:1), g=0, holding=false;
+      const rate=(.0006+d*.0006)*(1-e*.4)*(1+X*1.6), zw=lerp(Math.max(.1,Math.min(.4,.22-d*.1+e*.16)),.035,X); let zl=.45+Math.random()*(.45-zw);
       const col=o.col||'#3f8a3a', plantK=MG_PLANT[o.kind]||'plant'; fxAt=[130,60]; pips(hp,max,tries);
       step=dt=>{ if(holding){ g+=rate*dt; if(g>1){ holding=false; g=0; hit(0); tries--; pips(hp,max,tries); if(tries<=0) finish(false); } } };
       draw=()=>{ if(!mgBgDraw(c,'herb',W,Hh,'#24331e')){ c.fillStyle='#4a3a24'; c.fillRect(0,130,W,60); }
@@ -6987,9 +7051,9 @@ function mgPlay(sk, o){
     }
     // ---------- BUTCHERING: tap each cut point before it fades ----------
     if(sk==='butch'){
-      const n=Math.max(3, 5+Math.round(d*2)-Math.floor(skLevel('butch')/4)), L=(1100-d*300)*(1+e*.8), R=16+e*14; let i=0, life=0, tg=null;
+      const n=Math.max(3, 5+Math.round(d*2)-Math.floor(skLevel('butch')/4))+Math.round(X*3), L=(1100-d*300)*(1+e*.8)*(1-X*.62), R=lerp(16+e*14,8,X); let i=0, life=0, tg=null;
       const pts=[[95,72],[150,58],[205,72],[120,100],[180,98],[150,82],[85,90],[215,92]], cuts=[];
-      const nextT=()=>{ if(i>=n) return finish(st.hits>=Math.ceil(n*.5)); const b=pts[(i*3+Math.floor(Math.random()*3))%pts.length]; tg={x:b[0]+(Math.random()-.5)*16,y:b[1]+(Math.random()-.5)*12}; life=0; i++; S.innerHTML=`<span class="small">Cut ${i} of ${n}</span>`; };
+      const nextT=()=>{ if(i>=n) return finish(st.hits>=Math.ceil(n*lerp(.5,.9,X))); const b=pts[(i*3+Math.floor(Math.random()*3))%pts.length]; tg={x:b[0]+(Math.random()-.5)*16,y:b[1]+(Math.random()-.5)*12}; life=0; i++; S.innerHTML=`<span class="small">Cut ${i} of ${n}</span>`; };
       nextT();
       step=dt=>{ if(!tg) return; life+=dt; if(life>=L){ hit(0); tg=null; nextT(); } };
       draw=()=>{ if(!mgBgDraw(c,'butch',W,Hh,'#3a2a20')){ c.fillStyle='#6a4a30'; c.fillRect(20,150,260,30);
@@ -7003,15 +7067,15 @@ function mgPlay(sk, o){
     // ---------- FISHING: tap the bite to set the hook, then keep the ball in the yellow box ----------
     if(sk==='fish'){
       let stage='wait', bob=0, biteT=1400+Math.random()*2600, tmr=0;
-      const bh=Math.max(.12,Math.min(.5,.3-d*.15+e*.2));                  // box height (share of the tube)
-      const bspd=(.00022+d*.0006)*(1-e*.35), turn=[1500-d*900, 700-d*350]; // how fast and how often the fish darts
+      const bh=lerp(Math.max(.12,Math.min(.5,.3-d*.15+e*.2)),.075,X);                  // box height (share of the tube)
+      const bspd=(.00022+d*.0006)*(1-e*.35)*(1+X*1.8), turn=[(1500-d*900)*(1-X*.55), (700-d*350)*(1-X*.5)]; // how fast and how often the fish darts
       const GR=.0000052, IMP=.00105; let lift=0;                                       // gravity, tap kick
-      const fill=(.00030-d*.0001)*(1+e*.45), drain=.0001*(1+d*.6)*(1-(tb('fishReel')?.3:0));
+      const fill=(.00030-d*.0001)*(1+e*.45)*(1-X*.45), drain=.0001*(1+d*.6)*(1-(tb('fishReel')?.3:0))*(1+X*1.4);
       let y=.2, v=0, bc=.45, bt=.6, nextTurn=900, m=.35, inT=0, outT=0;
       S.innerHTML='';
       step=dt=>{ tmr+=dt; bob+=dt;
         if(stage==='wait' && tmr>=biteT){ stage='bite'; tmr=0; Tt.textContent='!! A bite !!'; H.textContent='Tap now to set the hook!'; sfx('blip'); }
-        else if(stage==='bite' && tmr>900){ st.late=1; finish(false); }
+        else if(stage==='bite' && tmr>900*(1-X*.6)){ st.late=1; finish(false); }
         else if(stage==='reel'){
           v-=GR*dt; v=Math.max(-.0034,Math.min(.0016,v)); y+=v*dt; if(y<0){ y=0; v=0; } if(y>1){ y=1; v=0; }
           nextTurn-=dt; if(nextTurn<=0){ bt=bh/2+Math.random()*(1-bh); nextTurn=turn[1]+Math.random()*turn[0]; }
@@ -7042,8 +7106,8 @@ function mgPlay(sk, o){
     // ---------- ring games: ALCHEMY (stir past the sigils) and CONTRACT (lock the runes) ----------
     if(sk==='alch'){
       const TAU=Math.PI*2, tame=sk==='tame';
-      const need = tame ? 3+(d>.55?1:0)+(d>.85?1:0) : 3, allow = tame ? Math.max(1, 2+(o.great?1:0)-(d>.9?1:0)) : 2;
-      const arc = (tame ? (.16+(1-d)*.42) : (.32-d*.1)) * (1+e*.9), spd=(tame?(.0028+d*.0034):(.0022+d*.0012))*(1-e*.35);
+      const need = (tame ? 3+(d>.55?1:0)+(d>.85?1:0) : 3)+Math.round(X*2), allow = tame ? Math.max(1, 2+(o.great?1:0)-(d>.9?1:0)) : (X>.5?1:2);
+      const arc = (tame ? (.16+(1-d)*.42) : (.32-d*.1)) * (1+e*.9)*(1-X*.62), spd=(tame?(.0028+d*.0034):(.0022+d*.0012))*(1-e*.35)*(1+X*1.1);
       let a=-Math.PI/2, left=need, slips=0, tgt=Math.random()*TAU, tleft=tame? need*2600*(1+e*.5) : 0;
       const runes=[...Array(need)].map((_,i)=>i); let locked=[];
       const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(need-left)}<i>${'◇'.repeat(left)}</i></span> <span class="small">· ${tame?'struggles':'spills'} ${slips}/${allow}</span>`; };
@@ -7150,8 +7214,8 @@ function mgPlay(sk, o){
     // ---------- CONTRACT style: ECHO (repeat the creature's rune call) ----------
     if(sk==='tame' && o.style==='echo'){
       const lg=Math.max(0,Math.round(o.gap||0)), nR=lg>=6?8:d<.5?4:6, cx=150, cy=95, R=62;
-      const L=Math.max(2,3+Math.round(d*4)-Math.floor(e*2))+Math.min(3,Math.floor(lg/3)), allow=Math.max(1,2+(o.great?1:0)+(e>.3?1:0)-(d>.85?1:0)-(lg>=8?1:0));
-      const on=(560-d*220)*(1+e*.5)*Math.max(.55,1-lg*.05), gap=lg>0?150:200, seq=[...Array(L)].map(()=>Math.floor(Math.random()*nR)), TIN=1200+L*(620-d*180)*(1+e*.5)*Math.max(.75,1-lg*.025), GL='ᚠᚢᚦᚨᚱᚲᛉᛟ';
+      const L=Math.max(2,3+Math.round(d*4)-Math.floor(e*2))+Math.min(3,Math.floor(lg/3))+Math.round(X*3), allow=Math.max(1,2+(o.great?1:0)+(e>.3?1:0)-(d>.85?1:0)-(lg>=8?1:0)-(X>.5?1:0));
+      const on=(560-d*220)*(1+e*.5)*Math.max(.55,1-lg*.05)*(1-X*.5), gap=lg>0?150:200, seq=[...Array(L)].map(()=>Math.floor(Math.random()*nR)), TIN=(1200+L*(620-d*180)*(1+e*.5)*Math.max(.75,1-lg*.025))*(1-X*.45), GL='ᚠᚢᚦᚨᚱᚲᛉᛟ';
       const flares=new Set(); { const nf=Math.min(3,Math.ceil(lg/3)), idx=[...Array(L).keys()].slice(1).sort(()=>Math.random()-.5); idx.slice(0,nf).forEach(i=>flares.add(i)); }
       let litAll=false, tin=TIN;
       const reroll=()=>{ for(let i=0;i<L;i++) seq[i]=Math.floor(Math.random()*nR); flares.clear(); const nf=Math.min(3,Math.ceil(lg/3)), idx=[...Array(L).keys()].slice(1).sort(()=>Math.random()-.5); idx.slice(0,nf).forEach(i=>flares.add(i)); if(window.__mgDbg) window.__mgDbg.seq=seq.slice(); };
@@ -7227,8 +7291,8 @@ function mgPlay(sk, o){
     }
     // ---------- BLACKSMITHING: strike while the steel glows hot ----------
     if(sk==='smith'){
-      const max=4, allow=max+2; let hp=max, sw=allow, h=0, dir=1;
-      const spd=(.0009+d*.0009)*(1-e*.45), zw=Math.max(.12,Math.min(.4,.2-d*.06+e*.18)); let zl=.55+Math.random()*(.4-zw);
+      const max=4+Math.round(X*2), allow=max+2-Math.round(X*2); let hp=max, sw=allow, h=0, dir=1;
+      const spd=(.0009+d*.0009)*(1-e*.45)*(1+X*1.4), zw=lerp(Math.max(.12,Math.min(.4,.2-d*.06+e*.18)),.035,X); let zl=.55+Math.random()*(.4-zw);
       pips(hp,max,sw); H.textContent='Strike when the heat is in the green. Gold is a perfect blow.';
       step=dt=>{ h+=dir*spd*dt; if(h>1){h=1;dir=-1;} if(h<0){h=0;dir=1;} };
       draw=()=>{ const bgok=mgBgDraw(c,'smith',W,Hh,'#1a1214'), ay=bgok?-30:0;
@@ -13940,7 +14004,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230010049';   // stamped with a new id on every release
+const BUILD='20261230013304';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
