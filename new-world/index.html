@@ -6849,7 +6849,7 @@ const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG
 const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
 const MG_SPR={}, MG_SPRT={};
 // art that exists so far for the newer pieces (names are added here as the art arrives, so nothing tries to load a missing file)
-const MG_ART_READY=new Set(['stump','logs_oak','fell_oak','fell_birch','fell_iron','fell_silver','fell_elder','logs_birch','logs_iron','logs_silver','logs_elder']);
+const MG_ART_READY=new Set(['prep_hare_a','prep_hare_b','prep_hare_c','prep_boar_a','prep_deer_a','stump','logs_oak','fell_oak','fell_birch','fell_iron','fell_silver','fell_elder','logs_birch','logs_iron','logs_silver','logs_elder']);
 const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.webp?v='+(k.startsWith('fx_')||k.startsWith('pull_')?2:1); MG_SPR[k]=i; } return i.complete&&i.naturalWidth?i:null; };
 ['ore','plant','fish','bobber','ladle','hammer','blade','runestone','bar_h','bar_v','marker','fill_track','fill_green','fill_gold','fill_red','ring_silver','ring_green','ring_gold','fx_hits','fx_chips','rock_0','rock_1','rock_2','rock_3',
  'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','plant_bloodthorn','pull_plant','pull_plant_sunleaf','pull_plant_frostmint','pull_plant_bloodthorn','pull_plant_moonpetal','pull_plant_mistbloom','pull_plant_emberroot','ring_red','fx_dirt','fx_woodchips',
@@ -6857,6 +6857,13 @@ const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.web
 // the empty butcher's block (your painting), drawn to cover the play area
 const mgBlockDraw=(c,W,H)=>{ let b=MG_BG.block; if(!b){ b=MG_BG.block=new Image(); b.src='art/mgbg_block.webp?v=1'; } if(!(b.complete&&b.naturalWidth)) return false;
   const iw=b.naturalWidth, ih=b.naturalHeight, s=Math.max(W/iw,H/ih), sw=W/s, sh=H/s; c.drawImage(b,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H); return true; };
+// butchering prep art (your paintings): a = carcass with hide on, b = the same carcass skinned, c = pelt and cuts.
+// Pieces start packed together in the body's shape and slide out to their spots as each joint is cut.
+const MG_PREP_PIECES={
+  an_hare:{ s:.36, pelt:0, peltAt:[150,160,.12], groups:[[3,4],[1,2,5]],
+    from:{1:[212,90,-Math.PI/2+.08],2:[218,110,-Math.PI/2-.08],3:[96,92,Math.PI/2-.08],4:[92,110,Math.PI/2+.08],5:[152,100,Math.PI/2]},
+    to:  {1:[246,58,-Math.PI/2-.15],2:[246,116,-Math.PI/2+.15],3:[54,58,Math.PI/2+.15],4:[54,116,Math.PI/2-.15],5:[150,88,Math.PI/2]} },
+};
 const MG_PLANT={sunleaf:'plant_sunleaf',frostmint:'plant_frostmint',emberroot:'plant_emberroot',mistbloom:'plant_mistbloom',moonpetal:'plant_moonpetal',bloodthorn:'plant_bloodthorn'};
 // ---- butchering: body type of each creature, and drawing its own sprite on the board ----
 const MG_BODY_ID={}; [['scaled','embrik pyrrak infernax pyrasaur salamar hatchling gildwyrm aurumnox'],['slime','bloblet gloop kinggloop'],['bog','toadle bogmonarch mossgut mosstitan hexling'],
@@ -7198,7 +7205,21 @@ function mgPlay(sk, o){
       const CX=150, CY=100, lying=['beast','small','bird','scaled','bat','goblin','bog','spider','shell'].includes(body);
       const ico=(k,x,y,sz)=>k&&k.startsWith('mat:')?mgMatIcon(c,k.slice(4),x,y,sz):mgSprDraw(c,k,x,y,sz);
       const board=()=>{ const b=MG_BG.butch; if(mgBlockDraw(c,W,Hh)) return; if(b&&b.complete&&b.naturalWidth) c.drawImage(b,0,470,270,170,0,0,W,Hh); else { c.fillStyle='#6a4a30'; c.fillRect(0,0,W,Hh); } };
-      const carcass=(dx,dy,alpha)=>{ c.globalAlpha=alpha==null?1:alpha; mgCreature(c,sp,CX+(dx||0),CY+(dy||0),132,lying?Math.PI/2*.92:0, false); c.globalAlpha=1; };
+      const PK=sp.replace(/^an_/,''), art=k=>MG_ART_READY.has('prep_'+PK+'_'+k)?mgSpr('prep_'+PK+'_'+k):null, PP=MG_PREP_PIECES[sp];
+      let stage='hide', peelP=0, jointI=0, clk=0; const gStart={}, CW=200;
+      const drawCar=(im,dx,dy,clipX)=>{ const h=CW*im.naturalHeight/im.naturalWidth, x=CX-CW/2+(dx||0), y=CY-h/2+(dy||0);
+        if(clipX!=null){ c.save(); c.beginPath(); c.rect(x+CW*clipX,y-30,CW*(1-clipX)+30,h+60); c.clip(); c.drawImage(im,x,y,CW,h); c.restore(); } else c.drawImage(im,x,y,CW,h); };
+      const piece=(im,i,x,y,rot,sc)=>{ const cw=im.naturalWidth/6, ch=im.naturalHeight, w=cw*sc, h=ch*sc; c.save(); c.translate(x,y); c.rotate(rot||0); c.drawImage(im,i*cw,0,cw,ch,-w/2,-h/2,w,h); c.restore(); };
+      const drawPieces=im=>{ PP.groups.forEach((g,gi)=>{ if(jointI>gi && gStart[gi]==null) gStart[gi]=clk; const k=gStart[gi]==null?0:Math.min(1,(clk-gStart[gi])/380), e2=1-Math.pow(1-k,3);
+          g.forEach(i=>{ const f=PP.from[i], t2=PP.to[i]; piece(im,i,f[0]+(t2[0]-f[0])*e2,f[1]+(t2[1]-f[1])*e2,f[2]+(t2[2]-f[2])*e2,PP.s); }); }); };
+      const carcass=(dx,dy,alpha)=>{ const A=art('a'), B=art('b'), Cc=PP&&art('c'); c.globalAlpha=alpha==null?1:alpha;
+        if(!A){ mgCreature(c,sp,CX+(dx||0),CY+(dy||0),132,lying?Math.PI/2*.92:0, false); c.globalAlpha=1; return; }
+        if(stage==='joint'&&Cc) drawPieces(Cc);
+        else if(stage!=='hide'&&B) drawCar(B,dx,dy);
+        else if(B&&peelP>0){ drawCar(B,dx,dy); drawCar(A,dx,dy,peelP); }
+        else drawCar(A,dx,dy);
+        if(stage!=='hide'&&Cc&&PP.pelt!=null){ const pa=stage==='joint'&&PP.peltAt?PP.peltAt:[256,152,.15]; piece(Cc,PP.pelt,pa[0],pa[1],pa[2],.16); }
+        c.globalAlpha=1; };
       const gauge=(v,lo,w,x)=>{ const gx=x||268,gy=24,gh=140; mgFill(c,'track',gx,gy,20,gh,1); mgFill(c,'green',gx+1,gy+gh*(1-lo-w),18,gh*w,1); mgFill(c,'gold',gx+1,gy+gh*(1-lo-w*.67),18,gh*w*.34,1); mgFrameV(c,gx,gy,20,gh); mgMark(c,gx-5,gy+gh*(1-Math.max(0,Math.min(1,v)))-2,30,4); };
       const bar=(f,k)=>{ mgFill(c,'track',12,6,200,9); mgFill(c,k||(f>.3?'gold':'red'),12,6,200*Math.max(0,Math.min(1,f)),9); };
       const pathAround=(n,kind)=>[...Array(n)].map((_,i)=>{ const u=i/(n-1);
@@ -7220,7 +7241,7 @@ function mgPlay(sk, o){
         // hold and pull at a steady tension: too hard tears it, too soft goes nowhere
         peel:(o2,done)=>{ const lo=o2.lo!=null?o2.lo:lerp(.35,.48,d), w=lerp(o2.w||.3,(o2.w||.3)*.35,X)*(1+e*.3), rate=(o2.rate||.00028)*(1+e*.3), drift=o2.drift?(.00006+d*.00012)*(1+X):0;
           let prog=0, ten=0, drag=false, ly=0, acc=0, miss=0;
-          return { hint:o2.hint, draw:()=>{ carcass(0,-prog*10); const px=CX+(o2.side||0), py=CY-40-prog*40; mgRing(c,'gold',px,py,8+prog*4); mgFill(c,'track',12,6,200,9); mgFill(c,'green',12,6,200*prog,9); gauge(ten,lo,w); },
+          return { hint:o2.hint, draw:()=>{ peelP=prog; carcass(0,-prog*10*(art('b')?0:1)); const px=CX+(o2.side||0), py=CY-40-prog*40; mgRing(c,'gold',px,py,8+prog*4); mgFill(c,'track',12,6,200,9); mgFill(c,'green',12,6,200*prog,9); gauge(ten,lo,w); },
             step:dt=>{ const v=acc/Math.max(dt,1)*1000; acc=0; ten=ten*.85+Math.min(1,v/420)*.15; if(!drag) ten*=.9;
               if(drag && ten>=lo && ten<=lo+w){ prog+=rate*dt; } else prog=Math.max(0,prog-drift*dt);
               if(drag && ten>lo+w+.08){ drag=false; miss++; fxAt=[CX,CY-40]; hit(0); shake=.4; }
@@ -7241,7 +7262,7 @@ function mgPlay(sk, o){
         // a green ring closes on each joint: chop when it meets the gold mark
         chop:(o2,done)=>{ const n=o2.n||3, L=(1150-d*320)*(1+e*.7)*(1-X*.6), R=lerp(16+e*12,8,X); const J=pathAround(n+2,o2.path||'belly').slice(1,-1);
           let i=0, life=0, dead=null, miss=0, cuts=[];
-          return { hint:o2.hint, draw:()=>{ carcass(); cuts.forEach(([x,y])=>mgSprDraw(c,'cutmark',x-14,y-8,28)); if(i<n){ const [x,y]=J[i]; if(dead!=null){ if(MG_SPR.ring_red) mgRing(c,'red',x,y,R*.55); } else { mgRing(c,'gold',x,y,R*.42); mgRing(c,'green',x,y,R*(.55+.45*(1-life/L))); } } mgToolDraw(c,4,tt,244,8,38,'🔪'); },
+          return { hint:o2.hint, draw:()=>{ jointI=i; carcass(); if(!(PP&&art('c'))) cuts.forEach(([x,y])=>mgSprDraw(c,'cutmark',x-14,y-8,28)); if(i<n){ const [x,y]=J[i]; if(dead!=null){ if(MG_SPR.ring_red) mgRing(c,'red',x,y,R*.55); } else { mgRing(c,'gold',x,y,R*.42); mgRing(c,'green',x,y,R*(.55+.45*(1-life/L))); } } mgToolDraw(c,4,tt,244,8,38,'🔪'); },
             step:dt=>{ if(i>=n) return; if(dead!=null){ dead-=dt; if(dead<=0){ dead=null; life=0; i++; if(i>=n) done(miss); } return; } life+=dt; if(life>=L){ miss++; fxAt=J[i]; hit(0); dead=320; } },
             tap:(x,y)=>{ if(i>=n||dead!=null) return; const [jx,jy]=J[i], dd=Math.hypot(x-jx,y-jy), rr=R*(.55+.45*(1-life/L)), q=dd<=R*.42?2:dd<=rr+6?1:0; fxAt=[jx,jy]; hit(q);
               if(q){ cuts.push([jx,jy]); spawn('fx_slash',0,jx,jy,70,240); } else miss++; life=0; i++; if(i>=n) done(miss); } }; },
@@ -7331,8 +7352,9 @@ function mgPlay(sk, o){
       const steps=PLAN[body]||PLAN.beast; let si=0, cur=null, missT=0, slide=0, ended=false;
       const LIM=(13000-d*3000)*(1+e*.4)*(1-X*.3); let stT=0;   // every step has a time limit; running out costs two mistakes
       const upd=()=>{ S.innerHTML=`<span class="small">${(SPECIES[sp]||{n:'Remains'}).n.replace(/^Wild /,'')} · step ${Math.min(si+1,steps.length)} of ${steps.length} · mistakes ${missT}/${allow}</span>`; };
-      const next=()=>{ if(si>=steps.length){ ended=true; return finish(missT<=allow); } slide=1; stT=0; const [k,o2]=steps[si]; cur=STEP[k](o2,m=>{ if(ended) return; missT+=m; si++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); H.textContent=cur.hint||''; upd(); };
-      step=dt=>{ if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } stT+=dt; if(stT>=LIM&&cur&&!cur.over){ cur.over=1; fxAt=[CX,CY]; hit(0); missT+=2; si++; upd(); if(missT>allow){ ended=true; return finish(false); } return next(); } if(cur&&cur.step) cur.step(dt); };
+      const next=()=>{ if(si>=steps.length){ ended=true; const ok=missT<=allow; return setTimeout(()=>finish(ok),stage==='joint'?650:0); } slide=1; stT=0; const [k,o2]=steps[si];
+        if(si>0&&steps[si-1][0]==='peel') stage='skinned'; if(k==='chop'&&PP&&art('c')){ stage='joint'; jointI=0; for(const g in gStart) delete gStart[g]; } cur=STEP[k](o2,m=>{ if(ended) return; missT+=m; si++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); H.textContent=cur.hint||''; upd(); };
+      step=dt=>{ clk+=dt; if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } stT+=dt; if(stT>=LIM&&cur&&!cur.over){ cur.over=1; fxAt=[CX,CY]; hit(0); missT+=2; si++; upd(); if(missT>allow){ ended=true; return finish(false); } return next(); } if(cur&&cur.step) cur.step(dt); };
       draw=()=>{ board(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); c.restore(); } fx(); };
       tap=(x,y)=>{ if(slide<=0&&cur){ if(cur.tap) cur.tap(x,y); else if(cur.down) cur.down(x,y); } };
       down=(x,y)=>{ if(slide>0||!cur) return; if(cur.down) cur.down(x,y); else if(cur.tap) cur.tap(x,y); };
@@ -7388,7 +7410,7 @@ function mgPlay(sk, o){
     const bRun=(steps,allow)=>{ let i=0, cur=null, missT=0, slide=0, ended=false;
       const upd=()=>{ S.innerHTML=`<span class="small">Step ${Math.min(i+1,steps.length)} of ${steps.length} · mistakes ${missT}/${allow}</span>`; };
       const next=()=>{ if(i>=steps.length){ ended=true; return finish(missT<=allow); } slide=1; cur=bStep(steps[i],0,R=>{ missT+=R.miss; i++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); upd(); };
-      step=dt=>{ if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } if(cur&&cur.step) cur.step(dt); };
+      step=dt=>{ clk+=dt; if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } if(cur&&cur.step) cur.step(dt); };
       draw=()=>{ bBoard(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); c.restore(); } fx(); };
       tap=(x,y)=>{ if(slide<=0&&cur&&cur.tap) cur.tap(x,y); };
       down=(x,y)=>{ if(slide>0||!cur) return; if(cur.down) cur.down(x,y); else if(cur.tap) cur.tap(x,y); };
@@ -14387,7 +14409,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230151424';   // stamped with a new id on every release
+const BUILD='20261230152728';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
