@@ -7111,7 +7111,7 @@ function mgPlay(sk, o){
       let a=-Math.PI/2, left=need, slips=0, tgt=Math.random()*TAU, tleft=tame? need*2600*(1+e*.5) : 0;
       const runes=[...Array(need)].map((_,i)=>i); let locked=[];
       const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(need-left)}<i>${'◇'.repeat(left)}</i></span> <span class="small">· ${tame?'struggles':'spills'} ${slips}/${allow}</span>`; };
-      upd(); if(tame) H.textContent='Tap when the seal needle crosses the lit rune. Gold is a perfect lock.'; else H.textContent='Tap as the stirring rod passes the glowing sigil. Gold is perfect.';
+      upd(); if(tame) H.textContent='Tap when the seal needle crosses the lit rune. Gold is a perfect lock.'; else H.textContent='Watch the dial: tap when its arrow passes the green, gold is perfect. The paddle stirs along with it.';
       const nextT=()=>{ let t; do{ t=Math.random()*TAU; } while(Math.abs(((t-a+TAU*1.5)%TAU)-Math.PI)>Math.PI-1.0); tgt=t; };
       const ang=(x,y)=>{ const dd=((x-y)%TAU+TAU*1.5)%TAU-Math.PI; return Math.abs(dd); };
       step=dt=>{ a=(a+spd*dt)%TAU; if(tame){ tleft-=dt; if(tleft<=0){ slips=allow; upd(); finish(false); } } };
@@ -7133,13 +7133,28 @@ function mgPlay(sk, o){
           if(painted){ const nw=performance.now(); if(!G2.nb||nw>G2.nb){ G2.nb=nw+260+Math.random()*420; const ba=Math.random()*TAU, br=Math.random()*.8; spawn('fx_bubbles',0,cx+Math.cos(ba)*R*br,cy+Math.sin(ba)*R*.45*br-6,22+Math.random()*10,760); } }
           else { const g=c.createRadialGradient(cx,cy,5,cx,cy,R); g.addColorStop(0,o.col||'#7fe07f'); g.addColorStop(1,'#1e5a3a'); c.fillStyle=g; c.beginPath(); c.ellipse(cx,cy,R,R*.5,0,0,TAU); c.fill(); }
           for(let i=0;i<(painted?0:6);i++){ const bt=(performance.now()/600+i*1.7)%1; c.fillStyle=`rgba(255,255,255,${.5*(1-bt)})`; c.beginPath(); c.arc(cx-40+i*16, cy-bt*20, 3+bt*3, 0, TAU); c.fill(); }
+          // brew surface in the painted scene: centre (147,83), radii 74 x 27
+          const bx=147, by=83, srx=46, sry=17, P=[bx+Math.cos(a)*srx, by+Math.sin(a)*sry];
+          const dX=258, dY=140, dR=33, lad=mgSpr('ladle');
+          if(lad && mgSpr('ring_silver')){
+            // paddle: only the part above the surface shows, so it sits in the brew instead of on the rim
+            c.save(); c.beginPath(); c.rect(0,0,W,P[1]+1); c.clip(); c.translate(P[0],P[1]); c.rotate(Math.cos(a)*.18); c.drawImage(lad,-6,-66,12,78); c.restore();
+            // flat dial that turns with the paddle
+            const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(dX,dY); c.arc(dX,dY,dR+6,a0,a1); c.closePath(); c.clip(); mgRing(c,k,dX,dY,dR); c.restore(); };
+            mgRing(c,'silver',dX,dY,dR); wedge(tgt-arc/2,tgt+arc/2,'green'); wedge(tgt-arc*.17,tgt+arc*.17,'gold');
+            mgSprDraw(c,'sigil',dX+Math.cos(tgt)*(dR+11)-8,dY+Math.sin(tgt)*(dR+11)-8,16);
+            const mk=mgSpr('marker'); if(mk){ c.save(); c.translate(dX+Math.cos(a)*(dR-2),dY+Math.sin(a)*(dR-2)); c.rotate(a-Math.PI/2); c.drawImage(mk,-8,-17,16,16*mk.naturalHeight/mk.naturalWidth); c.restore(); }
+            locked.forEach(t=>mgSprDraw(c,'sigil',dX+Math.cos(t)*(dR-12)-5,dY+Math.sin(t)*(dR-12)-5,10));
+          } else {
           const ex=(t,r)=>[cx+Math.cos(t)*r, cy+Math.sin(t)*r*.5];
-          const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(cx,cy); c.ellipse(cx,cy,R+40,(R+40)*.5,0,a0,a1); c.closePath(); c.clip(); const ok=mgRing(c,k,cx,cy,R+4,.5); c.restore(); return ok; };
-          if(!(wedge(tgt-arc/2,tgt+arc/2,'green') && wedge(tgt-arc*.17,tgt+arc*.17,'gold'))){ c.strokeStyle='rgba(63,220,90,.85)'; c.lineWidth=16; c.beginPath(); c.ellipse(cx,cy,R-4,(R-4)*.5,0,tgt-arc/2,tgt+arc/2); c.stroke();
-          c.strokeStyle='rgba(255,216,74,1)'; c.beginPath(); c.ellipse(cx,cy,R-4,(R-4)*.5,0,tgt-arc*.17,tgt+arc*.17); c.stroke(); }
-          { const [gx,gy]=ex(tgt,R+14); if(!mgSprDraw(c,'sigil',gx-10,gy-10,20)){ c.fillStyle='#ffd84a'; c.shadowColor='#ffd84a'; c.shadowBlur=10; c.font='bold 18px serif'; c.textAlign='center'; c.fillText('✦',gx,gy+6); c.textAlign='left'; c.shadowBlur=0; } }
-          const [sx,sy]=ex(a,R-8); if(mgSpr('ladle')){ c.save(); c.translate(sx,sy); c.rotate(Math.atan2(6,50)); mgSprDraw(c,'ladle',-6,-60,12,72); c.restore(); } else { c.strokeStyle='#c8a070'; c.lineWidth=5; c.beginPath(); c.moveTo(sx,sy); c.lineTo(sx+6,sy-50); c.stroke(); }
-        }
+            const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(cx,cy); c.ellipse(cx,cy,R+40,(R+40)*.5,0,a0,a1); c.closePath(); c.clip(); const ok=mgRing(c,k,cx,cy,R+4,.5); c.restore(); return ok; };
+            if(!(wedge(tgt-arc/2,tgt+arc/2,'green') && wedge(tgt-arc*.17,tgt+arc*.17,'gold'))){ c.strokeStyle='rgba(63,220,90,.85)'; c.lineWidth=16; c.beginPath(); c.ellipse(cx,cy,R-4,(R-4)*.5,0,tgt-arc/2,tgt+arc/2); c.stroke();
+            c.strokeStyle='rgba(255,216,74,1)'; c.beginPath(); c.ellipse(cx,cy,R-4,(R-4)*.5,0,tgt-arc*.17,tgt+arc*.17); c.stroke(); }
+            { const [gx,gy]=ex(tgt,R+14); if(!mgSprDraw(c,'sigil',gx-10,gy-10,20)){ c.fillStyle='#ffd84a'; c.shadowColor='#ffd84a'; c.shadowBlur=10; c.font='bold 18px serif'; c.textAlign='center'; c.fillText('✦',gx,gy+6); c.textAlign='left'; c.shadowBlur=0; } }
+            const [sx,sy]=ex(a,R-8); if(mgSpr('ladle')){ c.save(); c.translate(sx,sy); c.rotate(Math.atan2(6,50)); mgSprDraw(c,'ladle',-6,-60,12,72); c.restore(); } else { c.strokeStyle='#c8a070'; c.lineWidth=5; c.beginPath(); c.moveTo(sx,sy); c.lineTo(sx+6,sy-50); c.stroke(); }
+          }
+  
+          }
         fx(); };
       tap=()=>{ const dd=ang(a,tgt), q= dd<=arc*.17 ? 2 : dd<=arc/2 ? 1 : 0; hit(q);
         if(q){ left--; locked.push(tgt); if(left<=0) return finish(true); nextT(); } else { slips++; if(slips>=allow){ upd(); return finish(false); } }
@@ -14004,7 +14019,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230013304';   // stamped with a new id on every release
+const BUILD='20261230014615';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
