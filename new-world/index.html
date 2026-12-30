@@ -6847,9 +6847,9 @@ const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
 const MG_SPR={}, MG_SPRT={};
 const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.webp?v=1'; MG_SPR[k]=i; } return i.complete&&i.naturalWidth?i:null; };
 ['ore','plant','fish','bobber','ladle','hammer','blade','runestone','bar_h','bar_v','marker','fill_track','fill_green','fill_gold','fill_red','ring_silver','ring_green','ring_gold','fx_hits','fx_chips','rock_0','rock_1','rock_2','rock_3',
- 'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','fx_dirt','fx_woodchips',
+ 'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','plant_bloodthorn','fx_dirt','fx_woodchips',
  'tube','catchbox','reelball','fx_water','fx_slash','cutmark','blade_0','blade_1','blade_2','blade_3','fx_sparks','fx_bubbles','sigil','rune_gold','rune_white','glyphs','circle'].forEach(mgSpr);
-const MG_PLANT={sunleaf:'plant_sunleaf',frostmint:'plant_frostmint',emberroot:'plant_emberroot',mistbloom:'plant_mistbloom',moonpetal:'plant_moonpetal'};
+const MG_PLANT={sunleaf:'plant_sunleaf',frostmint:'plant_frostmint',emberroot:'plant_emberroot',mistbloom:'plant_mistbloom',moonpetal:'plant_moonpetal',bloodthorn:'plant_bloodthorn'};
 // one frame of a 4-wide painted sheet, looping every per ms
 const mgLoop=(c,k,row,x,y,sz,per,t)=>{ const im=mgSpr(k); if(!im) return false; const cs=im.naturalWidth/4, fr=Math.floor(((t%per)/per)*4); c.drawImage(im,fr*cs,row*cs,cs,cs,x-sz/2,y-sz/2,sz,sz); return true; };
 const MG_ORE={copper:'ore_copper',ore:'ore_iron',silver:'ore_silver',blackmetal:'ore_black',mithril:'ore_mythril'}, MG_TRUNK={oaklog:'trunk_oak',birchlog:'trunk_birch',ironwood:'trunk_iron',silverbark:'trunk_silver',elderwood:'trunk_elder'};
@@ -13940,7 +13940,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261229234956';   // stamped with a new id on every release
+const BUILD='20261230010049';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
