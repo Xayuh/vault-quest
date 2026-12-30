@@ -7094,7 +7094,7 @@ function mgPlay(sk, o){
       const allow=Math.max(1,Math.round(lerp(3,1,d))+(e>.3?1:0));
       const upd=()=>{ S.innerHTML=phase==='chop'?`<span class="small">Notch ${n} of ${chops} · misses ${miss}/${allow}</span>`:`<span class="small">Steer it into the gap</span>`; }; upd();
       H.textContent='Chop the notch on the green, then tap left or right to steer the fall into the gold gap.';
-      step=dt=>{ t+=dt; if(phase==='chop'){ p=.5-.5*Math.cos(Math.PI*t/Pc); }
+      step=dt=>{ t+=dt; if(phase==='chop'){ p=.5-.5*Math.cos(Math.PI*t/Pc); if(t>Pc*(chops*4+4)){ hit(0); return finish(false); } }
         else if(phase==='steer'){ ts+=dt; if(Math.random()<dt/900) wdir=-wdir; av+=(wdir*wind+a*.0000006)*dt; av*=.996; a+=av*dt; a=Math.max(-40,Math.min(40,a));
           if(ts>=Ts){ phase='fall'; const dd=Math.abs(a-tg); const q=dd<=tol*.4?2:dd<=tol?1:0; G2.q=q; } }
         else if(phase==='fall'){ fallT+=dt; if(fallT>700){ hit(G2.q); finish(G2.q>0); } } };
@@ -14193,7 +14193,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230130259';   // stamped with a new id on every release
+const BUILD='20261230134947';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
