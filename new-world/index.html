@@ -6845,7 +6845,7 @@ const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG
   c.fillStyle=fb; c.fillRect(0,0,W,H); return false; }
 const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
 const MG_SPR={}, MG_SPRT={};
-const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.webp?v='+(k.startsWith('fx_')?2:1); MG_SPR[k]=i; } return i.complete&&i.naturalWidth?i:null; };
+const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.webp?v='+(k.startsWith('fx_')||k.startsWith('pull_')?2:1); MG_SPR[k]=i; } return i.complete&&i.naturalWidth?i:null; };
 ['ore','plant','fish','bobber','ladle','hammer','blade','runestone','bar_h','bar_v','marker','fill_track','fill_green','fill_gold','fill_red','ring_silver','ring_green','ring_gold','fx_hits','fx_chips','rock_0','rock_1','rock_2','rock_3',
  'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','plant_bloodthorn','pull_plant','pull_plant_sunleaf','pull_plant_frostmint','pull_plant_bloodthorn','pull_plant_moonpetal','pull_plant_mistbloom','ring_red','fx_dirt','fx_woodchips',
  'tube','catchbox','reelball','fx_water','fx_slash','cutmark','blade_0','blade_1','blade_2','blade_3','fx_sparks','fx_bubbles','sigil','rune_gold','rune_white','glyphs','circle'].forEach(mgSpr);
@@ -14023,7 +14023,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230032437';   // stamped with a new id on every release
+const BUILD='20261230042217';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
