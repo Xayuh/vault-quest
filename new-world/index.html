@@ -6845,6 +6845,8 @@ const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG
   c.fillStyle=fb; c.fillRect(0,0,W,H); return false; }
 const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
 const MG_SPR={}, MG_SPRT={};
+// art that exists so far for the newer pieces (names are added here as the art arrives, so nothing tries to load a missing file)
+const MG_ART_READY=new Set([]);
 const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.webp?v='+(k.startsWith('fx_')||k.startsWith('pull_')?2:1); MG_SPR[k]=i; } return i.complete&&i.naturalWidth?i:null; };
 ['ore','plant','fish','bobber','ladle','hammer','blade','runestone','bar_h','bar_v','marker','fill_track','fill_green','fill_gold','fill_red','ring_silver','ring_green','ring_gold','fx_hits','fx_chips','rock_0','rock_1','rock_2','rock_3',
  'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','plant_bloodthorn','pull_plant','pull_plant_sunleaf','pull_plant_frostmint','pull_plant_bloodthorn','pull_plant_moonpetal','pull_plant_mistbloom','ring_red','fx_dirt','fx_woodchips',
@@ -6888,7 +6890,7 @@ const MG_NAME = { smith:'Forging', alch:'Brewing', tame:'Contract', mine:'Mining
 const MG_HINT = {
   smith:'', alch:'', tame:'Watch the runes it lights, then tap them back in order.',
   mine:'Tap when the marker is over the glint. Gold is a perfect strike.',
-  wood:'Tap when the ring meets the notch. Gold is a perfect chop.',
+  wood:'Watch the tree come down, then split each log: tap when the arrow is over the gold grain line.',
   herb:'Hold to pull. Let go inside the green. Gold is a perfect pull.',
   butch:'Tap each cut point before it fades. The center is a perfect cut.',
   fish:'Wait for the bite, then tap to set the hook. Then tap to keep the ball in the yellow box.',
@@ -6946,7 +6948,7 @@ function mgPlay(sk, o){
         if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
     }
     // ---------- WOODCUTTING: chop when the ring meets the notch ----------
-    if(sk==='wood' && (o.style||'ring')==='ring'){
+    if(sk==='wood' && o.style==='ring'){
       const max=Math.max(2, 3+Math.round(d*3)-Math.floor(tt/2))+Math.round(X*2); let hp=max, sw=max+3-Math.round(X*2);
       const bw0=lerp(Math.max(.08,Math.min(.32,.17-d*.06+e*.14)),.03,X), bw=Math.min(bw0,(1-MG_RING_IN)*.95), P=(1300-d*480)*(1+e*.7)*(bw0/bw)*(1-X*.45), Ro=bw/(1-MG_RING_IN), lo=Ro-bw; let r=1, side=0;
       const trunkK=MG_TRUNK[o.kind]||'trunk_oak';
@@ -7070,21 +7072,35 @@ function mgPlay(sk, o){
         const gx=262,gy=20,gh=150; mgFill(c,'track',gx,gy,22,gh,1); mgFill(c,'green',gx+1,gy+gh*(1-bc-bw/2),20,gh*bw,1); mgFrameV(c,gx,gy,22,gh); mgMark(c,gx-5,gy+gh*(1-spd)-2,32,4); wTimer(1-t/T); fx(); };
     }
     // ---------- WOODCUTTING: SPLIT THE LOGS ----------
-    if(sk==='wood' && o.style==='split'){
+    if(sk==='wood' && (o.style||'split')==='split'){
       const need=5+Math.round(d*4)+Math.round(X*3), T=(15000-d*3000)*(1+e*.4)*(1-X*.25), P=(950-d*430)*(1+e*.6)*(1-X*.5), tol=lerp(Math.max(.05,.14-d*.07+e*.1),.018,X);
       const allow=Math.max(1,Math.round(lerp(4,1,d))+(e>.3?1:0)-(X>.5?1:0)); let t=0, split=0, misses=0, lg=null, p=0;
-      const newLog=()=>{ lg={y:-120,vy:0,landed:false,tx:.22+Math.random()*.56,t0:0,h:0}; }; newLog();
-      const upd=()=>{ S.innerHTML=`<span class="small">Split ${split} of ${need} · misses ${misses}/${allow}</span>`; }; upd();
+      // painted pieces, used once they exist: tree-falling frames, log sheet (whole, left half, right half) and the chopping stump
+      const tn=(MG_TRUNK[o.kind]||'trunk_oak').slice(6), artK=k=>MG_ART_READY.has(k)?mgSpr(k):null;
+      const INTRO=1700; let intro=INTRO, chopFx=0;
+      const stumpH=()=>{ const st=artK('stump'); return st?54:0; }, ground=()=>172-stumpH();
+      const newLog=()=>{ lg={y:-130,vy:0,landed:false,tx:.22+Math.random()*.56,t0:0,h:0}; }; newLog();
+      const upd=()=>{ S.innerHTML=intro>0?'<span class="small">Timber!</span>':`<span class="small">Split ${split} of ${need} · misses ${misses}/${allow}</span>`; }; upd();
       H.textContent='Tap when the arrow is over the gold grain line.';
-      step=dt=>{ t+=dt; if(lg){ if(!lg.landed){ lg.vy+=.0018*dt; lg.y+=lg.vy*dt; if(lg.y>=0){ lg.y=0; lg.landed=true; lg.t0=t; shake=.35; } } else if(lg.h>0){ lg.h+=dt; if(lg.h>420){ split++; upd(); if(split>=need) return finish(true); newLog(); } } else p=.5-.5*Math.cos(Math.PI*(t-lg.t0)/P); }
+      step=dt=>{ if(intro>0){ intro-=dt; if(intro>INTRO-120&&!chopFx){ chopFx=1; spawn('fx_woodchips',0,166,150,80,380); } if(intro<=0){ intro=0; upd(); } return; }
+        t+=dt; if(lg){ if(!lg.landed){ lg.vy+=.0018*dt; lg.y+=lg.vy*dt; if(lg.y>=0){ lg.y=0; lg.landed=true; lg.t0=t; shake=.35; } } else if(lg.h>0){ lg.h+=dt; if(lg.h>420){ split++; upd(); if(split>=need) return finish(true); newLog(); } } else p=.5-.5*Math.cos(Math.PI*(t-lg.t0)/P); }
         if(t>=T) finish(false); };
-      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const tk=wTk(), lw=70, lh=74, x0=150-lw/2, y0=172-lh+(lg?lg.y:0);
-        if(tk&&lg){ const sw=tk.naturalWidth, shh=sw*lh/lw;
-          if(lg.h>0){ const k=Math.min(1,lg.h/300); for(const s of [-1,1]){ c.save(); c.translate(150+s*(10+k*26),172); c.rotate(s*k*.5); c.drawImage(tk,s<0?0:sw/2,0,sw/2,shh,s<0?-lw/2:0,-lh,lw/2,lh); c.restore(); } }
-          else { c.drawImage(tk,0,0,sw,shh,x0,y0,lw,lh); if(lg.landed){ mgSprDraw(c,'sigil',x0+lg.tx*lw-7,y0-16,14); const mk=mgSpr('marker'); if(mk) c.drawImage(mk,x0+p*lw-8,y0-30,16,16*mk.naturalHeight/mk.naturalWidth); } } }
+      const drawIntro=()=>{ const k=1-intro/INTRO, fs=artK('fell_'+tn);
+        if(fs){ const cw=fs.naturalWidth/4, fr=Math.min(3,Math.floor(k*4.6)), dh=150, dw=dh*cw/fs.naturalHeight; c.drawImage(fs,fr*cw,0,cw,fs.naturalHeight,150-dw/2,180-dh,dw,dh); return; }
+        const tk=wTk(); if(!tk) return; const a=Math.min(1,Math.max(0,(k-.15)/.7)), ang=a*a*Math.PI/2; // stand-in: your trunk art tipping over
+        c.save(); c.translate(150,180); c.rotate(ang); c.drawImage(tk,-17,-178,34,178); c.restore(); if(k>.85&&k<.9) shake=.5; };
+      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); if(intro>0){ drawIntro(); fx(); return; }
+        const st=artK('stump'); if(st){ const sw2=96, sh2=sw2*st.naturalHeight/st.naturalWidth; c.drawImage(st,150-sw2/2,180-sh2,sw2,sh2); }
+        const ls=artK('logs_'+tn), tk=wTk(), lw=70, lh=74, gy=ground(), x0=150-lw/2, y0=gy-lh+(lg?lg.y:0);
+        if(lg && (ls||tk)){
+          if(lg.h>0){ const k=Math.min(1,lg.h/300); for(const s of [-1,1]){ c.save(); c.translate(150+s*(10+k*26),gy); c.rotate(s*k*.5);
+              if(ls){ const cw=ls.naturalWidth/3, hh=lh, ww=hh*cw/ls.naturalHeight; c.drawImage(ls,(s<0?1:2)*cw,0,cw,ls.naturalHeight,s<0?-ww:0,-hh,ww,hh); }
+              else { const sw=tk.naturalWidth, shh=sw*lh/lw; c.drawImage(tk,s<0?0:sw/2,0,sw/2,shh,s<0?-lw/2:0,-lh,lw/2,lh); } c.restore(); } }
+          else { if(ls){ const cw=ls.naturalWidth/3; c.drawImage(ls,0,0,cw,ls.naturalHeight,x0,y0,lw,lh); } else { const sw=tk.naturalWidth, shh=sw*lh/lw; c.drawImage(tk,0,0,sw,shh,x0,y0,lw,lh); }
+            if(lg.landed){ mgSprDraw(c,'sigil',x0+lg.tx*lw-7,y0-16,14); const mk=mgSpr('marker'); if(mk) c.drawImage(mk,x0+p*lw-8,y0-30,16,16*mk.naturalHeight/mk.naturalWidth); } } }
         wTimer(1-t/T); fx(); };
-      tap=()=>{ if(!lg||!lg.landed||lg.h>0) return; const dd=Math.abs(p-lg.tx), q=dd<=tol*.35?2:dd<=tol?1:0; fxAt=[150,120]; hit(q);
-        if(q){ lg.h=1; spawn('fx_woodchips',0,150,120,90,400); } else { misses++; upd(); if(misses>=allow) finish(false); } };
+      tap=()=>{ if(intro>0){ intro=Math.min(intro,1); return; } if(!lg||!lg.landed||lg.h>0) return; const dd=Math.abs(p-lg.tx), q=dd<=tol*.35?2:dd<=tol?1:0; fxAt=[150,ground()-50]; hit(q);
+        if(q){ lg.h=1; spawn('fx_woodchips',0,150,ground()-50,90,400); } else { misses++; upd(); if(misses>=allow) finish(false); } };
     }
     // ---------- WOODCUTTING: FELL THE TREE ----------
     if(sk==='wood' && o.style==='fell'){
@@ -14193,7 +14209,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230134947';   // stamped with a new id on every release
+const BUILD='20261230140459';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
