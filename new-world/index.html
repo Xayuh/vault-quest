@@ -6847,7 +6847,7 @@ const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
 const MG_SPR={}, MG_SPRT={};
 const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.webp?v='+(k.startsWith('fx_')?2:1); MG_SPR[k]=i; } return i.complete&&i.naturalWidth?i:null; };
 ['ore','plant','fish','bobber','ladle','hammer','blade','runestone','bar_h','bar_v','marker','fill_track','fill_green','fill_gold','fill_red','ring_silver','ring_green','ring_gold','fx_hits','fx_chips','rock_0','rock_1','rock_2','rock_3',
- 'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','plant_bloodthorn','fx_dirt','fx_woodchips',
+ 'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','plant_bloodthorn','pull_plant','pull_plant_sunleaf','pull_plant_frostmint','pull_plant_bloodthorn','pull_plant_moonpetal','pull_plant_mistbloom','ring_red','fx_dirt','fx_woodchips',
  'tube','catchbox','reelball','fx_water','fx_slash','cutmark','blade_0','blade_1','blade_2','blade_3','fx_sparks','fx_bubbles','sigil','rune_gold','rune_white','glyphs','circle'].forEach(mgSpr);
 const MG_PLANT={sunleaf:'plant_sunleaf',frostmint:'plant_frostmint',emberroot:'plant_emberroot',mistbloom:'plant_mistbloom',moonpetal:'plant_moonpetal',bloodthorn:'plant_bloodthorn'};
 // one frame of a 4-wide painted sheet, looping every per ms
@@ -7035,10 +7035,13 @@ function mgPlay(sk, o){
     if(sk==='herb'){
       const max=(d>.5?2:1)+(X>.5?1:0); let hp=max, tries=max+(X>.6?0:1), g=0, holding=false;
       const rate=(.0006+d*.0006)*(1-e*.4)*(1+X*1.6), zw=lerp(Math.max(.1,Math.min(.4,.22-d*.1+e*.16)),.035,X); let zl=.45+Math.random()*(.45-zw);
-      const col=o.col||'#3f8a3a', plantK=MG_PLANT[o.kind]||'plant'; fxAt=[130,60]; pips(hp,max,tries);
-      step=dt=>{ if(holding){ g+=rate*dt; if(g>1){ holding=false; g=0; hit(0); tries--; pips(hp,max,tries); if(tries<=0) finish(false); } } };
+      const col=o.col||'#3f8a3a', plantK=MG_PLANT[o.kind]||'plant', pullK='pull_'+plantK; let pulled=0; fxAt=[130,60]; pips(hp,max,tries);
+      step=dt=>{ if(pulled>0) pulled-=dt; if(holding){ g+=rate*dt; if(g>1){ holding=false; g=0; hit(0); tries--; pips(hp,max,tries); if(tries<=0) finish(false); } } };
       draw=()=>{ if(!mgBgDraw(c,'herb',W,Hh,'#24331e')){ c.fillStyle='#4a3a24'; c.fillRect(0,130,W,60); }
-        const lift=g*40, cx=130, pim=mgSpr(plantK), ph=pim?100*pim.naturalHeight/pim.naturalWidth:125; if(!mgSprDraw(c,plantK,cx-50,130-lift-ph*.62,100)){ c.strokeStyle='#3f8a3a'; c.lineWidth=5; c.lineCap='round';
+        const lift=g*40, cx=130, pim=mgSpr(plantK), ph=pim?100*pim.naturalHeight/pim.naturalWidth:125, ps=mgSpr(pullK);
+        // painted pulling frames: 0 planted, 1 tugged, 2 coming loose (as the gauge fills), 3 pulled free (after a good pull)
+        if(ps){ const cw=ps.naturalWidth/4, fr=(pulled>0||hp<=0)?3:holding?(g<.34?0:g<.67?1:2):0, dw=140, dh=dw*ps.naturalHeight/cw; c.drawImage(ps,fr*cw,0,cw,ps.naturalHeight,cx-dw/2,162-dh,dw,dh); }
+        else if(!mgSprDraw(c,plantK,cx-50,130-lift-ph*.62,100)){ c.strokeStyle='#3f8a3a'; c.lineWidth=5; c.lineCap='round';
         for(const a of [-.5,0,.5]){ c.beginPath(); c.moveTo(cx,130-lift); c.quadraticCurveTo(cx+a*40,90-lift,cx+a*55,60-lift); c.stroke(); c.fillStyle=col; c.beginPath(); c.arc(cx+a*55,60-lift,9,0,7); c.fill(); }
         c.strokeStyle='#c8a878'; c.lineWidth=2; for(let i=-2;i<=2;i++){ c.beginPath(); c.moveTo(cx,130-lift); c.lineTo(cx+i*9,130-lift+14+lift*.6); c.stroke(); } }
         const gx=250, gy=20, gh=150; mgFill(c,'track',gx,gy,22,gh,1)||(c.fillStyle='#14101a',c.fillRect(gx,gy,22,gh));
@@ -7046,7 +7049,7 @@ function mgPlay(sk, o){
         mgFill(c,'red',gx+1,gy,20,9)||(c.fillStyle='#e05a4a',c.fillRect(gx,gy,22,4)); mgFrameV(c,gx,gy,22,gh); mgMark(c,gx-5,gy+gh*(1-g)-2,32,4);
         c.fillStyle='#fff'; c.font='bold 12px sans-serif'; c.fillText(holding?'pulling…':'hold',gx-40,gy+gh+16); fx(); };
       down=()=>{ holding=true; g=0; };
-      up=()=>{ if(!holding) return; holding=false; const q=judge(g,zl,zw); hit(q); if(q){ hp--; spawn('fx_dirt',0,130,122,96,440); } tries--; g=0; zl=.45+Math.random()*(.45-zw); pips(hp,max,tries);
+      up=()=>{ if(!holding) return; holding=false; const q=judge(g,zl,zw); hit(q); if(q){ hp--; pulled=520; spawn('fx_dirt',0,130,mgSpr(pullK)?146:122,96,440); } tries--; g=0; zl=.45+Math.random()*(.45-zw); pips(hp,max,tries);
         if(hp<=0) return finish(true); if(tries<=0) return finish(false); };
     }
     // ---------- BUTCHERING: tap each cut point before it fades ----------
@@ -14020,7 +14023,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230020000';   // stamped with a new id on every release
+const BUILD='20261230032437';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
