@@ -7031,6 +7031,84 @@ function mgPlay(sk, o){
         b.done=true; const q=bd<=win*.4?2:bd<=win?1:0; if(!q) return miss();
         combo++; best=Math.max(best,combo); hit(q); hp-=q+(combo>=4?1:0); spawn('fx_woodchips',0,ox,oy,86,400); upd(); if(hp<=0) finish(true); };
     }
+    // ===== WOODCUTTING SAMPLES (art stand-ins use your trunk, notch, blade, rock and ring art until the proper pieces are made) =====
+    const wTk=()=>mgSpr(MG_TRUNK[o.kind]||'trunk_oak');
+    const wTimer=(f)=>{ mgFill(c,'track',12,8,200,10); mgFill(c,f>.3?'gold':'red',12,8,200*Math.max(0,f),10); };
+    // ---------- WOODCUTTING: CHOP AND DODGE ----------
+    if(sk==='wood' && o.style==='dodge'){
+      const need=10+Math.round(d*10)+Math.round(X*8), drain=(.00016+d*.00028)*(1-e*.35)*(1+X*1.3), gain=lerp(.12,.065,d)*(1+e*.3), bprob=lerp(.35,.6,d)+X*.15;
+      const segs=[]; for(let i=0;i<7;i++) segs.push(i<2?0:(Math.random()<bprob?(Math.random()<.5?-1:1):0));
+      let side=1, tl=.75, chopped=0, dead=false; const cx=150, gy=178, sh=27;
+      const upd=()=>{ S.innerHTML=`<span class="small">Chopped ${chopped} of ${need}</span>`; }; upd();
+      H.textContent='Tap the left or right side to chop. Don\'t stand under a branch.';
+      step=dt=>{ if(dead) return; tl-=drain*dt*(1+chopped/need*.7); if(tl<=0){ dead=true; hit(0); finish(false); } };
+      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const tk=wTk(), sx=shake>0?(Math.random()-.5)*5*shake:0;
+        if(tk){ const tw=56, srcH=tk.naturalWidth*sh/tw;
+          for(let i=0;i<segs.length;i++){ const y=gy-(i+1)*sh; c.drawImage(tk,0,(i%4)*srcH,tk.naturalWidth,srcH,cx-tw/2+sx,y,tw,sh);
+            if(segs[i]){ c.save(); c.translate(cx+segs[i]*tw/2+sx,y+sh/2); c.rotate(segs[i]>0?-Math.PI/2:Math.PI/2); c.drawImage(tk,-6,0,12,46); c.restore(); } } }
+        mgToolDraw(c,1,tt, side<0?cx-92:cx+48, gy-46, 44,'🪓'); wTimer(tl); fx(); };
+      tap=(x)=>{ if(dead) return; side=x<W/2?-1:1; if(segs[0]===side){ dead=true; fxAt=[cx+side*40,gy-20]; hit(0); return finish(false); }
+        segs.shift(); segs.push(Math.random()<bprob?(Math.random()<.5?-1:1):0); chopped++; tl=Math.min(1,tl+gain); fxAt=[cx+side*26,gy-14]; hit(1); spawn('fx_woodchips',0,cx+side*24,gy-14,70,360); upd();
+        if(segs[0]===side){ dead=true; hit(0); return finish(false); } if(chopped>=need) finish(true); };
+    }
+    // ---------- WOODCUTTING: SAW IT THROUGH ----------
+    if(sk==='wood' && o.style==='saw'){
+      const T=(11000-d*3000)*(1+e*.4)*(1-X*.3), bw=lerp(Math.max(.12,Math.min(.34,.24-d*.1+e*.14)),.05,X), rateP=.00021*(1+e*.4)*(1-d*.3), jamR=.00042*(1+d*.8)*(1+X*1.2)*(1-e*.35);
+      let prog=0, jam=0, spd=0, lastX=null, acc=0, t=0, bc=.5, sawX=0;
+      H.textContent='Drag left and right to saw. Keep your speed on the green part of the gauge.';
+      down=(x)=>{ lastX=x; }; move=(x)=>{ if(lastX==null) return; acc+=Math.abs(x-lastX); sawX=Math.max(-50,Math.min(50,sawX+(x-lastX))); lastX=x; }; up=()=>{ lastX=null; };
+      step=dt=>{ t+=dt; const inst=acc/Math.max(dt,1)*1000; acc=0; spd=spd*.88+Math.min(1,inst/900)*.12;
+        bc=.5+.22*Math.sin(t/(1500*(1-d*.4)*(1-X*.4)))+(X>.3?.08*Math.sin(t/230):0); const lo=bc-bw/2, inB=spd>=lo&&spd<=lo+bw;
+        if(spd>.04){ if(inB){ prog+=rateP*dt; jam=Math.max(0,jam-dt*.0003); } else jam+=jamR*dt; } else jam=Math.max(0,jam-dt*.0002);
+        S.innerHTML=`<span class="small">Cut ${Math.round(prog*100)}%</span>`;
+        if(prog>=1) finish(true); else if(jam>=1||t>=T){ hit(0); finish(false); } };
+      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const tk=wTk(), ly=118;
+        if(tk){ c.save(); c.translate(150,ly); c.rotate(Math.PI/2); c.drawImage(tk,-28,-120,56,240); c.restore(); }
+        const ni=prog<.33?0:prog<.66?1:2, nim=prog>.02&&mgSpr('notch_'+ni); if(nim){ c.save(); c.translate(150,ly-28); c.rotate(-Math.PI/2); const nw=nim.naturalWidth*.18, nh=nim.naturalHeight*.18; c.drawImage(nim,-nw+4,-nh/2,nw,nh); c.restore(); }
+        mgSprDraw(c,'blade_0',80+sawX,ly-40-prog*18,140,18);
+        mgFill(c,'track',12,22,180,9); mgFill(c,'green',12,22,180*prog,9); mgFill(c,'track',12,34,180,7); mgFill(c,'red',12,34,180*Math.min(1,jam),7);
+        const gx=262,gy=20,gh=150; mgFill(c,'track',gx,gy,22,gh,1); mgFill(c,'green',gx+1,gy+gh*(1-bc-bw/2),20,gh*bw,1); mgFrameV(c,gx,gy,22,gh); mgMark(c,gx-5,gy+gh*(1-spd)-2,32,4); wTimer(1-t/T); fx(); };
+    }
+    // ---------- WOODCUTTING: SPLIT THE LOGS ----------
+    if(sk==='wood' && o.style==='split'){
+      const need=5+Math.round(d*4)+Math.round(X*3), T=(15000-d*3000)*(1+e*.4)*(1-X*.25), P=(950-d*430)*(1+e*.6)*(1-X*.5), tol=lerp(Math.max(.05,.14-d*.07+e*.1),.018,X);
+      const allow=Math.max(1,Math.round(lerp(4,1,d))+(e>.3?1:0)-(X>.5?1:0)); let t=0, split=0, misses=0, lg=null, p=0;
+      const newLog=()=>{ lg={y:-120,vy:0,landed:false,tx:.22+Math.random()*.56,t0:0,h:0}; }; newLog();
+      const upd=()=>{ S.innerHTML=`<span class="small">Split ${split} of ${need} · misses ${misses}/${allow}</span>`; }; upd();
+      H.textContent='Tap when the arrow is over the gold grain line.';
+      step=dt=>{ t+=dt; if(lg){ if(!lg.landed){ lg.vy+=.0018*dt; lg.y+=lg.vy*dt; if(lg.y>=0){ lg.y=0; lg.landed=true; lg.t0=t; shake=.35; } } else if(lg.h>0){ lg.h+=dt; if(lg.h>420){ split++; upd(); if(split>=need) return finish(true); newLog(); } } else p=.5-.5*Math.cos(Math.PI*(t-lg.t0)/P); }
+        if(t>=T) finish(false); };
+      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const tk=wTk(), lw=70, lh=74, x0=150-lw/2, y0=172-lh+(lg?lg.y:0);
+        if(tk&&lg){ const sw=tk.naturalWidth, shh=sw*lh/lw;
+          if(lg.h>0){ const k=Math.min(1,lg.h/300); for(const s of [-1,1]){ c.save(); c.translate(150+s*(10+k*26),172); c.rotate(s*k*.5); c.drawImage(tk,s<0?0:sw/2,0,sw/2,shh,s<0?-lw/2:0,-lh,lw/2,lh); c.restore(); } }
+          else { c.drawImage(tk,0,0,sw,shh,x0,y0,lw,lh); if(lg.landed){ mgSprDraw(c,'sigil',x0+lg.tx*lw-7,y0-16,14); const mk=mgSpr('marker'); if(mk) c.drawImage(mk,x0+p*lw-8,y0-30,16,16*mk.naturalHeight/mk.naturalWidth); } } }
+        wTimer(1-t/T); fx(); };
+      tap=()=>{ if(!lg||!lg.landed||lg.h>0) return; const dd=Math.abs(p-lg.tx), q=dd<=tol*.35?2:dd<=tol?1:0; fxAt=[150,120]; hit(q);
+        if(q){ lg.h=1; spawn('fx_woodchips',0,150,120,90,400); } else { misses++; upd(); if(misses>=allow) finish(false); } };
+    }
+    // ---------- WOODCUTTING: FELL THE TREE ----------
+    if(sk==='wood' && o.style==='fell'){
+      const chops=3+Math.round(d*2)+Math.round(X*2), Pc=(1100-d*450)*(1+e*.6)*(1-X*.5), zw=lerp(Math.max(.08,Math.min(.4,.22-d*.1+e*.16)),.03,X);
+      const Ts=(3600-d*600)*(1+e*.3), tol=lerp(Math.max(3,10-d*5+e*8),1.6,X), wind=(.000008+d*.00002)*(1+X*1.5)*(1-e*.4), pushI=.02;
+      let phase='chop', n=0, t=0, p=0, zx=.2+Math.random()*(.6-zw), a=0, av=0, ts=0, tg=(Math.random()<.5?-1:1)*(14+Math.random()*16), fallT=0, wdir=Math.random()<.5?-1:1, miss=0;
+      const allow=Math.max(1,Math.round(lerp(3,1,d))+(e>.3?1:0));
+      const upd=()=>{ S.innerHTML=phase==='chop'?`<span class="small">Notch ${n} of ${chops} · misses ${miss}/${allow}</span>`:`<span class="small">Steer it into the gap</span>`; }; upd();
+      H.textContent='Chop the notch on the green, then tap left or right to steer the fall into the gold gap.';
+      step=dt=>{ t+=dt; if(phase==='chop'){ p=.5-.5*Math.cos(Math.PI*t/Pc); }
+        else if(phase==='steer'){ ts+=dt; if(Math.random()<dt/900) wdir=-wdir; av+=(wdir*wind+a*.0000006)*dt; av*=.996; a+=av*dt; a=Math.max(-40,Math.min(40,a));
+          if(ts>=Ts){ phase='fall'; const dd=Math.abs(a-tg); const q=dd<=tol*.4?2:dd<=tol?1:0; G2.q=q; } }
+        else if(phase==='fall'){ fallT+=dt; if(fallT>700){ hit(G2.q); finish(G2.q>0); } } };
+      draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const tk=wTk(), bx=150, by=180, landX=a2=>bx+a2/40*125;
+        // gap and rocks on the ground (your boulder art stands in for the rocks)
+        mgRing(c,'gold',landX(tg),by-4,13,.35); for(const r of [tg-tol*2.6,tg+tol*2.6,-tg]) mgSprDraw(c,'rock_0',landX(r)-14,by-22,28);
+        const ang=phase==='fall'?(a+Math.sign(a||1)*Math.min(1,fallT/600)*(90-Math.abs(a))):a;
+        if(tk){ c.save(); c.translate(bx,by); c.rotate(ang*Math.PI/180); c.drawImage(tk,-17,-178,34,178); const nim=n>0&&mgSpr('notch_'+Math.min(2,n-1)); if(nim){ const nw=nim.naturalWidth*.16, nh=nim.naturalHeight*.16; c.drawImage(nim,17-nw+3,-30-nh/2,nw,nh); } c.restore(); }
+        if(phase==='steer'){ const mk=mgSpr('marker'); if(mk) c.drawImage(mk,landX(a)-8,by-40,16,16*mk.naturalHeight/mk.naturalWidth); wTimer(1-ts/Ts); }
+        if(phase==='chop'){ const bx2=20,by2=14,bw2=180; mgFill(c,'track',bx2,by2,bw2,14); mgFill(c,'green',bx2+zx*bw2,by2+1,zw*bw2,12); mgFill(c,'gold',bx2+(zx+zw*.33)*bw2,by2+1,zw*.34*bw2,12); mgFrameH(c,bx2,by2,bw2,14); mgMark(c,bx2+p*bw2-2,by2-5,4,24); }
+        fx(); };
+      tap=(x)=>{ if(phase==='chop'){ const q=judge(p,zx,zw); fxAt=[166,150]; hit(q); if(q){ n++; spawn('fx_woodchips',0,166,150,70,360); zx=.15+Math.random()*(.7-zw); if(n>=chops){ phase='steer'; ts=0; a=(Math.random()-.5)*6; } } else { miss++; if(miss>=allow) return finish(false); } upd(); return; }
+        if(phase==='steer'){ av+=(x<W/2?-1:1)*pushI*(1+e*.3); } };
+    }
     // ---------- HERBALISM: hold to pull, let go in the green ----------
     if(sk==='herb'){
       const max=(d>.5?2:1)+(X>.5?1:0); let hp=max, tries=max+(X>.6?0:1), g=0, holding=false;
@@ -7053,7 +7131,7 @@ function mgPlay(sk, o){
         if(hp<=0) return finish(true); if(tries<=0) return finish(false); };
     }
     // ---------- BUTCHERING: tap each cut point before it fades ----------
-    if(sk==='butch'){
+    if(sk==='butch' && (o.style||'rings')==='rings'){
       const n=Math.max(3, 5+Math.round(d*2)-Math.floor(skLevel('butch')/4))+Math.round(X*3), L=(1100-d*300)*(1+e*.8)*(1-X*.62), R=lerp(16+e*14,8,X); let i=0, life=0, tg=null;
       const pts=[[95,72],[150,58],[205,72],[120,100],[180,98],[150,82],[85,90],[215,92]], cuts=[];
       const nextT=()=>{ if(i>=n) return finish(st.hits>=Math.ceil(n*lerp(.5,.9,X))); const b=pts[(i*3+Math.floor(Math.random()*3))%pts.length]; tg={x:b[0]+(Math.random()-.5)*16,y:b[1]+(Math.random()-.5)*12}; life=0; i++; S.innerHTML=`<span class="small">Cut ${i} of ${n}</span>`; };
@@ -7067,6 +7145,98 @@ function mgPlay(sk, o){
         else if(tg){ const k=1-life/L, rr=R*(.55+.45*k); if(!(mgRing(c,'gold',tg.x,tg.y,R*.42) && mgRing(c,'green',tg.x,tg.y,rr))){ c.strokeStyle='#fff'; c.lineWidth=3; c.beginPath(); c.arc(tg.x,tg.y,rr,0,7); c.stroke(); c.fillStyle='rgba(255,216,74,.85)'; c.beginPath(); c.arc(tg.x,tg.y,R*.4,0,7); c.fill(); } }
         mgToolDraw(c,4,tt,244,8,40,'🔪'); fx(); };
       tap=(x,y)=>{ if(!tg||tg.dead!=null) return; const dd=Math.hypot(x-tg.x,y-tg.y), rr=R*(.55+.45*(1-life/L)); const q=dd<=R*.42?2:dd<=rr+6?1:0; fxAt=[tg.x,tg.y]; hit(q); if(q){ spawn('fx_slash',0,tg.x,tg.y,80,260); cuts.push([tg.x,tg.y]); } tg=null; nextT(); };
+    }
+    // ===== BUTCHERING SAMPLES (stand-ins: the board and meat are cut from your butchering scene, the fish and rings are your art) =====
+    if(sk==='butch' && !MG_BG.butch){ MG_BG.butch=new Image(); MG_BG.butch.src='art/mgbg_butch.webp?v=1'; }
+    const bImg=()=>{ const b=MG_BG.butch; return b&&b.complete&&b.naturalWidth?b:null; };
+    const bBoard=()=>{ const b=bImg(); if(b) c.drawImage(b,0,470,270,170,0,0,W,Hh); else { c.fillStyle='#6a4a30'; c.fillRect(0,0,W,Hh); } };
+    const bMeat=(x,y,w,h)=>{ const b=bImg(); if(b) c.drawImage(b,112,86,688,362,x,y,w,h); };
+    const bTimer=f=>{ mgFill(c,'track',12,6,200,9); mgFill(c,f>.3?'gold':'red',12,6,200*Math.max(0,f),9); };
+    // a butchering step: each one sets its own handlers and calls back with how many mistakes it had
+    const bStep=(kind,ox,done)=>{
+      const R={kind, miss:0, t:0}; let mx=40+ox, my=34, mw=220, mh=116;
+      if(kind==='skin'||kind==='fillet'){
+        const N=6+Math.round(d*3), tol=lerp(Math.max(7,15-d*6+e*8),3.5,X), T=(7000-d*2000)*(1+e*.4)*(1-X*.35);
+        const pts=[...Array(N)].map((_,i)=>{ const u=i/(N-1); return kind==='fillet'?[70+u*160,104+Math.sin(u*Math.PI*2)*6]:[70+u*160,70+Math.sin(u*Math.PI)*-18+Math.sin(u*9)*6*d]; });
+        let k=0, drag=false, last=null; H.textContent=kind==='fillet'?'Drag along the spine from the first ring to the last.':'Drag along the rings to peel the hide. Slip off and it tears.';
+        R.draw=()=>{ if(kind==='fillet') mgSprDraw(c,'fish',50,58,200); else bMeat(mx,my,mw,mh); pts.forEach(([x,y],i)=>{ if(i<k) mgSprDraw(c,'cutmark',x-12,y-7,24); else mgRing(c,i===k?'gold':'silver',x,y,i===k?9:6); }); bTimer(1-R.t/T); };
+        R.step=dt=>{ R.t+=dt; if(R.t>=T){ R.miss+=N-k; done(R); } };
+        R.down=(x,y)=>{ drag=true; last=[x,y]; R.move(x,y); };
+        R.move=(x,y)=>{ if(!drag||k>=N) return; const [px,py]=pts[k]; if(Math.hypot(x-px,y-py)<=tol){ k++; spawn('fx_slash',0,px,py,40,200); if(k>=N) return done(R); return; }
+          if(k>0){ const [ax,ay]=pts[k-1], dx=px-ax, dy=py-ay, L2=dx*dx+dy*dy, u=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2)), dd=Math.hypot(x-(ax+u*dx),y-(ay+u*dy)); if(dd>tol*2.4){ drag=false; R.miss++; fxAt=[x,y]; hit(0); } } };
+        R.up=()=>{ drag=false; };
+      }
+      if(kind==='portion'){
+        const nL=3+Math.round(d*2), v=(.045+d*.06)*(1-e*.3)*(1+X*1.2), tol=lerp(Math.max(4,10-d*4+e*8),2,X); let off=320; const lines=[...Array(nL)].map((_,i)=>.2+i*(.6/(nL-1)));
+        const cut=[]; H.textContent='Chop when a gold line passes under the cleaver.';
+        R.draw=()=>{ bMeat(off,my,mw,mh); cut.forEach(u=>mgSprDraw(c,'cutmark',off+u*mw-14,my+mh/2-8,28)); lines.forEach((u,i)=>{ if(cut.includes(u)) return; const lx=off+u*mw; mgSprDraw(c,'sigil',lx-7,my-14,14); });
+          mgToolDraw(c,4,tt,150-20,my+mh+6,40,'🔪'); const mk=mgSpr('marker'); if(mk){ c.save(); c.translate(150,my+mh+4); c.rotate(Math.PI); c.drawImage(mk,-8,0,16,16*mk.naturalHeight/mk.naturalWidth); c.restore(); } };
+        R.step=dt=>{ off-=v*dt; lines.forEach(u=>{ if(!cut.includes(u) && !(R.passed||[]).includes(u) && off+u*mw<150-tol*1.5){ (R.passed=R.passed||[]).push(u); R.miss++; fxAt=[150,my+mh/2]; hit(0); } }); if(off+mw<0) done(R); };
+        R.tap=()=>{ let best=null,bd=1e9; lines.forEach(u=>{ if(cut.includes(u)||(R.passed||[]).includes(u)) return; const dd=Math.abs(off+u*mw-150); if(dd<bd){ bd=dd; best=u; } }); fxAt=[150,my+mh/2];
+          if(best!=null && bd<=tol){ cut.push(best); hit(bd<=tol*.4?2:1); spawn('fx_slash',0,150,my+mh/2,80,260); } else { R.miss++; hit(0); } };
+      }
+      if(kind==='debone'||kind==='pluck'){
+        const nJ=kind==='pluck'?5+Math.round(d*3):3+Math.round(d*2)+Math.round(X*2), on=(620-d*260)*(1+e*.5)*(1-X*.45), life=(1300-d*500)*(1+e*.5)*(1-X*.5);
+        const J=[...Array(nJ)].map(()=>[75+Math.random()*150,55+Math.random()*80]); let seq=[...J.keys()].sort(()=>Math.random()-.5), shown=0, inp=0, ph=kind==='pluck'?'go':'show', tt0=0, spot=null;
+        H.textContent=kind==='pluck'?'Tap each spot before it fades.':'Watch the joints light up, then tap them in the same order.';
+        R.draw=()=>{ bMeat(mx,my,mw,mh);
+          if(kind==='pluck'){ if(spot){ const k=1-spot.t/life; mgRing(c,'silver',spot.x,spot.y,8+10*k); mgRing(c,'gold',spot.x,spot.y,7); } return; }
+          J.forEach(([x,y],i)=>{ const lit=ph==='show'&&seq[shown]===i&&(R.t-tt0)<on*.75; mgRing(c,lit?'gold':'silver',x,y,lit?11:8); }); };
+        R.step=dt=>{ R.t+=dt;
+          if(kind==='pluck'){ if(!spot){ if(inp>=nJ) return done(R); spot={x:J[inp][0],y:J[inp][1],t:0}; } spot.t+=dt; if(spot.t>=life){ R.miss++; fxAt=[spot.x,spot.y]; hit(0); spot=null; inp++; } return; }
+          if(ph==='show' && R.t-tt0>=on){ tt0=R.t; shown++; if(shown>=seq.length) ph='input'; } };
+        R.tap=(x,y)=>{ if(kind==='pluck'){ if(!spot) return; if(Math.hypot(x-spot.x,y-spot.y)<=14){ fxAt=[spot.x,spot.y]; hit(spot.t<life*.4?2:1); spawn('fx_slash',0,spot.x,spot.y,50,220); spot=null; inp++; } else { R.miss++; hit(0); } return; }
+          if(ph!=='input') return; let hi=-1,bd=1e9; J.forEach(([jx,jy],i)=>{ const dd=Math.hypot(x-jx,y-jy); if(dd<bd){ bd=dd; hi=i; } }); if(bd>18) return;
+          fxAt=[J[hi][0],J[hi][1]]; if(hi===seq[inp]){ hit(2); inp++; if(inp>=seq.length) done(R); } else { R.miss++; hit(0); inp++; if(inp>=seq.length) done(R); } };
+      }
+      return R;
+    };
+    const bRun=(steps,allow)=>{ let i=0, cur=null, missT=0, slide=0, ended=false;
+      const upd=()=>{ S.innerHTML=`<span class="small">Step ${Math.min(i+1,steps.length)} of ${steps.length} · mistakes ${missT}/${allow}</span>`; };
+      const next=()=>{ if(i>=steps.length){ ended=true; return finish(missT<=allow); } slide=1; cur=bStep(steps[i],0,R=>{ missT+=R.miss; i++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); upd(); };
+      step=dt=>{ if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } if(cur&&cur.step) cur.step(dt); };
+      draw=()=>{ bBoard(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); c.restore(); } fx(); };
+      tap=(x,y)=>{ if(slide<=0&&cur&&cur.tap) cur.tap(x,y); };
+      down=(x,y)=>{ if(slide>0||!cur) return; if(cur.down) cur.down(x,y); else if(cur.tap) cur.tap(x,y); };
+      move=(x,y)=>{ if(slide<=0&&cur&&cur.move) cur.move(x,y); }; up=()=>{ if(cur&&cur.up) cur.up(); };
+      next(); };
+    // ---------- BUTCHERING: STATIONS (skin, portion, debone) ----------
+    if(sk==='butch' && o.style==='stations'){ bRun(d>.5?['skin','portion','debone']:['skin','portion'], Math.max(0,Math.round(lerp(4,1,d))+(e>.3?1:0)-(X>.5?1:0))); }
+    // ---------- BUTCHERING: MATCH THE ANIMAL ----------
+    if(sk==='butch' && o.style==='animal'){ const an=o.animal||'boar'; bRun(an==='bird'?['pluck','debone']:an==='fish'?['fillet','portion']:['skin','portion'], Math.max(0,Math.round(lerp(4,1,d))+(e>.3?1:0)-(X>.5?1:0))); }
+    // ---------- BUTCHERING: SLICE IN THE AIR ----------
+    if(sk==='butch' && o.style==='air'){
+      const need=8+Math.round(d*6)+Math.round(X*4), allow=Math.max(1,Math.round(lerp(4,1,d))+(e>.3?1:0)-(X>.5?1:0)), gv=(.00034+d*.00022)*(1+X*.6), boneP=lerp(.22,.4,d)+X*.1, gap=(900-d*380)*(1-X*.35)*(1+e*.3);
+      const P=[]; let t=0, nextL=300, sliced=0, miss=0, drag=false, last=null;
+      const upd=()=>{ S.innerHTML=`<span class="small">Sliced ${sliced} of ${need} · misses ${miss}/${allow}</span>`; }; upd();
+      H.textContent='Swipe through the meat. Leave the rocks alone, they blunt your knife.';
+      const launch=()=>{ const bone=Math.random()<boneP, x=50+Math.random()*200; P.push({x,y:200,vx:(150-x)*.0009+(Math.random()-.5)*.05,vy:-(.30+Math.random()*.06)*(1+d*.25),r:bone?14:15,bone,cut:0,sx:Math.random()*560,sy:Math.random()*200}); };
+      step=dt=>{ t+=dt; nextL-=dt; if(nextL<=0){ launch(); if(d>.5&&Math.random()<.4) launch(); nextL=gap*(0.7+Math.random()*.6); }
+        for(let i=P.length-1;i>=0;i--){ const p=P[i]; p.vy+=gv*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.cut) p.cut+=dt;
+          if(p.y>215){ if(!p.cut&&!p.bone){ miss++; upd(); if(miss>allow) return finish(false); } P.splice(i,1); } else if(p.cut>500) P.splice(i,1); } };
+      draw=()=>{ bBoard(); const b=bImg();
+        for(const p of P){ if(p.bone){ if(!p.cut) mgSprDraw(c,'rock_0',p.x-p.r,p.y-p.r,p.r*2); continue; }
+          if(!b) continue; const halves=p.cut?[-1,1]:[0];
+          for(const s of halves){ const dx=s*(p.cut/18); c.save(); c.beginPath(); if(s===0) c.arc(p.x,p.y,p.r,0,7); else c.arc(p.x+dx,p.y,p.r,s<0?Math.PI/2:-Math.PI/2,s<0?Math.PI*1.5:Math.PI/2); c.clip(); c.drawImage(b,200+p.sx,180+p.sy,120,120,p.x-p.r+dx,p.y-p.r,p.r*2,p.r*2); c.restore(); } }
+        fx(); };
+      down=(x,y)=>{ drag=true; last=[x,y]; }; up=()=>{ drag=false; };
+      move=(x,y)=>{ if(!drag) return; const [ax,ay]=last; last=[x,y];
+        for(const p of P){ if(p.cut) continue; const dx=x-ax, dy=y-ay, L2=dx*dx+dy*dy||1, u=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.y-ay)*dy)/L2)); if(Math.hypot(p.x-(ax+u*dx),p.y-(ay+u*dy))<=p.r){ p.cut=1; fxAt=[p.x,p.y];
+          if(p.bone){ miss++; hit(0); upd(); if(miss>allow) return finish(false); } else { sliced++; hit(2); spawn('fx_slash',0,p.x,p.y,60,240); upd(); if(sliced>=need) return finish(true); } } } };
+    }
+    // ---------- BUTCHERING: CONVEYOR PORTIONS ----------
+    if(sk==='butch' && o.style==='conveyor'){
+      const need=8+Math.round(d*6)+Math.round(X*4), allow=Math.max(1,Math.round(lerp(4,1,d))+(e>.3?1:0)-(X>.5?1:0)), v0=(.04+d*.05)*(1-e*.25)*(1+X*1.1), tol=lerp(Math.max(4,9-d*4+e*7),1.8,X);
+      const S2=[]; let t=0, done_=0, miss=0, nextS=0; const by=112;
+      const upd=()=>{ S.innerHTML=`<span class="small">Portions ${done_} of ${need} · ruined ${miss}/${allow}</span>`; }; upd();
+      H.textContent='Chop as each gold line passes under the cleaver. The belt speeds up.';
+      step=dt=>{ t+=dt; const v=v0*(1+t/14000); nextS-=v*dt; if(nextS<=0){ const w=70+Math.random()*40, n=1+(Math.random()<.5+d*.3?1:0); S2.push({x:-w,w,lines:[...Array(n)].map((_,i)=>(i+1)/(n+1)),cut:[],gone:[]}); nextS=w+30+Math.random()*30; }
+        for(let i=S2.length-1;i>=0;i--){ const s=S2[i]; s.x+=v*dt; s.lines.forEach(u=>{ if(!s.cut.includes(u)&&!s.gone.includes(u)&&s.x+u*s.w>150+tol*1.5){ s.gone.push(u); miss++; fxAt=[150,by]; hit(0); upd(); if(miss>allow) finish(false); } }); if(s.x>W) S2.splice(i,1); } };
+      draw=()=>{ bBoard(); mgFill(c,'track',0,by-28,W,56);
+        for(const s of S2){ bMeat(s.x,by-24,s.w,48); s.cut.forEach(u=>mgSprDraw(c,'cutmark',s.x+u*s.w-12,by-8,24)); s.lines.forEach(u=>{ if(!s.cut.includes(u)&&!s.gone.includes(u)) mgSprDraw(c,'sigil',s.x+u*s.w-7,by-42,14); }); }
+        mgToolDraw(c,4,tt,130,by+30,40,'🔪'); const mk=mgSpr('marker'); if(mk){ c.save(); c.translate(150,by+30); c.rotate(Math.PI); c.drawImage(mk,-8,0,16,16*mk.naturalHeight/mk.naturalWidth); c.restore(); } fx(); };
+      tap=()=>{ let best=null,bd=1e9; for(const s of S2) s.lines.forEach(u=>{ if(s.cut.includes(u)||s.gone.includes(u)) return; const dd=Math.abs(s.x+u*s.w-150); if(dd<bd){ bd=dd; best=[s,u]; } }); fxAt=[150,by];
+        if(best&&bd<=tol){ best[0].cut.push(best[1]); done_++; hit(bd<=tol*.4?2:1); spawn('fx_slash',0,150,by,70,240); upd(); if(done_>=need) finish(true); } else { miss++; hit(0); upd(); if(miss>allow) finish(false); } };
     }
     // ---------- FISHING: tap the bite to set the hook, then keep the ball in the yellow box ----------
     if(sk==='fish'){
@@ -14023,7 +14193,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230042217';   // stamped with a new id on every release
+const BUILD='20261230130259';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
