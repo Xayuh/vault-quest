@@ -6945,6 +6945,11 @@ const MG_HINT = {
   butch:'Tap each cut point before it fades. The center is a perfect cut.',
   fish:'Wait for the bite, then tap to set the hook. Then tap to keep the ball in the yellow box.',
 };
+// how-to plaques show for the first few plays of each game (and each butchering step), then just the start prompt
+const mgCardSeen=k=>{ try{ return +(localStorage.getItem('vq_mgcard_'+k)||0); }catch(_){ return 0; } };
+const mgCardMark=k=>{ try{ localStorage.setItem('vq_mgcard_'+k, mgCardSeen(k)+1); }catch(_){} };
+const MG_CARD_TIMES=3;
+const MG_START_WORDS={ tap:'Tap here to start', taps:'Tap here to start', hold:'Hold here to start', pull:'Hold here, then pull up', drag:'Start your cut here', swipe:'Swipe across to start', circle:'Circle here to start', scoop:'Drag here to start' };
 function mgPlay(sk, o){
   o=o||{}; const d=Math.max(0,Math.min(1,o.d||0)), e=mgEase(sk), tt=mgTool(sk);
   // X: the extreme tier. 0 until difficulty passes 70%, then climbs to 1 at max (tools and skill trees soften it a little)
@@ -7426,9 +7431,17 @@ function mgPlay(sk, o){
         label(cd[0],tx0,top+38,'900 21px system-ui,sans-serif','#ffffff','left');
         label(cd[1],tx0,top+55,'900 12px system-ui,sans-serif','#ffd84a','left');
         c.font='600 11px system-ui,sans-serif'; wrap(howText(),W-tx0-26).forEach((ln,j)=>label(ln,tx0,top+71+j*13,'600 11px system-ui,sans-serif','#fbf1de','left'));
-        c.globalAlpha=.8+.2*Math.sin(clk/220); label('Tap to start',W/2,y0+ph2*.86,'900 13px system-ui,sans-serif','#ffe27a'); c.globalAlpha=1; };
+        c.globalAlpha=.8+.2*Math.sin(clk/220); label('Tap to continue',W/2,y0+ph2*.86,'900 13px system-ui,sans-serif','#ffe27a'); c.globalAlpha=1; };
       // the arrow acts the move out once on the real target
-      const DEMO=1500, cardUp=()=>si===0||phT>=650;   // after a step, the card waits a moment so its Clean! burst shows on the block
+      const DEMO=1500, cardUp=()=>si===0||phT>=650;
+      const START_W={trace:'drag',peel:'pull',chop:'swipe',scrape:'swipe',pry:'hold',steady:'hold',wind:'circle',scoop:'scoop'};
+      let nudgeT=-1e9;
+      const drawStart=()=>{ const dm=cur&&cur.dm&&cur.dm(), hd=mgSpr('hand'), g=START_W[curK]||'tap', nud=clk-nudgeT<400?Math.sin((clk-nudgeT)/30)*4:0, words=dm?(MG_START_WORDS[g]||'Tap here to start'):'Tap to start';
+        if(!cardUp()) return;
+        if(!dm||!hd){ label(words,W/2+nud,Hh/2,'900 18px system-ui,sans-serif','#ffe27a'); return; }
+        const [x,y]=dm.pts[0], cw=hd.naturalWidth/2, ch=hd.naturalHeight, hh=50, hw=hh*cw/ch, lift=6+4*Math.sin(clk/180);
+        c.drawImage(hd,0,0,cw,ch,x-hw*.499+nud,y-hh*.96-lift,hw,hh);
+        const cd=CARD[curK], ty=y-hh-14<16?y+30:y-hh-16, lx=Math.max(70,Math.min(W-70,x)); label(words,lx,ty,'900 15px system-ui,sans-serif','#ffe27a'); if(cd&&cd[1]) label(cd[1].toLowerCase(),lx,ty+15,'800 10px system-ui,sans-serif','#fbf1de'); };   // after a step, the card waits a moment so its Clean! burst shows on the block
       const drawDemo=()=>{ const dm=cur&&cur.dm&&cur.dm(); const mk=mgSpr('marker'); if(!dm||!mk) return; const u=Math.min(1,phT/DEMO), mw=28, mh=mw*mk.naturalHeight/mk.naturalWidth;
         const hd=mgSpr('hand');
         const at=(x,y,rot,press)=>{ c.save(); c.translate(x,y); c.rotate(rot||0);
@@ -7443,13 +7456,15 @@ function mgPlay(sk, o){
       const toolFor=()=>{ if(curK==='wind') return body==='construct'?6:5; if(curK==='pluck') return body==='shell'?7:-1; const t=TOOL[curK]; return t==null?-1:t; };
       const drawTool=()=>{ const im=mgSpr('prep_tools'), t=toolFor(); if(!im||t<0) return; const cs=im.naturalHeight; c.drawImage(im,t*cs,0,cs,cs,222,0,34,34); };
       const next=()=>{ if(si>=steps.length){ ended=true; const ok=missT<=allow; if(stage!=='joint'&&PP&&art('c')){ stage='skinned'; setTimeout(()=>{ stage='joint'; jointI=PP.groups.length; for(const g in gStart) delete gStart[g]; },60); return setTimeout(()=>finish(ok),1000); } return setTimeout(()=>finish(ok),stage==='joint'?650:0); } slide=1; stT=0; const [k,o2]=steps[si];
-        ph='card'; phT=0;
+        ph=mgCardSeen('prep_'+k)<MG_CARD_TIMES?'card':'start'; phT=0;
         if(si>0&&(steps[si-1][0]==='peel'||(steps[si-1][0]==='pluck'&&body==='bird')||(steps[si-1][0]==='pry'&&body==='shell'))) stage='skinned'; curK=k; curO=o2; if(k==='chop'&&PP&&art('c')){ stage='joint'; jointI=0; for(const g in gStart) delete gStart[g]; } cur=STEP[k](o2,m=>{ if(ended) return; if(!m){ pop('Clean!',CX,CY-10,'#ffd84a',true); spawn(mgSpr('fx_perfect')?'fx_perfect':'fx_hits',mgSpr('fx_perfect')?0:1,CX,CY,130,620); } missT+=m; si++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); H.textContent=howText(); H.style.cssText='font-weight:800;font-size:14px;opacity:1;max-width:300px;margin:6px auto 0'; upd(); };
-      step=dt=>{ clk+=dt; if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } if(ph!=='play'){ phT+=dt; if(ph==='demo'&&phT>=DEMO) ph='play'; return; } stT+=dt; if(stT>=LIM&&cur&&!cur.over){ cur.over=1; fxAt=[CX,CY]; hit(0); missT+=2; si++; upd(); if(missT>allow){ ended=true; return finish(false); } return next(); } if(cur&&cur.step) cur.step(dt); };
+      step=dt=>{ clk+=dt; if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } if(ph!=='play'){ phT+=dt; return; } stT+=dt; if(stT>=LIM&&cur&&!cur.over){ cur.over=1; fxAt=[CX,CY]; hit(0); missT+=2; si++; upd(); if(missT>allow){ ended=true; return finish(false); } return next(); } if(cur&&cur.step) cur.step(dt); };
       let lastD=performance.now();
-      draw=()=>{ const nowD=performance.now(), dD=Math.min(50,nowD-lastD); lastD=nowD; board(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); drawTool(); if(ph==='demo') drawDemo(); c.restore(); } if(ph==='card'&&slide<=0&&cardUp()) drawCard(); drawPops(dD); fx(); };
-      tap=(x,y)=>{ if(slide<=0&&cur){ if(ph==='card'){ if(!cardUp()) return; ph=cur.dm&&cur.dm()?'demo':'play'; phT=0; return; } if(ph==='demo') ph='play'; if(cur.tap) cur.tap(x,y); else if(cur.down) cur.down(x,y); } };
-      down=(x,y)=>{ fingX=x; fingY=y; if(slide>0||!cur) return; if(ph==='card'){ if(!cardUp()) return; ph=cur.dm&&cur.dm()?'demo':'play'; phT=0; return; } if(ph==='demo') ph='play'; if(cur.down) cur.down(x,y); else if(cur.tap) cur.tap(x,y); };
+      draw=()=>{ const nowD=performance.now(), dD=Math.min(50,nowD-lastD); lastD=nowD; board(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); drawTool(); if(ph==='start'&&slide<=0) drawStart(); c.restore(); } if(ph==='card'&&slide<=0&&cardUp()) drawCard(); drawPops(dD); fx(); };
+      tap=(x,y)=>{ if(slide<=0&&cur){ if(_gate(x,y)) return; if(cur.tap) cur.tap(x,y); else if(cur.down) cur.down(x,y); } };
+      const _gate=(x,y)=>{ if(ph==='card'){ if(!cardUp()) return true; mgCardMark('prep_'+curK); ph='start'; phT=0; return true; }
+          if(ph==='start'){ if(!cardUp()) return true; const dm=cur.dm&&cur.dm(); if(dm&&Math.hypot(x-dm.pts[0][0],y-dm.pts[0][1])>48){ nudgeT=clk; return true; } ph='play'; POPS.length=0; return !START_W[curK]; } return false; };
+      down=(x,y)=>{ fingX=x; fingY=y; if(slide>0||!cur) return; if(_gate(x,y)) return; if(cur.down) cur.down(x,y); else if(cur.tap) cur.tap(x,y); };
       move=(x,y)=>{ if(fingX!=null){ fingX=x; fingY=y; } if(slide<=0&&ph==='play'&&cur&&cur.move) cur.move(x,y); }; up=()=>{ fingX=null; fingY=null; if(cur&&cur.up) cur.up(); };
       next();
     }
@@ -7819,12 +7834,12 @@ function mgPlay(sk, o){
       mine:['Mining','TAP ON TIME','Tap when the sliding marker is over gold. Green in the middle is perfect.',{g:'tap',pts:[[150,150]]}],
       wood_split:['Woodcutting','TAP ON TIME','Watch the tree fall. Then tap when the arrow reaches the dashed split line.',{g:'tap',pts:[[150,110]]}],
       herb:['Herbalism','HOLD, THEN LET GO','Hold to pull. Let go while the needle is on gold. Green is perfect.',{g:'hold',pts:[[130,112]]}],
-      fish:['Fishing','WAIT, THEN TAP','Wait for a bite, then tap fast. Then tap to keep the ball in the yellow box.',null],   // no hand demo: fishing starts with waiting, not tapping
+      fish:['Fishing','WAIT, THEN TAP','Tap to cast. Wait for a bite, then tap fast. Then tap to keep the ball in the yellow box.',{g:'cast',pts:null}],   // no hand: fishing starts with a cast, then waiting
       alch:['Brewing','TAP ON TIME','Tap when the dial\'s arrow passes the gold. Green is perfect.',{g:'tap',pts:[[258,142]]}],
       smith:['Forging','TAP ON TIME','Strike when the heat needle is on gold. Green is a perfect blow.',{g:'tap',pts:[[150,104]]}],
-      tame_echo:['Contract','WATCH, THEN TAP','Watch which runes light up, then tap them back in the same order.',null] };
+      tame_echo:['Contract','WATCH, THEN TAP','Watch which runes light up, then tap them back in the same order.',{g:'tap',pts:null}] };
     const CDEF=MG_CARDS[ckey]||[o.title||MG_NAME[sk],'',H.textContent||MG_HINT[sk]||'',null];
-    const IN=(sk==='butch'&&(o.style||'prep')==='prep')||o.noIntro?null:{ph:'card',t:0};
+    const IN=(sk==='butch'&&(o.style||'prep')==='prep')||o.noIntro?null:{ph:mgCardSeen(ckey)<MG_CARD_TIMES?'card':'start',t:0};
     if(IN){ H.textContent=CDEF[2]; H.style.cssText='font-weight:800;font-size:14px;opacity:1;max-width:300px;margin:6px auto 0'; }
     const TOOLROW={mine:0,wood:1,fish:2,butch:4}, ICONK={herb:'plant',alch:'ladle',smith:'hammer',tame:'runestone'};
     const drawCardG=()=>{ const pl=mgSpr('card_panel'); c.fillStyle='rgba(20,12,6,.55)'; c.fillRect(0,0,W,Hh); let y0=0, ph2=Hh;
@@ -7834,19 +7849,32 @@ function mgPlay(sk, o){
       lblG('HOW TO PLAY',tx0,top+16,'800 10px system-ui,sans-serif','#f0d8a8','left'); lblG(CDEF[0],tx0,top+38,'900 21px system-ui,sans-serif','#ffffff','left');
       if(CDEF[1]) lblG(CDEF[1],tx0,top+55,'900 12px system-ui,sans-serif','#ffd84a','left');
       wrapG(CDEF[2],W-tx0-26,'600 11px system-ui,sans-serif').forEach((ln,j)=>lblG(ln,tx0,top+71+j*13,'600 11px system-ui,sans-serif','#fbf1de','left'));
-      c.globalAlpha=.8+.2*Math.sin(performance.now()/220); lblG('Tap to start',W/2,y0+ph2*.86,'900 13px system-ui,sans-serif','#ffe27a'); c.globalAlpha=1; };
+      c.globalAlpha=.8+.2*Math.sin(performance.now()/220); lblG('Tap to continue',W/2,y0+ph2*.86,'900 13px system-ui,sans-serif','#ffe27a'); c.globalAlpha=1; };
     const DEMOG=1500;
+    const drawStartG=()=>{ const dm=CDEF[3]||{g:'tap',pts:null}, hd=mgSpr('hand'), now=performance.now(), nud=IN.nudge&&now-IN.nudge<400?Math.sin((now-IN.nudge)/30)*4:0;
+      const words=dm.g==='cast'?'Tap to cast':dm.pts?(MG_START_WORDS[dm.g]||'Tap here to start'):'Tap to start';
+      if(!dm.pts||!hd){ const yy=sk==='tame'?Hh-26:Hh/2; lblG(words,W/2+nud,yy,'900 18px system-ui,sans-serif','#ffe27a'); if(CDEF[1]) lblG(CDEF[1].toLowerCase(),W/2,yy+16,'800 11px system-ui,sans-serif','#fbf1de'); return; }
+      const [x,y]=dm.pts[0], cw=hd.naturalWidth/2, ch=hd.naturalHeight, hh=50, hw=hh*cw/ch, lift=6+4*Math.sin(now/180);
+      if(MG_SPR.ring_gold) mgRing(c,'gold',x,y,7+2*Math.sin(now/180));
+      c.drawImage(hd,0,0,cw,ch,x-hw*.499+nud,y-hh*.96-lift,hw,hh);
+      const ty=y-hh-14<16?y+30:y-hh-16; lblG(words,Math.max(70,Math.min(W-70,x)),ty,'900 15px system-ui,sans-serif','#ffe27a'); if(CDEF[1]) lblG(CDEF[1].toLowerCase(),Math.max(70,Math.min(W-70,x)),ty+15,'800 10px system-ui,sans-serif','#fbf1de'); };
     const drawDemoG=()=>{ const dm=CDEF[3], hd=mgSpr('hand'); if(!dm||!hd) return; const u=Math.min(1,IN.t/DEMOG), cw=hd.naturalWidth/2, ch=hd.naturalHeight, hh=46, hw=hh*cw/ch, [x,y]=dm.pts[0];
       const press=dm.g==='hold'?u>.25:Math.floor(u*3)%2===1, lift=press?0:6+3*Math.sin(performance.now()/120);
       c.drawImage(hd,(press?1:0)*cw,0,cw,ch,x-hw*.499,y-hh*.96-lift,hw,hh); lblG(dm.g==='hold'?'hold':'tap',x,y+16,'900 13px system-ui,sans-serif','#ffd84a'); };
     const drawPopsG=dt=>{ for(let i=POPG.length-1;i>=0;i--){ const p=POPG[i]; p.t+=dt; if(p.t>800){ POPG.splice(i,1); continue; } c.globalAlpha=Math.min(1,(800-p.t)/300); lblG(p.txt,p.x,p.y-p.t*.03,(p.big?'900 15px':'800 12px')+' system-ui,sans-serif',p.col); c.globalAlpha=1; } };
     const pos=ev=>{ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left)*W/r.width,(ev.clientY-r.top)*Hh/r.height]; };
-    ov.addEventListener('pointerdown',ev=>{ if(done||ev.target===qb) return; ev.preventDefault(); if(IN&&IN.ph==='card'){ IN.ph=CDEF[3]?'demo':'play'; IN.t=0; return; } if(IN&&IN.ph==='demo') IN.ph='play'; if(down) down(...pos(ev)); else if(tap) tap(...pos(ev)); });
+    ov.addEventListener('pointerdown',ev=>{ if(done||ev.target===qb) return; ev.preventDefault();
+      if(IN&&IN.ph==='card'){ mgCardMark(ckey); IN.ph='start'; IN.t=0; return; }
+      if(IN&&IN.ph==='start'){ const dm=CDEF[3]||{g:'tap',pts:null}, [px,py]=pos(ev);
+        if(dm.pts&&Math.hypot(px-dm.pts[0][0],py-dm.pts[0][1])>52){ IN.nudge=performance.now(); return; }   // show them where: the hand wiggles
+        IN.ph='play'; if(!['hold','pull','drag','swipe','circle','scoop'].includes(dm.g)) return;   // a starting tap only starts; a hold or drag carries on as the move
+      }
+      if(down) down(...pos(ev)); else if(tap) tap(...pos(ev)); });
     ov.addEventListener('pointermove',ev=>{ if(done||!move||(IN&&IN.ph!=='play')) return; ev.preventDefault(); move(...pos(ev)); });
     ov.addEventListener('pointerup',ev=>{ if(done) return; if(up) up(); });
     ov.addEventListener('pointercancel',()=>{ if(!done && up) up(); });
     const loop=now=>{ if(done) return; const dt=Math.min(50,now-last); last=now; flash=Math.max(0,flash-dt/300); shake=Math.max(0,shake-dt/250);
-      const paused=IN&&IN.ph!=='play'; if(paused){ IN.t+=dt; if(IN.ph==='demo'&&IN.t>=DEMOG) IN.ph='play'; } if(step&&!paused) step(dt); if(draw) draw(); drawFX(dt); if(IN&&IN.ph==='demo') drawDemoG(); if(IN&&IN.ph==='card') drawCardG(); if(box._sd) box._sd.style.visibility=IN&&IN.ph==='card'?'hidden':''; drawPopsG(dt); raf=requestAnimationFrame(loop); };
+      const paused=IN&&IN.ph!=='play'; if(paused) IN.t+=dt; if(step&&!paused) step(dt); if(draw) draw(); drawFX(dt); if(IN&&IN.ph==='start') drawStartG(); if(IN&&IN.ph==='card') drawCardG(); if(box._sd) box._sd.style.visibility=IN&&IN.ph==='card'?'hidden':''; drawPopsG(dt); raf=requestAnimationFrame(loop); };
     raf=requestAnimationFrame(loop);
     if(o.auto) setTimeout(()=>{ if(!done){ st.hits=1; finish(true,'quick'); } }, o.auto);
   });
@@ -14537,7 +14565,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231152656';   // stamped with a new id on every release
+const BUILD='20261231154328';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
