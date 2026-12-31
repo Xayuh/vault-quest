@@ -6844,9 +6844,15 @@ function nodeReady(n){ gathInit(); const t=G.nodes[nodeKey(n)]; return !t || Dat
 // Perfect play: extra yield, better rare finds, bonus XP. "Quick" gives the plain result with no bonus.
 const MG_TOOL = { mine:'pick', wood:'hatchet', fish:'rod', butch:'knife' };
 // Brewing: your cauldron front-wall art (full-scene size, transparent elsewhere) once you make it; until then the scene's own front wall is reused.
+// Brewing: recolor only the brew, using its exact shape cut from your scene (art/mg_brew_mask.webp)
+const MG_BREW_TINT={};
+function mgBrewTint(c,col,alpha,mode){ const m=mgSpr('brew_mask'); if(!m||alpha<=0) return; let cv=MG_BREW_TINT[col];
+  if(!cv){ cv=document.createElement('canvas'); cv.width=m.naturalWidth; cv.height=m.naturalHeight; const x=cv.getContext('2d'); x.drawImage(m,0,0); x.globalCompositeOperation='source-in'; x.fillStyle=col; x.fillRect(0,0,cv.width,cv.height); MG_BREW_TINT[col]=cv; }
+  const W=c.canvas.width/(c.getTransform().a||1), H=c.canvas.height/(c.getTransform().d||1), iw=cv.width, ih=cv.height, sh=Math.min(ih,iw*H/W), sw=sh*W/H;
+  c.save(); c.globalCompositeOperation=mode||'color'; c.globalAlpha=alpha; c.drawImage(cv,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H); c.restore(); }
 const MG_HAS_FRONT=true;   // flip on when art/mgbg_alch_front.webp is installed
 const MG_CAULDRON_FRONT=(()=>{ let im=null; return ()=>{ if(!MG_HAS_FRONT) return null; if(!im){ im=new Image(); im.src='art/mgbg_alch_front.webp?v=1'; } return im.complete&&im.naturalWidth?im:null; }; })();
-const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG_BG[k]=new Image(); im.src=`art/mgbg_${k}.webp?v=`+(k==='alch'?3:k==='mine'||k==='wood'?2:1); }
+const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG_BG[k]=new Image(); im.src=`art/mgbg_${k}.webp?v=`+(k==='alch'?4:k==='mine'||k==='wood'?2:1); }
   if(im.complete && im.naturalWidth){ const ar=W/H, iw=im.naturalWidth, ih=im.naturalHeight; let sw=iw, sh=iw/ar; if(sh>ih){ sh=ih; sw=ih*ar; } c.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H); return true; }
   c.fillStyle=fb; c.fillRect(0,0,W,H); return false; }
 const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
@@ -7640,9 +7646,9 @@ function mgPlay(sk, o){
         v=Math.max(v,0)+IMP; sfx('blip'); };
     }
     // ---------- ring games: ALCHEMY (stir past the sigils) and CONTRACT (lock the runes) ----------
-    if(sk==='alch'&&(o.style==='drop'||o.style==='color')){
+    if(sk==='alch'&&o.style!=='ring'){
       // ---------- BREWING samples: DROP the ingredient / brew COLOR cue (same pot, paddle and front wall) ----------
-      const TAU=Math.PI*2, drop=o.style==='drop', bx=148, by=80, PR=52, RS=.28;
+      const TAU=Math.PI*2, drop=o.style==='drop', bx=148, by=78, PR=50, RS=.36;
       const need=3+Math.round(X*2), allow=X>.5?1:2, spd=(.0022+d*.0012)*(1-e*.35)*(1+X*1.1), arc=(.32-d*.1)*(1+e*.9)*(1-X*.62);
       let a=-Math.PI/2, left=need, slips=0, busy=0, wt=0;
       const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(need-left)}<i>${'◇'.repeat(left)}</i></span> <span class="small">· spills ${slips}/${allow}</span>`; };
@@ -7675,9 +7681,8 @@ function mgPlay(sk, o){
         const zone=()=>{ if(ph!=='pulse') return 0; const u=Math.abs(t/dur-.5)*2; return u<=.26*(1+e*.4)?2:u<=.72?1:0; };   // 2 green, 1 gold
         H.textContent='Stir and watch the brew. Tap when it glows: green is perfect, gold is good. Never tap red.'; upd();
         step=dt=>{ a=(a+spd*.8*dt)%TAU; t+=dt; if(t>=dur){ if(ph==='wait') pulse(); else { if(!red&&!tapped){ fxAt=[bx,by]; hit(0); if(slip()) return; } wait(); } } };
-        draw=()=>{ bubbles(); pot(()=>{ const pu=ph==='pulse', u=pu?1-Math.abs(t/dur-.5)*2:0, z=zone(), col=!pu?'#6a46b8':red?'#ff3a3a':z===2?'#35e04a':z===1?'#ffc62a':'#6a46b8';   // sample tint: the brew rests purple, glows gold, then green
-            c.save(); c.beginPath(); c.ellipse(bx,by+6,82,32,0,0,TAU); c.clip(); c.globalCompositeOperation="color"; c.globalAlpha=.85; c.fillStyle=col; c.fillRect(bx-84,by-28,168,68);
-            if(pu&&z){ c.globalCompositeOperation='lighter'; c.globalAlpha=u*.22; c.fillRect(bx-84,by-28,168,68); } c.restore(); });
+        draw=()=>{ bubbles(); pot(()=>{ const pu=ph==='pulse', u=pu?1-Math.abs(t/dur-.5)*2:0, z=zone(), col=!pu?'#6a46b8':red?'#ff3a3a':z===2?'#35e04a':z===1?'#ffc62a':'#6a46b8';   // the brew rests purple, glows gold, then green
+            mgBrewTint(c,col,.85,'color'); if(pu&&z) mgBrewTint(c,col,u*.22,'lighter'); });
           fx(); };
         tap=()=>{ if(ph==='pulse'&&tapped) return; fxAt=[bx,by-6]; if(ph==='pulse'&&red){ tapped=true; hit(0); slip(); return; }
           const q=zone(); hit(q); if(q){ tapped=true; if(good()) return; wait(); } else if(slip()) return; };
@@ -7910,14 +7915,14 @@ function mgPlay(sk, o){
     }
     // ===== how to play, for every mini game: a card first (nothing moves until you tap), then your hand acts the move out once =====
     // (butchering prep shows its own card before each step)
-    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red'].forEach(k=>mgSpr(k));
+    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','brew_mask'].forEach(k=>mgSpr(k));
     const lblG=(txt,x,y,font,col,align)=>{ c.font=font; c.textAlign=align||'center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(txt,x,y); c.fillStyle=col; c.fillText(txt,x,y); c.textAlign='left'; };
     const wrapG=(txt,maxW,font)=>{ c.font=font; const out=[]; let line=''; String(txt).split(' ').forEach(wd=>{ const t2=line?line+' '+wd:wd; if(c.measureText(t2).width>maxW&&line){ out.push(line); line=wd; } else line=t2; }); if(line) out.push(line); return out; };
     const POPG=[]; const popG=(txt,x,y,col,big)=>POPG.push({txt,x,y,col,big,t:0});
     if(!hitHook) hitHook=q=>{ if(IN&&IN.ph!=='play') return false; popG(q===2?'Perfect!':q===1?'Good':'Miss',fxAt[0],fxAt[1]-18,q===2?'#ffd84a':q===1?'#ffffff':'#ff6a5a',q===2);
       if(q===2&&mgSpr('fx_perfect')){ spawn('fx_perfect',0,fxAt[0],fxAt[1],92,560); return true; } if(q===0&&mgSpr('fx_miss')){ spawn('fx_miss',0,fxAt[0],fxAt[1],78,560); return true; } return false; };
     G2.pop=popG;
-    const ckey=sk==='alch'&&(o.style==='drop'||o.style==='color')?'alch_'+o.style:sk==='wood'?'wood_'+(o.style||'split'):sk==='tame'?'tame_'+(o.style||'maze'):sk==='butch'?'butch_'+(o.style||'prep'):sk;
+    const ckey=sk==='alch'&&o.style!=='ring'?'alch_'+(o.style||'color'):sk==='wood'?'wood_'+(o.style||'split'):sk==='tame'?'tame_'+(o.style||'maze'):sk==='butch'?'butch_'+(o.style||'prep'):sk;
     const MG_CARDS={
       mine:['Mining','TAP ON TIME','Tap when the sliding marker is over gold. Green in the middle is perfect.',{g:'tap',pts:[[150,150]]}],
       wood_split:['Woodcutting','TAP ON TIME','Watch the tree fall. Then tap when the arrow reaches the dashed split line.',{g:'tap',pts:[[150,110]]}],
@@ -14653,7 +14658,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231190802';   // stamped with a new id on every release
+const BUILD='20261231191822';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
