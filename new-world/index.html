@@ -3303,7 +3303,9 @@ async function battleMats(opts, say){
   if(opts.kind==='wild'){
     const f=B.foe[0], d=monDrops(f.sp);
     if(!BEAST_PART(d.mat)) give(d.mat, Math.random()<.3?2:1);
-    addRemains(f.sp,1); got['rm_'+f.sp]=1;
+    if(!SPECIES[f.sp].pet){ addRemains(f.sp,1); got['rm_'+f.sp]=1; }   // tamable creatures are never butchered: they leave no remains
+    else { const X2=SP_PARTS[f.sp]; if(X2) X2.parts.forEach(([k,q])=>{ if(Math.random()<Math.min(.5,q*.35)) give(k,1); });   // tamables leave a shed piece now and then (feather, fur, glob, dust)
+      if(!G.flags.tameNoRemains){ G.flags.tameNoRemains=1; await say(['Tamable creatures leave no remains. Gorran won\'t butcher a creature that could have been someone\'s partner.','Sometimes they leave a shed feather, a tuft of fur or a bit of dust behind instead.']); } }
     if(Math.random()*100<RARE_PCT){ addItem(d.rare,1); playJingle('tame'); await say(`✨ Rare drop! The ${SPECIES[f.sp].n} left behind a ${ITEMS[d.rare].n}!`); }
     if(tb('herbFind') && Math.random()<.5) give('herb',1);
     if(Math.random()<.08) give('crystal',1);
@@ -4982,7 +4984,7 @@ const PART_GROUP = k => MATS[k]&&MATS[k].meat ? 'meat' : k==='hide'||k==='prime'
 const PART_GROUPS = [['all','Everything'],['meat','Meat'],['hide','Hides'],['bone','Bones'],['trophy','Horns, scales, fangs, feathers']];
 function remainsKey(sp){ const k='rm_'+sp; if(!MATS[k]){ const S=SPECIES[sp]; MATS[k]={ n:`${S?S.n.replace(/^Wild /,''):sp} Remains`, c:'#a07060', emo:'🦴', remains:sp }; } return k; }
 function addRemains(sp,n){ addMat(remainsKey(sp), n||1); }
-function remainsInit(){ craftInit(); Object.keys(G.mats).forEach(k=>{ if(k.startsWith('rm_')) remainsKey(k.slice(3)); }); return Object.keys(G.mats).filter(k=>k.startsWith('rm_')&&G.mats[k]>0); }
+function remainsInit(){ craftInit(); Object.keys(G.mats).forEach(k=>{ if(k.startsWith('rm_')){ const sp=k.slice(3); if(SPECIES[sp]&&SPECIES[sp].pet){ delete G.mats[k]; return; } remainsKey(sp); } }); /* old remains of tamables are dropped */ return Object.keys(G.mats).filter(k=>k.startsWith('rm_')&&G.mats[k]>0); }
 function remainsParts(sp){
   if(sp.startsWith('an_')){ const A=ANIMALS[sp.slice(3)]; return A?A.drop.map(([k,q])=>[k,q]):[]; }
   const S=SPECIES[sp]; if(!S) return [['bone',1]]; const i=S.fam?Math.max(0,S.fam.indexOf(sp)):0, X=SP_PARTS[sp];
@@ -4996,25 +4998,25 @@ Object.assign(MATS, {
   cinderscale: { n:'Cinder Scale',   c:'#ff7a3a', emo:'🔥', v:40,  d:'Still warm. Embrik kin shed them like sparks.' },
   moltenheart: { n:'Molten Heart',   c:'#ff3a1a', emo:'❤️‍🔥', v:400, d:'A fire that never went out. Only the oldest flame beasts carry one.' },
   slimejelly:  { n:'Slime Jelly',    c:'#6ad0ff', emo:'💧', v:20,  d:'Wobbly, cool and faintly sweet. Do not eat.' },
-  royalgel:    { n:'Royal Gel',      c:'#c08aff', emo:'👑', v:350, d:'The crowned core of a Bigger Slime. It hums.' },
+  royalgel:    { n:'Royal Gel',      c:'#c08aff', emo:'👑', v:350, d:'A rare glob a Bigger Slime sloughs off when it retreats. It hums.' },
   boggland:    { n:'Bog Gland',      c:'#7aa040', emo:'🫧', v:35,  d:'A swollen marsh gland full of bitter venom.' },
   moonplume:   { n:'Moonlit Plume',  c:'#c8d8ff', emo:'🪶', v:60,  d:'Silver owl feathers that glow faintly at night.' },
   staticfur:   { n:'Static Fur',     c:'#ffe04a', emo:'⚡', v:55,  d:'It crackles when you touch it. Every time.' },
   galefeather: { n:'Gale Feather',   c:'#a0e0e8', emo:'🌪️', v:50,  d:'Light enough to ride the wind on its own.' },
-  leatherwing: { n:'Leather Wing',   c:'#5a3a4a', emo:'🦇', v:30,  d:'Thin, tough bat-wing membrane.' },
-  crimsonvein: { n:'Crimson Vein',   c:'#d0204a', emo:'🩸', v:320, d:'A blood-red vein that still pulses faintly.' },
+  leatherwing: { n:'Dusk Down',      c:'#5a3a4a', emo:'🦇', v:30,  d:'Soft dark fluff that bats shed in a scuffle.' },
+  crimsonvein: { n:'Crimson Dust',   c:'#d0204a', emo:'🩸', v:320, d:'Blood-red dust shaken from a crimson bat\'s wings. It still pulses faintly.' },
   goblintusk:  { n:'Goblin Tusk',    c:'#c8b070', emo:'🦷', v:30,  d:'Yellowed, chipped, and somehow still smug.' },
   spidersilk:  { n:'Spider Silk',    c:'#e8e8f0', emo:'🕸️', v:45,  d:'A spool of Fangweb thread, strong as wire.' },
   carapace:    { n:'Crab Carapace',  c:'#d05a3a', emo:'🦀', v:40,  d:'A curved slab of shell that could stop a blade.' },
-  wispember:   { n:'Wisp Ember',     c:'#8aa0ff', emo:'🕯️', v:70,  d:'The little blue flame from inside a living lantern.' },
+  wispember:   { n:'Wisp Ember',     c:'#8aa0ff', emo:'🕯️', v:70,  d:'A little blue spark that flies off a living lantern.' },
   geodecore:   { n:'Geode Core',     c:'#b07ad8', emo:'💜', v:80,  d:'Crack a stone beast open and crystal grows inside.' },
   ectoplasm:   { n:'Ectoplasm',      c:'#9ae8c0', emo:'👻', v:65,  d:'Cold, glowing goo that ghosts leave behind.' },
-  mimictongue: { n:'Mimic Tongue',   c:'#e06a8a', emo:'👅', v:90,  d:'Long, sticky, and greedy. It still twitches near gold.' },
-  pixiewing:   { n:'Pixie Wing',     c:'#f0a0e8', emo:'🧚', v:75,  d:'A rainbow wing that sheds glittering dust.' },
+  mimictongue: { n:'Mimic Lure',     c:'#e06a8a', emo:'👅', v:90,  d:'The sticky bait a mimic spits out when it flees. It twitches near gold.' },
+  pixiewing:   { n:'Pixie Dust',     c:'#f0a0e8', emo:'🧚', v:75,  d:'Glittering rainbow dust shed from a pixie\'s wings.' },
   rimeplume:   { n:'Rime Plume',     c:'#9ad8ff', emo:'❄️', v:60,  d:'Frost-tipped feathers that never melt.' },
   dragonscale: { n:'Dragon Scale',   c:'#d8a040', emo:'🐲', v:500, d:'Hard as steel, warm as a hearth. Rare beyond price.' },
   moonpelt:    { n:'Moon Pelt',      c:'#9aa0c8', emo:'🐺', v:70,  d:'Silver-grey wolf fur that bristles under a full moon.' },
-  aegisscute:  { n:'Aegis Scute',    c:'#c8b890', emo:'🛡️', v:55,  d:'A hard bony plate from a guard hound\'s shoulders.' },
+  aegisscute:  { n:'Aegis Scute',    c:'#c8b890', emo:'🛡️', v:55,  d:'A hard plate a guard hound sheds as its armor grows.' },
   gazerlens:   { n:'Gazer Lens',     c:'#e8d070', emo:'👁️', v:85,  d:'A clear, staring lens. It still seems to follow you.' },
   brasscog:    { n:'Brass Cog',      c:'#c8963a', emo:'⚙️', v:60,  d:'A warm, ticking gear from a Cogsentry\'s chest.' },
   imphorn:     { n:'Imp Horn',       c:'#a03a3a', emo:'😈', v:45,  d:'A little curled horn, hot to the touch and full of spite.' },
@@ -13752,6 +13754,8 @@ Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; con
 });
 
 const NEWS = [
+  { id:'2026-12-31-tamables', date:'Dec 31, 2026', title:'Tamable creatures are never butchered',
+    body:'• Tamable creatures (the ones marked TAMABLE in battle) no longer leave Remains, and Gorran won\'t butcher them. Any tamable remains you were carrying have been removed.\n• Instead, a beaten tamable sometimes leaves a shed piece behind: Slime Jelly, Royal Gel, Moonlit Plume, Static Fur, Rime Plume, Aegis Scute, Wisp Ember, and the renamed Dusk Down (was Leather Wing), Crimson Dust (was Crimson Vein), Mimic Lure (was Mimic Tongue) and Pixie Dust (was Pixie Wing).\n• Hunted animals and the untamable monsters (goblins, bog beasts, skeletons, stone giants, spiders, eyes and the rest) still leave Remains as before.' },
   { id:'2026-12-08-outpost', date:'Dec 8, 2026', title:'Guild Outpost, tavern, stables and the Guild ID',
     body:'Hearthvale has room to breathe!\n\n• GUILD OUTPOST: The big Guild Hall has moved north to Lumenhold (Sylvaris, Lower Terraces). Hearthvale now has a small Guild Outpost where Receptionist Juniper registers new adventurers and posts the bounties sent down from the main hall.\n• GUILD ID CARD: Every adventurer must register. You get a Guild ID card with your portrait, party and rank, and points to the next rank. Ask the receptionist, or tap your name card in the Menu.\n• THE HEARTH & HOUND: Cook Marta, Veteran Hask and Registrar Tobin (party founding and guild rooms) now work out of the new tavern. Butcher Gorran has a yard beside the outpost.\n• STABLES: Every town has a stable. Coachmen drive you to any town you have visited, nearest first, for a fare.\n• The crafting guilds and the four factions are in the Lumenhold Guild Hall.' },
   { id:'2026-12-08-butcher', date:'Dec 8, 2026', title:'Remains, the Butcher, and Mining',
@@ -14672,7 +14676,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231220156';   // stamped with a new id on every release
+const BUILD='20261231221810';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
