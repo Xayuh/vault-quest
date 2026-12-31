@@ -6974,7 +6974,7 @@ function mgPlay(sk, o){
       st.hits=1; finish(true,'quick'); };
     const judge=(v,lo,w)=>{ if(v<lo||v>lo+w) return 0; const m=lo+w/2, pw=w*.34; return Math.abs(v-m)<=pw/2?2:1; };
     let hitHook=null;
-    const hit=q=>{ if(hitHook) hitHook(q); spawn('fx_hits', q===2?1:q===1?0:2, fxAt[0], fxAt[1], q===2?84:70); if(q===2){ st.hits++; st.perf++; flash=1; flashC='#ffd84a'; sfx('coin'); } else if(q===1){ st.hits++; flash=1; flashC='#ffffff'; sfx(sk==='herb'?'pluck':'pick'); } else { st.miss++; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); } };
+    const hit=q=>{ const own=hitHook?hitHook(q):false; if(!own) spawn('fx_hits', q===2?1:q===1?0:2, fxAt[0], fxAt[1], q===2?84:70); if(q===2){ st.hits++; st.perf++; flash=1; flashC='#ffd84a'; sfx('coin'); } else if(q===1){ st.hits++; flash=1; flashC='#ffffff'; sfx(sk==='herb'?'pluck':'pick'); } else { st.miss++; shake=1; flash=1; flashC='#ff5a4a'; sfx('break'); } };
     const pips=(hp,max,sw)=>{ S.innerHTML=(max?`<span class="mg-hp">${'◆'.repeat(Math.max(0,hp))}<i>${'◇'.repeat(Math.max(0,max-hp))}</i></span>`:'')+(sw!=null?` <span class="small">· ${sw} left</span>`:''); };
     const fx=()=>{ if(mgSpr('fx_hits')) return; if(flash>0){ c.fillStyle=flashC; c.globalAlpha=flash*.25; c.fillRect(0,0,W,Hh); c.globalAlpha=1; } };
     let G2={}, tap=null, down=null, up=null, move=null, draw=null, step=null;
@@ -7253,7 +7253,14 @@ function mgPlay(sk, o){
         // drag along the rings without slipping off the line
         trace:(o2,done)=>{ const N=o2.n||(6+Math.round(d*3)), tol=lerp(Math.max(7,15-d*6+e*8),3.4,X), T=(o2.T||7000)*(1-d*.25)*(1+e*.4)*(1-X*.35), pts=pathAround(N,o2.path);
           let k=0, drag=false, miss=0, t=0;
-          return { dm:()=>({g:'drag',pts:pts.slice(k,k+4)}), hint:o2.hint, draw:()=>{ carcass(); pts.forEach(([x,y],i)=>{ if(i<k) mgSprDraw(c,'cutmark',x-11,y-6,22); else mgRing(c,i===k?'gold':'silver',x,y,i===k?9:6); }); bar(1-t/T); },
+          return { dm:()=>({g:'drag',pts:pts.slice(k,k+4)}), hint:o2.hint, draw:()=>{ carcass();
+              // the cut line: dashed where it still has to go (marching the way to cut), solid where it is already cut
+              const line=(a,b2)=>{ if(b2-a<1) return; c.beginPath(); c.moveTo(pts[a][0],pts[a][1]); for(let j=a+1;j<=b2;j++){ const [x0,y0]=pts[j-1],[x1,y1]=pts[j]; c.quadraticCurveTo(x0,y0,(x0+x1)/2,(y0+y1)/2); } c.lineTo(pts[b2][0],pts[b2][1]); c.stroke(); };
+              c.save(); c.lineCap='round'; c.lineJoin='round';
+              if(k>0){ c.strokeStyle='rgba(40,10,6,.85)'; c.lineWidth=5; line(0,Math.min(k,N-1)); c.strokeStyle='#c2402e'; c.lineWidth=2.5; line(0,Math.min(k,N-1)); }
+              if(k<N){ const a=Math.max(0,k-1); c.setLineDash([7,6]); c.lineDashOffset=-clk/45; c.strokeStyle='rgba(30,16,6,.9)'; c.lineWidth=5; line(a,N-1); c.strokeStyle='#fff3d6'; c.lineWidth=2.6; line(a,N-1); c.setLineDash([]);
+                const [sx,sy]=pts[k]; mgRing(c,'gold',sx,sy,8+Math.sin(clk/160)*1.5); const [ex,ey]=pts[N-1]; if(k<N-1) mgRing(c,'silver',ex,ey,5); }
+              c.restore(); bar(1-t/T); },
             step:dt=>{ t+=dt; if(t>=T) done(miss+(N-k)); },
             down:(x,y)=>{ drag=true; },
             move:(x,y)=>{ if(!drag||k>=N) return; const [px,py]=pts[k]; if(Math.hypot(x-px,y-py)<=tol){ k++; spawn(o2.fx||'fx_slash',0,px,py,40,220); if(k>=N) done(miss); return; }
@@ -7374,7 +7381,7 @@ function mgPlay(sk, o){
       const LIM=(13000-d*3000)*(1+e*.4)*(1-X*.3); let stT=0;   // every step has a time limit; running out costs two mistakes
       const upd=()=>{ S.innerHTML=`<span class="small">${(SPECIES[sp]||{n:'Remains'}).n.replace(/^Wild /,'')} · step ${Math.min(si+1,steps.length)} of ${steps.length} · mistakes ${missT}/${allow}</span>`; };
       // what each step asks of you, in plain words (shown on the step card and under the board)
-      const CARD={ trace:['Cut','DRAG','Put your finger on the gold ring and slide through each ring in order without lifting.'],
+      const CARD={ trace:['Cut','DRAG ALONG THE LINE','Put your finger on the gold ring and follow the dashed line to the end without lifting.'],
         peel:['Skin','HOLD AND PULL UP','Press and pull upward at a steady speed. Keep the needle on the right in the green.'],
         pluck:body==='shell'?['Pick out','TAP','Tap each spot before its green ring shrinks away.']:['Pluck','TAP','Tap each spot before its green ring shrinks away.'],
         chop:['Joint','TAP ON TIME','Tap the joint when the shrinking green ring reaches the gold ring.'],
@@ -7389,25 +7396,31 @@ function mgPlay(sk, o){
       function curPlume(){ return !!(curO&&curO.plume); }
       let ph='play', phT=0, curK=null, curO=null; const POPS=[];
       const pop=(txt,x,y,col,big)=>POPS.push({txt,x,y,col,big,t:0});
-      hitHook=q=>{ if(ph!=='play') return; pop(q===2?'Perfect!':q===1?'Good':'Miss',fxAt[0],fxAt[1]-16,q===2?'#ffd84a':q===1?'#ffffff':'#ff6a5a',q===2); };
+      hitHook=q=>{ if(ph!=='play') return false; pop(q===2?'Perfect!':q===1?'Good':'Miss',fxAt[0],fxAt[1]-16,q===2?'#ffd84a':q===1?'#ffffff':'#ff6a5a',q===2);
+        if(q===2&&mgSpr('fx_perfect')){ spawn('fx_perfect',0,fxAt[0],fxAt[1],92,560); return true; } if(q===0&&mgSpr('fx_miss')){ spawn('fx_miss',0,fxAt[0],fxAt[1],78,560); return true; } return false; };
       const wrap=(txt,maxW)=>{ const out=[]; let line=''; txt.split(' ').forEach(wd=>{ const t2=line?line+' '+wd:wd; if(c.measureText(t2).width>maxW&&line){ out.push(line); line=wd; } else line=t2; }); if(line) out.push(line); return out; };
       const label=(txt,x,y,font,col,align)=>{ c.font=font; c.textAlign=align||'center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(txt,x,y); c.fillStyle=col; c.fillText(txt,x,y); };
       const drawPops=dt=>{ for(let i=POPS.length-1;i>=0;i--){ const p=POPS[i]; p.t+=dt; if(p.t>800){ POPS.splice(i,1); continue; } c.globalAlpha=Math.min(1,(800-p.t)/300); label(p.txt,p.x,p.y-p.t*.03,(p.big?'900 15px':'800 12px')+' system-ui,sans-serif',p.col); c.globalAlpha=1; } };
       const howText=()=>{ const cd=CARD[curK]||['Prep','',(curO&&curO.hint)||'']; return cd[2]+(curK==='pluck'&&curPlume()?' Hold the gold plume until its bar fills.':''); };
-      const drawCard=()=>{ const cd=CARD[curK]||['Prep','',(curO&&curO.hint)||'']; c.fillStyle='rgba(28,16,8,.80)'; c.fillRect(0,0,W,Hh);
-        const im=mgSpr('prep_tools'), t=toolFor(); let tx0=20; if(im&&t>=0){ const cs=im.naturalHeight; c.drawImage(im,t*cs,0,cs,cs,14,42,70,70); tx0=96; }
-        label('STEP '+(si+1)+' OF '+steps.length,tx0,30,'800 10px system-ui,sans-serif','#d8c4a0','left');
-        label(cd[0],tx0,54,'900 22px system-ui,sans-serif','#ffffff','left');
-        label(cd[1],tx0,74,'900 12px system-ui,sans-serif','#ffd84a','left');
-        c.font='600 11px system-ui,sans-serif'; wrap(howText(),W-tx0-14).forEach((ln,j)=>label(ln,tx0,92+j*14,'600 11px system-ui,sans-serif','#f4ead8','left'));
-        c.globalAlpha=.6+.4*Math.sin(clk/220); label('Tap to start',W/2,Hh-14,'800 12px system-ui,sans-serif','#ffd84a'); c.globalAlpha=1; };
+      const drawCard=()=>{ const cd=CARD[curK]||['Prep','',(curO&&curO.hint)||'']; const pl=mgSpr('card_panel'); c.fillStyle='rgba(20,12,6,.55)'; c.fillRect(0,0,W,Hh);
+        let y0=0, ph2=Hh; if(pl){ ph2=W*pl.naturalHeight/pl.naturalWidth; y0=(Hh-ph2)/2; c.drawImage(pl,0,y0,W,ph2); } else { c.fillStyle='rgba(28,16,8,.80)'; c.fillRect(0,0,W,Hh); }
+        const top=y0+ph2*.15;   // the plaque's inner panel
+        const im=mgSpr('prep_tools'), t=toolFor(); let tx0=28; if(im&&t>=0){ const cs=im.naturalHeight; c.drawImage(im,t*cs,0,cs,cs,24,top+16,64,64); tx0=98; }
+        label('STEP '+(si+1)+' OF '+steps.length,tx0,top+16,'800 10px system-ui,sans-serif','#f0d8a8','left');
+        label(cd[0],tx0,top+38,'900 21px system-ui,sans-serif','#ffffff','left');
+        label(cd[1],tx0,top+55,'900 12px system-ui,sans-serif','#ffd84a','left');
+        c.font='600 11px system-ui,sans-serif'; wrap(howText(),W-tx0-26).forEach((ln,j)=>label(ln,tx0,top+71+j*13,'600 11px system-ui,sans-serif','#fbf1de','left'));
+        c.globalAlpha=.8+.2*Math.sin(clk/220); label('Tap to start',W/2,y0+ph2*.86,'900 13px system-ui,sans-serif','#ffe27a'); c.globalAlpha=1; };
       // the arrow acts the move out once on the real target
-      const DEMO=1500;
+      const DEMO=1500, cardUp=()=>si===0||phT>=650;   // after a step, the card waits a moment so its Clean! burst shows on the block
       const drawDemo=()=>{ const dm=cur&&cur.dm&&cur.dm(); const mk=mgSpr('marker'); if(!dm||!mk) return; const u=Math.min(1,phT/DEMO), mw=28, mh=mw*mk.naturalHeight/mk.naturalWidth;
-        const at=(x,y,rot,press)=>{ c.save(); c.translate(x,y); c.rotate(rot||0); c.drawImage(mk,-mw/2,-mh-(press?2:10+5*Math.sin(clk/120)),mw,mh); c.restore(); };
+        const hd=mgSpr('hand');
+        const at=(x,y,rot,press)=>{ c.save(); c.translate(x,y); c.rotate(rot||0);
+          if(hd){ const cw=hd.naturalWidth/2, ch=hd.naturalHeight, hh=46, hw=hh*cw/ch, lift=press?0:6+3*Math.sin(clk/120); c.drawImage(hd,(press?1:0)*cw,0,cw,ch,-hw*.499,-hh*.96-lift,hw,hh); }
+          else c.drawImage(mk,-mw/2,-mh-(press?2:10+5*Math.sin(clk/120)),mw,mh); c.restore(); };
         const P2=dm.pts; let x,y;
         if(dm.g==='drag'){ const L=P2.length-1, f=Math.min(.999,u*1.15)*L, k2=Math.floor(f), r=f-k2; x=P2[k2][0]+(P2[k2+1][0]-P2[k2][0])*r; y=P2[k2][1]+(P2[k2+1][1]-P2[k2][1])*r; at(x,y,0,true); label('drag',x,y+14,'900 13px system-ui,sans-serif','#ffd84a'); }
-        else if(dm.g==='pull'){ const r=(u*2)%1; x=P2[0][0]; y=P2[0][1]+(P2[1][1]-P2[0][1])*r; at(x,y+10,Math.PI,true); label('pull up',x+26,y+4,'900 13px system-ui,sans-serif','#ffd84a','left'); }
+        else if(dm.g==='pull'){ const r=(u*2)%1; x=P2[0][0]; y=P2[0][1]+(P2[1][1]-P2[0][1])*r; at(x,y,hd?0:Math.PI,true); label('pull up',x+26,y+4,'900 13px system-ui,sans-serif','#ffd84a','left'); }
         else if(dm.g==='circle'){ const a=u*Math.PI*4; x=P2[0][0]+Math.cos(a)*40; y=P2[0][1]+Math.sin(a)*40; at(x,y,0,true); label('circle',P2[0][0],P2[0][1]+4,'900 13px system-ui,sans-serif','#ffd84a'); }
         else { [x,y]=P2[0]; const press=dm.g==='hold'?u>.25:dm.g==='taps'?Math.floor(u*6)%2===1:Math.floor(u*3)%2===1; at(x,y,0,press); label(dm.g==='hold'?'hold':dm.g==='taps'?'tap tap':'tap',x,y+18,'900 13px system-ui,sans-serif','#ffd84a'); } };
       const TOOL={trace:0,peel:0,chop:0,order:0,scrape:1,pry:2,crack:3,steady:4,core:7};
@@ -7415,17 +7428,17 @@ function mgPlay(sk, o){
       const drawTool=()=>{ const im=mgSpr('prep_tools'), t=toolFor(); if(!im||t<0) return; const cs=im.naturalHeight; c.drawImage(im,t*cs,0,cs,cs,222,0,34,34); };
       const next=()=>{ if(si>=steps.length){ ended=true; const ok=missT<=allow; if(stage!=='joint'&&PP&&art('c')){ stage='skinned'; setTimeout(()=>{ stage='joint'; jointI=PP.groups.length; for(const g in gStart) delete gStart[g]; },60); return setTimeout(()=>finish(ok),1000); } return setTimeout(()=>finish(ok),stage==='joint'?650:0); } slide=1; stT=0; const [k,o2]=steps[si];
         ph='card'; phT=0;
-        if(si>0&&(steps[si-1][0]==='peel'||(steps[si-1][0]==='pluck'&&body==='bird')||(steps[si-1][0]==='pry'&&body==='shell'))) stage='skinned'; curK=k; curO=o2; if(k==='chop'&&PP&&art('c')){ stage='joint'; jointI=0; for(const g in gStart) delete gStart[g]; } cur=STEP[k](o2,m=>{ if(ended) return; if(!m){ pop('Clean!',CX,158,'#ffd84a',true); spawn('fx_hits',1,CX,CY,110,420); } missT+=m; si++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); H.textContent=howText(); H.style.cssText='font-weight:800;font-size:14px;opacity:1;max-width:300px;margin:6px auto 0'; upd(); };
+        if(si>0&&(steps[si-1][0]==='peel'||(steps[si-1][0]==='pluck'&&body==='bird')||(steps[si-1][0]==='pry'&&body==='shell'))) stage='skinned'; curK=k; curO=o2; if(k==='chop'&&PP&&art('c')){ stage='joint'; jointI=0; for(const g in gStart) delete gStart[g]; } cur=STEP[k](o2,m=>{ if(ended) return; if(!m){ pop('Clean!',CX,CY-10,'#ffd84a',true); spawn(mgSpr('fx_perfect')?'fx_perfect':'fx_hits',mgSpr('fx_perfect')?0:1,CX,CY,130,620); } missT+=m; si++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); H.textContent=howText(); H.style.cssText='font-weight:800;font-size:14px;opacity:1;max-width:300px;margin:6px auto 0'; upd(); };
       step=dt=>{ clk+=dt; if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } if(ph!=='play'){ phT+=dt; if(ph==='demo'&&phT>=DEMO) ph='play'; return; } stT+=dt; if(stT>=LIM&&cur&&!cur.over){ cur.over=1; fxAt=[CX,CY]; hit(0); missT+=2; si++; upd(); if(missT>allow){ ended=true; return finish(false); } return next(); } if(cur&&cur.step) cur.step(dt); };
       let lastD=performance.now();
-      draw=()=>{ const nowD=performance.now(), dD=Math.min(50,nowD-lastD); lastD=nowD; board(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); drawTool(); if(ph==='demo') drawDemo(); c.restore(); } if(ph==='card'&&slide<=0) drawCard(); drawPops(dD); fx(); };
-      tap=(x,y)=>{ if(slide<=0&&cur){ if(ph==='card'){ ph=cur.dm&&cur.dm()?'demo':'play'; phT=0; return; } if(ph==='demo') ph='play'; if(cur.tap) cur.tap(x,y); else if(cur.down) cur.down(x,y); } };
-      down=(x,y)=>{ if(slide>0||!cur) return; if(ph==='card'){ ph=cur.dm&&cur.dm()?'demo':'play'; phT=0; return; } if(ph==='demo') ph='play'; if(cur.down) cur.down(x,y); else if(cur.tap) cur.tap(x,y); };
+      draw=()=>{ const nowD=performance.now(), dD=Math.min(50,nowD-lastD); lastD=nowD; board(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); drawTool(); if(ph==='demo') drawDemo(); c.restore(); } if(ph==='card'&&slide<=0&&cardUp()) drawCard(); drawPops(dD); fx(); };
+      tap=(x,y)=>{ if(slide<=0&&cur){ if(ph==='card'){ if(!cardUp()) return; ph=cur.dm&&cur.dm()?'demo':'play'; phT=0; return; } if(ph==='demo') ph='play'; if(cur.tap) cur.tap(x,y); else if(cur.down) cur.down(x,y); } };
+      down=(x,y)=>{ if(slide>0||!cur) return; if(ph==='card'){ if(!cardUp()) return; ph=cur.dm&&cur.dm()?'demo':'play'; phT=0; return; } if(ph==='demo') ph='play'; if(cur.down) cur.down(x,y); else if(cur.tap) cur.tap(x,y); };
       move=(x,y)=>{ if(slide<=0&&ph==='play'&&cur&&cur.move) cur.move(x,y); }; up=()=>{ if(cur&&cur.up) cur.up(); };
       next();
     }
     // ===== BUTCHERING SAMPLES (stand-ins: the board and meat are cut from your butchering scene, the fish and rings are your art) =====
-    if(sk==='butch'){ mgBlockDraw({drawImage(){}},1,1); mgSpr('prep_tools'); }
+    if(sk==='butch'){ mgBlockDraw({drawImage(){}},1,1); ['prep_tools','hand','card_panel','fx_perfect','fx_miss'].forEach(k=>mgSpr(k)); }
     if(sk==='butch' && !MG_BG.butch){ MG_BG.butch=new Image(); MG_BG.butch.src='art/mgbg_butch.webp?v=1'; }
     const bImg=()=>{ const b=MG_BG.butch; return b&&b.complete&&b.naturalWidth?b:null; };
     const bBoard=()=>{ const b=bImg(); if(mgBlockDraw(c,W,Hh)) return; if(b) c.drawImage(b,0,470,270,170,0,0,W,Hh); else { c.fillStyle='#6a4a30'; c.fillRect(0,0,W,Hh); } };
@@ -14472,7 +14485,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231131708';   // stamped with a new id on every release
+const BUILD='20261231145607';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
