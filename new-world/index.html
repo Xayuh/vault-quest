@@ -7420,7 +7420,7 @@ function mgPlay(sk, o){
             tap:(x,y)=>{ fxAt=[p[0],p[1]]; if(!mv && Math.hypot(x-p[0],y-p[1])<=16){ got++; hit(2); spawn('fx_hits',1,p[0],p[1],60,320); if(got>=n) return done(miss); pick2(); } else { miss++; hit(0); pick2(); } } }; },
         // keep your finger on it while it drifts until the bar fills
         // people-shaped: see them lying there, cut to black, and a white bubble tells what you take. Tap on time for a clean removal.
-        tell:(o2,done)=>{ let t=0, x=Math.random(), dir=1, hitT=-1, q=null; const c0=.15+Math.random()*.7, spd=(.0007+d*.0009)*(1+X*1.2)*(1-e*.3), Wz=Math.max(.05,lerp(.34,.14,d)*(1+e*.5)*(1-X*.6)), IN0=o2.first?1300:500;
+        tell:(o2,done)=>{ if(o2.mode==='flick'||o2.mode==='saw') return tellPlus(o2,done); let t=0, x=Math.random(), dir=1, hitT=-1, q=null; const c0=.15+Math.random()*.7, spd=(.0007+d*.0009)*(1+X*1.2)*(1-e*.3), Wz=Math.max(.05,lerp(.34,.14,d)*(1+e*.5)*(1-X*.6)), IN0=o2.first?1300:500;
           return { dm:()=>null, hint:'Tap when the marker is on gold. Green is a clean cut.', draw:()=>{
               if(o2.first&&t<IN0){ carcass(); c.fillStyle='#000'; c.globalAlpha=Math.max(0,Math.min(1,(t-800)/500)); c.fillRect(0,0,W,Hh); c.globalAlpha=1; return; }
               c.fillStyle='#000'; c.fillRect(0,0,W,Hh); const f=Math.min(1,(t-IN0)/300); c.globalAlpha=f;
@@ -7455,6 +7455,42 @@ function mgPlay(sk, o){
             tap:(x,y)=>{ if(ph!=='input') return; let hi=-1,bd=1e9; J.forEach(([jx,jy],i)=>{ const dd=Math.hypot(x-jx,y-jy); if(dd<bd){ bd=dd; hi=i; } }); if(bd>18) return; fxAt=J[hi];
               if(hi===seq[inp]){ hit(2); spawn('fx_slash',0,J[hi][0],J[hi][1],50,220); } else { miss++; hit(0); } inp++; if(inp>=seq.length) done(miss); } }; },
       };
+
+      // ----- salvage samples: shared black screen + word bubble -----
+      const bubble=(line,f,narrow)=>{ c.fillStyle='#000'; c.fillRect(0,0,W,Hh); c.globalAlpha=f; const bx2=narrow?10:18, by2=12, bw=narrow?W-62:W-36, bh=58; c.fillStyle='#fff'; c.beginPath(); c.roundRect(bx2,by2,bw,bh,14); c.fill(); c.beginPath(); c.moveTo(bx2+40,by2+bh); c.lineTo(bx2+52,by2+bh+10); c.lineTo(bx2+62,by2+bh); c.fill();
+        c.fillStyle='#1a1208'; c.font='800 12px system-ui,sans-serif'; c.textAlign='left'; const L=wrap(line,bw-26); L.forEach((ln,i)=>c.fillText(ln,bx2+13,by2+20+i*16-(L.length-1)*3)); c.globalAlpha=1; };
+      const ICON_OK=k=>MG_I3.includes(k)||MG_I4.includes(k);
+      const tellPlus=(o2,done)=>{ let t=0; const IN0=o2.first?1300:500, intro=()=>{ if(o2.first&&t<IN0){ carcass(); c.fillStyle='#000'; c.globalAlpha=Math.max(0,Math.min(1,(t-800)/500)); c.fillRect(0,0,W,Hh); c.globalAlpha=1; return true; } return false; };
+        const loot=parts.filter(ICON_OK); if(!loot.length) loot.push('fang');
+        if(o2.mode==='flick'){
+          // FLICK IT INTO YOUR SATCHEL: what you take flies up out of the dark; swipe each one into the satchel before it falls
+          const N=3+Math.round(d*2)+Math.round(X*3), G2g=(.0006+d*.0004)*(1+X*.6), BX=W-50, BY=Hh-46, BW=44, BH=40; let items=[], spawned=0, nextS=IN0+700, miss=0, grab=null;
+          const spawn1=()=>{ const fromL=Math.random()<.5, x=fromL?60+Math.random()*60:120+Math.random()*80; items.push({k:'mat:'+loot[spawned%loot.length], x, y:Hh+12, vx:(Math.random()-.5)*.08, vy:-(.36+Math.random()*.08)*(1+d*.15), rot:0, st:'air'}); spawned++; };
+          const inBag=it=>it.x>BX-BW/2&&it.x<BX+BW/2&&it.y>BY-BH/2&&it.y<BY+BH/2;
+          return { dm:()=>null, hint:'Swipe each piece into your satchel before it falls.', draw:()=>{ if(intro()) return; bubble(o2.line,Math.min(1,(t-IN0)/300));
+              const bag=mgSpr('satchel')||mgSpr('catchbox'); if(bag){ const h=BH*1.3, w=h*bag.naturalWidth/bag.naturalHeight; c.drawImage(bag,BX-w/2,BY-h/2,w,h); } label('satchel',BX,BY+BH/2+12,'800 10px system-ui,sans-serif','#fbf1de','center');
+              items.forEach(it=>{ if(it.st==='in') return; c.save(); c.translate(it.x,it.y); c.rotate(it.rot); ico(it.k,-13,-13,26); c.restore(); });
+              label(`${items.filter(i=>i.st==='in').length} / ${N}`,30,Hh-10,'900 12px system-ui,sans-serif','#ffd84a','left'); },
+            step:dt=>{ t+=dt; if(t>=nextS&&spawned<N){ spawn1(); nextS=t+(900-d*350)*(1-X*.35)*(1+e*.3); }
+              items.forEach(it=>{ if(it.st==='in'||it.st==='lost') return; if(it===grab&&it.st==='air'){ return; } it.vy+=G2g*dt*(it.st==='flung'?.45:1); it.x+=it.vx*dt; it.y+=it.vy*dt; it.rot+=it.vx*dt*.02;
+                if(it.st==='flung'&&inBag(it)){ it.st='in'; fxAt=[BX,BY-10]; hit(2); }
+                if(it.y>Hh+30||it.x<-30||it.x>W+30){ it.st='lost'; miss++; fxAt=[Math.max(20,Math.min(W-20,it.x)),Hh-20]; hit(0); } });
+              if(spawned>=N&&items.every(i=>i.st==='in'||i.st==='lost')&&t>nextS) done(miss); },
+            down:(x,y)=>{ let best=null, bd=30; items.forEach(it=>{ if(it.st!=='air') return; const dd=Math.hypot(it.x-x,it.y-y); if(dd<bd){ bd=dd; best=it; } }); if(best){ grab=best; grab.gx=x; grab.gy=y; grab.gt=t; } },
+            move:(x,y)=>{ if(!grab) return; const dx=x-grab.gx, dy=y-grab.gy, dtm=Math.max(16,t-grab.gt); grab.x+=dx*.6; grab.y+=dy*.6; if(Math.hypot(dx,dy)>12){ grab.vx=dx/dtm*1.1; grab.vy=dy/dtm*1.1; grab.st='flung'; grab=null; return; } grab.gx=x; grab.gy=y; grab.gt=t; },
+            up:()=>{ if(grab){ grab.st='air'; grab=null; } } };
+        }
+        // STEADY BLADE: saw through the cord in short strokes; too fast and the knife slips and nicks the piece
+        const item='mat:'+loot[Math.floor(Math.random()*loot.length)], lo=lerp(.3,.42,d), w=lerp(.32,.32*.4,X)*(1+e*.3); let prog=0, ten=0, lx=null, acc=0, miss=0, stall=0;
+        return { dm:()=>null, hint:'Saw back and forth across the cord. Keep the needle on gold.', draw:()=>{ if(intro()) return; bubble(o2.line,Math.min(1,(t-IN0)/300),true);
+            const cy=112, k=Math.min(1,prog); c.save(); c.strokeStyle='#c9a46a'; c.lineWidth=4; c.lineCap='round'; c.beginPath(); c.moveTo(40,cy); c.lineTo(W/2-6+k*2,cy); c.moveTo(W/2+6-k*2,cy); c.lineTo(W-40,cy); c.stroke(); c.restore();
+            ico(item,W/2-16,cy+8+k*30,32); const im=mgSpr('prep_tools'); if(im&&fingX!=null){ const cs=im.naturalHeight; c.drawImage(im,0,0,cs,cs,fingX-18,cy-34,36,36); }
+            mgFill(c,'track',60,Hh-20,180,8); mgFill(c,'green',60,Hh-20,180*k,8); gauge(ten,lo,w); },
+          step:dt=>{ t+=dt; if(t<IN0+300) return; const v=acc/Math.max(dt,1)*1000; acc=0; ten=ten*.82+Math.min(1.2,v/900)*.18; if(stall>0){ stall-=dt; return; }
+            if(ten>lo+w){ miss++; stall=600; ten=0; fxAt=[W/2,104]; hit(0); shake=.3; return; }
+            if(ten>=lo){ prog+=dt*.00042*(1+e*.3); if(prog>=1){ fxAt=[W/2,112]; hit(miss?1:2); done(miss); } } },
+          down:(x,y)=>{ lx=x; }, move:(x,y)=>{ if(lx==null) return; acc+=Math.abs(x-lx); lx=x; }, up:()=>{ lx=null; } };
+      };
       // ---- which steps each body type gets ----
       const PLAN={
         small:  [['trace',{path:'belly',n:5,hint:'Open the belly: drag along the rings.'}],['peel',{w:.38,rate:.0004,hint:'Press, pull up a little and hold the needle on gold. Too far tears it.'}],['chop',{n:2,hint:'Chop the joints: slice along each dashed line.'}]],
@@ -7473,7 +7509,7 @@ function mgPlay(sk, o){
         mimic:  [['peel',{drift:1,hint:'Pull the tongue up and hold it on gold. Let go and it drags back in.'}],['chop',{n:2,hint:'Snap off the fangs: slice along each dashed line.'}]],
         pixie:  [['peel',{lo:.12,w:.16,rate:.00024,hint:'Pull the wings up ever so slightly and hold. The smallest extra tug tears them.'}]],
         goblin: [['pry',{icon:has('imphorn')?'mat:imphorn':'mat:goblintusk',hint:'Hold to work the tusk loose. Let go on gold.'}],['trace',{path:'belly',hint:'Cut along the rings.'}],['chop',{n:2,hint:'Chop the joints.'}]],
-        spoils: (MG_SALV_LINES[sp]||['Using your knife, you cut their coin pouch free.','You take the trophy they wore.']).map((ln,i)=>['tell',{line:ln,first:i===0}]),
+        spoils: (MG_SALV_LINES[sp]||['Using your knife, you cut their coin pouch free.','You take the trophy they wore.']).map((ln,i)=>['tell',{line:ln,first:i===0,mode:o.sstyle||'tap'}]),
         bog:    [['pry',{icon:'mat:boggland',hint:'Lance the gland: hold, and let go on gold. Too far and it bursts.'}],['trace',{path:'belly',hint:'Cut the skin open along the rings.'}],['peel',{hint:'Pull the slick skin up a little and hold it on gold.'}]],
       };
       const steps=PLAN[body]||PLAN.beast; let si=0, cur=null, missT=0, slide=0, ended=false;
@@ -14695,7 +14731,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231231350';   // stamped with a new id on every release
+const BUILD='20261231232243';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
