@@ -7660,7 +7660,7 @@ function mgPlay(sk, o){
       const pot=(under)=>{ mgBgDraw(c,'alch',W,Hh,'#1e1a28'); if(under) under(); const lad=mgSpr('ladle'), P=on(a);
         if(lad){ c.save(); c.beginPath(); c.rect(0,0,W,P[1]+1); c.clip(); c.translate(P[0],P[1]); c.rotate(Math.cos(a)*.18); c.drawImage(lad,-6,-66,12,78); c.restore(); }
         const f=MG_CAULDRON_FRONT(); if(f){ const iw=f.naturalWidth, ih=f.naturalHeight, sh=Math.min(ih,iw*Hh/W), sw=sh*W/Hh; c.drawImage(f,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,Hh); } };
-      const bubbles=()=>{ const nw=performance.now(); if(mgSpr('fx_bubbles')&&(!G2.nb||nw>G2.nb)){ G2.nb=nw+300+Math.random()*450; const ba=Math.random()*TAU, br=Math.random()*.8; spawn('fx_bubbles',0,bx+Math.cos(ba)*60*br,by+Math.sin(ba)*15*br-4,22+Math.random()*10,760); } };
+      const bubbles=()=>{ const nw=performance.now(), bkey=G2.bubK||'fx_bubbles'; if(mgSpr(bkey)&&(!G2.nb||nw>G2.nb)){ G2.nb=nw+300+Math.random()*450; const ba=Math.random()*TAU, br=Math.random()*.8; spawn(bkey,0,bx+Math.cos(ba)*60*br,by+Math.sin(ba)*15*br-4,22+Math.random()*10,760); } };
       const slip=()=>{ slips++; upd(); if(slips>=allow){ finish(false); return true; } return false; };
       const good=()=>{ left--; upd(); if(left<=0){ finish(true); return true; } return false; };
       if(drop){
@@ -7686,7 +7686,7 @@ function mgPlay(sk, o){
         H.textContent='Stir and watch the brew. Tap when it glows: green is perfect, gold is good. Never tap red.'; upd();
         step=dt=>{ a=(a+spd*.8*dt)%TAU; t+=dt; if(t>=dur){ if(ph==='wait') pulse(); else { if(!red&&!tapped){ fxAt=[bx,by]; hit(0); if(slip()) return; } wait(); } } };
         draw=()=>{ bubbles(); pot(()=>{ const pu=ph==='pulse', z=zone(), k=!pu?'purple':red?'red':z===2?'green':z===1?'gold':'purple';   // your brew scenes: rests purple, glows gold, then green; red is a trap
-            if(k!==bk){ pk=bk; bk=k; bt=0; } bt+=16; const f=Math.min(1,bt/110);   // quick cross-fade between your brews
+            if(k!==bk){ pk=bk; bk=k; bt=0; } bt+=16; G2.bubK=bk==='green'?'fx_bubbles':'fx_bubbles_'+bk; /* bubbles in the brew's color */ const f=Math.min(1,bt/110);   // quick cross-fade between your brews
             if(pk&&f<1) mgBrewLayer(c,pk,1); mgBrewLayer(c,bk,pk&&f<1?f:1); });
           fx(); };
         tap=()=>{ if(ph==='pulse'&&tapped) return; fxAt=[bx,by-6]; if(ph==='pulse'&&red){ tapped=true; hit(0); slip(); return; }
@@ -7920,7 +7920,7 @@ function mgPlay(sk, o){
     }
     // ===== how to play, for every mini game: a card first (nothing moves until you tap), then your hand acts the move out once =====
     // (butchering prep shows its own card before each step)
-    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','brew_mask','brew_purple','brew_gold','brew_red'].forEach(k=>mgSpr(k));
+    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','brew_mask','brew_purple','brew_gold','brew_red','fx_bubbles_purple','fx_bubbles_gold','fx_bubbles_red'].forEach(k=>mgSpr(k));
     const lblG=(txt,x,y,font,col,align)=>{ c.font=font; c.textAlign=align||'center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(txt,x,y); c.fillStyle=col; c.fillText(txt,x,y); c.textAlign='left'; };
     const wrapG=(txt,maxW,font)=>{ c.font=font; const out=[]; let line=''; String(txt).split(' ').forEach(wd=>{ const t2=line?line+' '+wd:wd; if(c.measureText(t2).width>maxW&&line){ out.push(line); line=wd; } else line=t2; }); if(line) out.push(line); return out; };
     const POPG=[]; const popG=(txt,x,y,col,big)=>POPG.push({txt,x,y,col,big,t:0});
@@ -14663,7 +14663,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231194238';   // stamped with a new id on every release
+const BUILD='20261231194512';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
