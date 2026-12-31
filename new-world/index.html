@@ -7281,7 +7281,7 @@ function mgPlay(sk, o){
         // a green ring closes on each joint: chop when it meets the gold mark
         chop:(o2,done)=>{ const n=o2.n||3, L=(1150-d*320)*(1+e*.7)*(1-X*.6), R=lerp(16+e*12,8,X); const J=pathAround(n+2,o2.path||'belly').slice(1,-1);
           let i=0, life=0, dead=null, miss=0, cuts=[];
-          return { hint:o2.hint, draw:()=>{ jointI=i; carcass(); if(!(PP&&art('c'))) cuts.forEach(([x,y])=>mgSprDraw(c,'cutmark',x-14,y-8,28)); if(i<n){ const [x,y]=J[i]; if(dead!=null){ if(MG_SPR.ring_red) mgRing(c,'red',x,y,R*.55); } else { mgRing(c,'gold',x,y,R*.42); mgRing(c,'green',x,y,R*(.55+.45*(1-life/L))); } } mgToolDraw(c,4,tt,244,8,38,'🔪'); },
+          return { hint:o2.hint, draw:()=>{ jointI=i; carcass(); if(!(PP&&art('c'))) cuts.forEach(([x,y])=>mgSprDraw(c,'cutmark',x-14,y-8,28)); if(i<n){ const [x,y]=J[i]; if(dead!=null){ if(MG_SPR.ring_red) mgRing(c,'red',x,y,R*.55); } else { mgRing(c,'gold',x,y,R*.42); mgRing(c,'green',x,y,R*(.55+.45*(1-life/L))); } } if(!mgSpr('prep_tools')) mgToolDraw(c,4,tt,244,8,38,'🔪'); },
             step:dt=>{ if(i>=n) return; if(dead!=null){ dead-=dt; if(dead<=0){ dead=null; life=0; i++; if(i>=n) done(miss); } return; } life+=dt; if(life>=L){ miss++; fxAt=J[i]; hit(0); dead=320; } },
             tap:(x,y)=>{ if(i>=n||dead!=null) return; const [jx,jy]=J[i], dd=Math.hypot(x-jx,y-jy), rr=R*(.55+.45*(1-life/L)), q=dd<=R*.42?2:dd<=rr+6?1:0; fxAt=[jx,jy]; hit(q);
               if(q){ cuts.push([jx,jy]); spawn('fx_slash',0,jx,jy,70,240); } else miss++; life=0; i++; if(i>=n) done(miss); } }; },
@@ -7329,8 +7329,8 @@ function mgPlay(sk, o){
         steady:(o2,done)=>{ const T=(o2.T||2600)*(1+d*.4), r=lerp(Math.max(9,18-d*7+e*8),5,X), sp2=(.0011+d*.0018)*(1+X*1.2)*(1-e*.3); let t=0, prog=0, on=false, px=-99, py=-99, out=0, miss=0, tx=CX, ty=CY;
           return { hint:o2.hint, draw:()=>{ carcass(); mgRing(c,on?'green':'silver',tx,ty,r+3); ico(o2.icon||'rune_gold',tx-11,ty-11,22); mgFill(c,'track',12,6,200,9); mgFill(c,'green',12,6,200*prog,9); },
             step:dt=>{ t+=dt; tx=CX+Math.sin(t*sp2)*48+Math.sin(t*sp2*2.3)*10; ty=CY+Math.cos(t*sp2*1.4)*30; const inside=on&&Math.hypot(px-tx,py-ty)<=r;
-              if(inside){ prog+=dt/T; out=0; } else { prog=Math.max(0,prog-dt/T*.35); if(on){ out+=dt; if(out>500){ out=0; miss++; fxAt=[tx,ty]; hit(0); on=false; } } }
-              if(prog>=1){ hit(miss?1:2); spawn('fx_hits',1,tx,ty,60,320); done(miss); } },
+              if(inside){ prog+=dt/T; out=0; if(o2.fx&&clk-(this_fur||0)>420){ this_fur=clk; spawn(o2.fx,0,tx,ty-14,44,700); } } else { prog=Math.max(0,prog-dt/T*.35); if(on){ out+=dt; if(out>500){ out=0; miss++; fxAt=[tx,ty]; hit(0); on=false; } } }
+              if(prog>=1){ hit(miss?1:2); spawn(o2.fx||'fx_hits',o2.fx?0:1,tx,ty,o2.fx?80:60,o2.fx?760:320); done(miss); } },
             down:(x,y)=>{ on=true; px=x; py=y; }, move:(x,y)=>{ px=x; py=y; }, up:()=>{ on=false; } }; },
         // circle your finger around the centre at an even speed: too fast snaps it
         wind:(o2,done)=>{ const turns=o2.turns||(2+Math.round(d*2)), lo=lerp(.3,.42,d), w=lerp(.32,.12,d)*(1+e*.3)*(1-X*.55); let ang=null, prog=0, spd=0, acc=0, miss=0, drag=false;
@@ -7357,9 +7357,9 @@ function mgPlay(sk, o){
         shell:  [['crack',{n:3,hits:2,fx:'fx_shell',hint:'Crack the seams: tap each one twice before its ring closes.'}],['pry',{icon:'mat:carapace',hint:'Hold to lift the shell off. Let go in the green.'}],['pluck',{n:5,hint:'Pick out the meat before it slips away.'}]],
         bat:    [['crack',{n:4,hits:1,hint:'Pin the wing out: tap each corner.'}],['trace',{path:'wing',hint:'Trim the membrane along the rings.'}]].concat(has('crimsonvein')?[['steady',{icon:'mat:crimsonvein',hint:'Hold on the pulsing vein until it drains.'}]]:[]),
         slime:  [['scoop',{hint:'Drag the ladle through the jelly. Go slow or it splashes away.'}]].concat(has('royalgel')?[['core',{icon:'mat:royalgel',hint:'The royal core darts about. Tap it the moment it rests.'}]]:[]),
-        spirit: [['steady',{icon:has('ectoplasm')?'mat:ectoplasm':'mat:wispember',T:3000,hint:'Keep your finger on the wisp until the jar fills.'}],['trace',{path:'circle',hint:'Seal the jar: trace the rings around.'}]],
-        bones:  [['order',{hint:'Sort the bones: watch them light up, then tap them in order.'}],['crack',{n:2,hits:3,hint:'Crack the marrow bones: three blows each.'}]],
-        stone:  [['crack',{n:3,hits:3,hint:'Chisel the seams: three blows each before the ring closes.'}],['pry',{icon:'mat:geodecore',hint:'Hold to ease the core out. Let go in the green or it shatters.'}]],
+        spirit: [['steady',{fx:'fx_wisp',icon:has('ectoplasm')?'mat:ectoplasm':'mat:wispember',T:3000,hint:'Keep your finger on the wisp until the jar fills.'}],['trace',{path:'circle',hint:'Seal the jar: trace the rings around.'}]],
+        bones:  [['order',{hint:'Sort the bones: watch them light up, then tap them in order.'}],['crack',{n:2,hits:3,fx:'fx_bone',hint:'Crack the marrow bones: three blows each.'}]],
+        stone:  [['crack',{n:3,hits:3,fx:'fx_crystal',hint:'Chisel the seams: three blows each before the ring closes.'}],['pry',{icon:'mat:geodecore',hint:'Hold to ease the core out. Let go in the green or it shatters.'}]],
         construct:[['wind',{icon:'sigil',hint:'Unscrew the bolts: circle your finger at an even speed.'}],['pry',{icon:'mat:brasscog',hint:'Hold to lift the cog free. Let go in the green.'}]],
         spider: [['wind',{turns:3,icon:'mat:spidersilk',hint:'Spool the silk: circle at an even speed. Too fast snaps the thread.'}],['trace',{path:'belly',hint:'Cut the fangs free along the rings.'}]],
         eye:    [['trace',{path:'circle',hint:'Cut around the lens along the rings.'}],['steady',{icon:'mat:gazerlens',hint:'Hold on the lens as it rolls until it lifts out.'}]],
@@ -7371,17 +7371,21 @@ function mgPlay(sk, o){
       const steps=PLAN[body]||PLAN.beast; let si=0, cur=null, missT=0, slide=0, ended=false;
       const LIM=(13000-d*3000)*(1+e*.4)*(1-X*.3); let stT=0;   // every step has a time limit; running out costs two mistakes
       const upd=()=>{ S.innerHTML=`<span class="small">${(SPECIES[sp]||{n:'Remains'}).n.replace(/^Wild /,'')} · step ${Math.min(si+1,steps.length)} of ${steps.length} · mistakes ${missT}/${allow}</span>`; };
+      const TOOL={trace:0,peel:0,chop:0,order:0,scrape:1,pry:2,crack:3,steady:4,core:7};
+      let curK=null, curO=null;
+      const toolFor=()=>{ if(curK==='wind') return body==='construct'?6:5; if(curK==='pluck') return body==='shell'?7:-1; const t=TOOL[curK]; return t==null?-1:t; };
+      const drawTool=()=>{ const im=mgSpr('prep_tools'), t=toolFor(); if(!im||t<0) return; const cs=im.naturalHeight; c.drawImage(im,t*cs,0,cs,cs,222,0,34,34); };
       const next=()=>{ if(si>=steps.length){ ended=true; const ok=missT<=allow; if(stage!=='joint'&&PP&&art('c')){ stage='skinned'; setTimeout(()=>{ stage='joint'; jointI=PP.groups.length; for(const g in gStart) delete gStart[g]; },60); return setTimeout(()=>finish(ok),1000); } return setTimeout(()=>finish(ok),stage==='joint'?650:0); } slide=1; stT=0; const [k,o2]=steps[si];
-        if(si>0&&(steps[si-1][0]==='peel'||(steps[si-1][0]==='pluck'&&body==='bird')||(steps[si-1][0]==='pry'&&body==='shell'))) stage='skinned'; if(k==='chop'&&PP&&art('c')){ stage='joint'; jointI=0; for(const g in gStart) delete gStart[g]; } cur=STEP[k](o2,m=>{ if(ended) return; missT+=m; si++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); H.textContent=cur.hint||''; upd(); };
+        if(si>0&&(steps[si-1][0]==='peel'||(steps[si-1][0]==='pluck'&&body==='bird')||(steps[si-1][0]==='pry'&&body==='shell'))) stage='skinned'; curK=k; curO=o2; if(k==='chop'&&PP&&art('c')){ stage='joint'; jointI=0; for(const g in gStart) delete gStart[g]; } cur=STEP[k](o2,m=>{ if(ended) return; missT+=m; si++; upd(); if(missT>allow){ ended=true; return finish(false); } next(); }); H.textContent=cur.hint||''; upd(); };
       step=dt=>{ clk+=dt; if(ended) return; if(slide>0){ slide=Math.max(0,slide-dt/380); return; } stT+=dt; if(stT>=LIM&&cur&&!cur.over){ cur.over=1; fxAt=[CX,CY]; hit(0); missT+=2; si++; upd(); if(missT>allow){ ended=true; return finish(false); } return next(); } if(cur&&cur.step) cur.step(dt); };
-      draw=()=>{ board(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); c.restore(); } fx(); };
+      draw=()=>{ board(); if(cur){ c.save(); c.translate(slide*W,0); cur.draw(); drawTool(); c.restore(); } fx(); };
       tap=(x,y)=>{ if(slide<=0&&cur){ if(cur.tap) cur.tap(x,y); else if(cur.down) cur.down(x,y); } };
       down=(x,y)=>{ if(slide>0||!cur) return; if(cur.down) cur.down(x,y); else if(cur.tap) cur.tap(x,y); };
       move=(x,y)=>{ if(slide<=0&&cur&&cur.move) cur.move(x,y); }; up=()=>{ if(cur&&cur.up) cur.up(); };
       next();
     }
     // ===== BUTCHERING SAMPLES (stand-ins: the board and meat are cut from your butchering scene, the fish and rings are your art) =====
-    if(sk==='butch') mgBlockDraw({drawImage(){}},1,1);
+    if(sk==='butch'){ mgBlockDraw({drawImage(){}},1,1); mgSpr('prep_tools'); }
     if(sk==='butch' && !MG_BG.butch){ MG_BG.butch=new Image(); MG_BG.butch.src='art/mgbg_butch.webp?v=1'; }
     const bImg=()=>{ const b=MG_BG.butch; return b&&b.complete&&b.naturalWidth?b:null; };
     const bBoard=()=>{ const b=bImg(); if(mgBlockDraw(c,W,Hh)) return; if(b) c.drawImage(b,0,470,270,170,0,0,W,Hh); else { c.fillStyle='#6a4a30'; c.fillRect(0,0,W,Hh); } };
@@ -14428,7 +14432,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231052228';   // stamped with a new id on every release
+const BUILD='20261231052528';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
