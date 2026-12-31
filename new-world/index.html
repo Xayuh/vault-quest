@@ -7153,8 +7153,15 @@ function mgPlay(sk, o){
       step=dt=>{ if(intro>0){ intro-=dt; if(intro>INTRO-120&&!chopFx){ chopFx=1; spawn('fx_woodchips',0,166,150,80,380); } if(intro<=0){ intro=0; upd(); } return; }
         t+=dt; if(lg){ if(!lg.landed){ lg.vy+=.0018*dt; lg.y+=lg.vy*dt; if(lg.y>=0){ lg.y=0; lg.landed=true; lg.t0=t; shake=.35; } } else if(lg.h>0){ lg.h+=dt; if(lg.h>420){ split++; upd(); if(split>=need) return finish(true); newLog(); } } else p=.5-.5*Math.cos(Math.PI*(t-lg.t0)/P); }
         if(t>=T) finish(false); };
+      const FALL_ANG=[0,.3,.85,1.45];   // how far the tree leans in each of your frames (radians)
       const drawIntro=()=>{ const k=1-intro/INTRO, fs=artK('fell_'+tn);
-        if(fs){ const cw=fs.naturalWidth/4, fr=Math.min(3,Math.floor(k*4.6)), dh=150, dw=dh*cw/fs.naturalHeight; c.drawImage(fs,fr*cw,0,cw,fs.naturalHeight,150-dw/2,180-dh,dw,dh); return; }
+        if(fs){ const cw=fs.naturalWidth/4, dh=150, dw=dh*cw/fs.naturalHeight, px=150, py=180-dh*4/fs.naturalHeight;
+          // in-betweens from your frames: each one turns a little toward the next and blends into it; the fall speeds up like a real tree
+          const p=Math.min(3,Math.pow(Math.min(1,k/.82),1.7)*3), fr=Math.min(3,Math.floor(p)), u=p-fr;
+          const one=(f,rot,al)=>{ if(al<=0) return; c.save(); c.globalAlpha=al; c.translate(px,py); c.rotate(rot); c.drawImage(fs,f*cw,0,cw,fs.naturalHeight,-dw/2,-(py-(180-dh)),dw,dh); c.restore(); };
+          if(fr>=3){ one(3,0,1); if(!G2.landed){ G2.landed=1; shake=.5; spawn('fx_woodchips',0,200,168,70,380); } return; }
+          const dA=FALL_ANG[fr+1]-FALL_ANG[fr], bl=u<.55?0:(u-.55)/.45, sm=bl*bl*(3-2*bl);
+          one(fr,dA*u*.5,1-sm); one(fr+1,-dA*(1-u)*.5,sm); return; }
         const tk=wTk(); if(!tk) return; const a=Math.min(1,Math.max(0,(k-.15)/.7)), ang=a*a*Math.PI/2; // stand-in: your trunk art tipping over
         c.save(); c.translate(150,180); c.rotate(ang); c.drawImage(tk,-17,-178,34,178); c.restore(); if(k>.85&&k<.9) shake=.5; };
       draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); if(intro>0){ drawIntro(); fx(); return; }
@@ -14571,7 +14578,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231165033';   // stamped with a new id on every release
+const BUILD='20261231171122';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
