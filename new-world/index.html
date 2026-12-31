@@ -7642,7 +7642,7 @@ function mgPlay(sk, o){
       const runes=[...Array(need)].map((_,i)=>i); let locked=[];
       const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(need-left)}<i>${'◇'.repeat(left)}</i></span> <span class="small">· ${tame?'struggles':'spills'} ${slips}/${allow}</span>`; };
       upd(); if(tame) H.textContent='Tap when the seal needle crosses the lit rune. Gold is a perfect lock.'; else H.textContent='Tap when the paddle passes the gold on the brew. Green is perfect.';
-      const nextT=()=>{ let t; do{ t=Math.random()*TAU; } while(Math.abs(((t-a+TAU*1.5)%TAU)-Math.PI)>Math.PI-1.0); tgt=t; };
+      const nextT=()=>{ let t; do{ t=Math.random()*TAU; } while(Math.abs(((t-a+TAU*1.5)%TAU)-Math.PI)>Math.PI-1.0 || (!tame && Math.sin(t)<.3)); tgt=t; }; if(!tame) nextT();   // brewing: targets sit on the front half of the pot, nearest you
       const ang=(x,y)=>{ const dd=((x-y)%TAU+TAU*1.5)%TAU-Math.PI; return Math.abs(dd); };
       step=dt=>{ a=(a+spd*dt)%TAU; if(tame){ tleft-=dt; if(tleft<=0){ slips=allow; upd(); finish(false); } } };
       draw=()=>{ const cx=150, cy=tame?96:78, R=tame?70:68;
@@ -7670,10 +7670,15 @@ function mgPlay(sk, o){
             const DR=srx+2, band=(k)=>{ const im=mgSpr('oring_'+k); if(im){ const w=DR*2+10, h=w*RS; c.drawImage(im,bx-w/2,by-h/2,w,h); } else mgRing(c,k,bx,by,DR,RS); };   // your flat ring lying on the brew
             const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(bx,by); c.ellipse(bx,by,DR+20,(DR+20)*RS,0,a0,a1); c.closePath(); c.clip(); band(k); c.restore(); };
             band(MG_SPR.ring_red&&missA()>0?'red':'silver'); wedge(tgt-arc/2,tgt+arc/2,'gold'); wedge(tgt-arc*.17,tgt+arc*.17,'green');
+            // a run of your buttons along the target: gold for good, green in the middle for perfect
+            { const on=t=>[bx+Math.cos(t)*DR, by+Math.sin(t)*DR*RS], nG=Math.max(2,Math.round(arc*DR/7));
+              for(let j=0;j<=nG;j++){ const t=tgt-arc/2+arc*j/nG; if(Math.abs(t-tgt)<=arc*.17) continue; const [x,y]=on(t); mgSpot(c,'gold',x,y,3.6); }
+              const [x,y]=on(tgt); mgSpot(c,'green',x,y,5); }
             mgSprDraw(c,'sigil',bx+Math.cos(tgt)*(DR+8)-7,by+Math.sin(tgt)*(DR+8)*RS-7,14);
             locked.forEach(t=>mgSprDraw(c,'sigil',bx+Math.cos(t)*(DR-10)-5,by+Math.sin(t)*(DR-10)*RS-5,10));
             // paddle: only the part above the surface shows, so it sits in the brew
             c.save(); c.beginPath(); c.rect(0,0,W,P[1]+1); c.clip(); c.translate(P[0],P[1]); c.rotate(Math.cos(a)*.18); c.drawImage(lad,-6,-66,12,78); c.restore();
+            mgSpot(c,'silver',P[0],P[1],4.4);   // where the paddle meets the brew
             // front of the pot: your cauldron's front wall drawn again over the paddle, so it stays inside
             if(MG_CAULDRON_FRONT()){ const f=MG_CAULDRON_FRONT(), iw=f.naturalWidth, ih=f.naturalHeight, sh=Math.min(ih,iw*Hh/W), sw=sh*W/Hh; c.drawImage(f,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,Hh); }
             else { c.save(); c.beginPath(); c.moveTo(0,by); c.lineTo(bx-74,by); c.ellipse(bx,by,74,27,0,Math.PI,0,true); c.lineTo(W,by); c.lineTo(W,Hh); c.lineTo(0,Hh); c.closePath(); c.clip(); mgBgDraw(c,'alch',W,Hh,'#1e1a28'); c.restore(); }
@@ -14598,7 +14603,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231181344';   // stamped with a new id on every release
+const BUILD='20261231183357';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
