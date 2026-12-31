@@ -6996,6 +6996,7 @@ function mgPlay(sk, o){
     const drawFX=dt=>{ for(let i=FX.length-1;i>=0;i--){ const f=FX[i]; f.t+=dt; if(f.t>=f.dur){ FX.splice(i,1); continue; } const im=mgSpr(f.k), cs=im.naturalWidth/4, fr=Math.min(3,Math.floor(f.t/f.dur*4)); c.drawImage(im,fr*cs,f.row*cs,cs,cs,f.x-f.sz/2,f.y-f.sz/2,f.sz,f.sz); } };
     const st={ hits:0, perf:0, miss:0 };
     const finish=(ok,grade)=>{ if(done) return; done=true; cancelAnimationFrame(raf); G2.over=1; try{ if(draw){ draw(); drawFX(0); } }catch(_){}
+      { const t0=performance.now(), fade=()=>{ try{ if(performance.now()-t0>=420) missAt=-1e9; if(draw){ draw(); drawFX(0); } }catch(_){} if(performance.now()-t0<440) requestAnimationFrame(fade); }; requestAnimationFrame(fade); }   // let the last flash fade back to neutral
       const n=st.hits||1, r={ ok, grade: grade || (!ok?'fail' : st.perf>=Math.max(1,Math.ceil(n*.75))?'perfect':'good'), perf:st.perf/n, hits:st.hits, miss:st.miss, early:st.early, late:st.late };
       Tt.textContent = r.grade==='perfect'?'Perfect!':r.grade==='good'?'Done!':r.grade==='quick'?'Done.':(o.failText||'Failed…');
       sfx(r.ok?(r.grade==='perfect'?'coin':'pluck'):'break');
@@ -14605,7 +14606,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231183710';   // stamped with a new id on every release
+const BUILD='20261231183947';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
