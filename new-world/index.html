@@ -6949,7 +6949,18 @@ const MG_HINT = {
 const mgCardSeen=k=>{ try{ return +(localStorage.getItem('vq_mgcard_'+k)||0); }catch(_){ return 0; } };
 const mgCardMark=k=>{ try{ localStorage.setItem('vq_mgcard_'+k, mgCardSeen(k)+1); }catch(_){} };
 const MG_CARD_TIMES=3;
-const MG_START_WORDS={ tap:'Tap here to start', taps:'Tap here to start', hold:'Hold here to start', pull:'Hold here, then pull up', drag:'Start your cut here', swipe:'Swipe across to start', circle:'Circle here to start', scoop:'Drag here to start' };
+const MG_MOVE_FRAME={ hold:0, pull:0, drag:1, scoop:1, swipe:2, swipeA:2, circle:3 };   // poses in your hand_moves sheet
+function mgStartPrompt(c,W,x,y,g,words,hint,now,nud){
+  mgLoop(c,'tap_ripple',0,x,y,70,1300,now) || (MG_SPR.ring_gold&&mgRing(c,'gold',x,y,7+2*Math.sin(now/180)));
+  const mv=mgSpr('hand_moves'), hd=mgSpr('hand'), hh=54, lift=4+3*Math.sin(now/180);
+  if(mv&&MG_MOVE_FRAME[g]!=null){ const cw=mv.naturalWidth/4, ch=mv.naturalHeight, hw=hh*cw/ch; c.drawImage(mv,MG_MOVE_FRAME[g]*cw,0,cw,ch,x-hw*.5+nud,y-hh*.874-lift,hw,hh); }
+  else if(hd){ const cw=hd.naturalWidth/2, ch=hd.naturalHeight, hw=hh*cw/ch, press=Math.floor(now/450)%2===1; c.drawImage(hd,(press?1:0)*cw,0,cw,ch,x-hw*.499+nud,y-hh*.96-(press?0:lift+4),hw,hh); }
+  const ty=y-hh-20<18?y+34:y-hh-20, lx=Math.max(82,Math.min(W-82,x)); mgPromptWords(c,words,hint,lx,ty); }
+function mgPromptWords(c,words,hint,lx,ty){ c.font='900 15px system-ui,sans-serif'; const tw=c.measureText(words).width, tg=mgSpr('prompt_tag');
+  if(tg){ const w=tw+46, h=w*tg.naturalHeight/tg.naturalWidth; c.drawImage(tg,lx-w/2,ty-h/2-5,w,Math.max(h,24)); }
+  const put=(t,yy,f,col)=>{ c.font=f; c.textAlign='center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(t,lx,yy); c.fillStyle=col; c.fillText(t,lx,yy); c.textAlign='left'; };
+  put(words,ty,'900 15px system-ui,sans-serif','#ffe27a'); if(hint) put(hint,ty+(tg?22:15),'800 10px system-ui,sans-serif','#fbf1de'); }
+const MG_START_WORDS={ tap:'Tap here to start', taps:'Tap here to start', hold:'Hold here to start', pull:'Hold here, then pull up', drag:'Start your cut here', swipe:'Swipe across to start', swipeA:'Swipe along to start', circle:'Circle here to start', scoop:'Drag here to start' };
 function mgPlay(sk, o){
   o=o||{}; const d=Math.max(0,Math.min(1,o.d||0)), e=mgEase(sk), tt=mgTool(sk);
   // X: the extreme tier. 0 until difficulty passes 70%, then climbs to 1 at max (tools and skill trees soften it a little)
@@ -7434,14 +7445,10 @@ function mgPlay(sk, o){
         c.globalAlpha=.8+.2*Math.sin(clk/220); label('Tap to continue',W/2,y0+ph2*.86,'900 13px system-ui,sans-serif','#ffe27a'); c.globalAlpha=1; };
       // the arrow acts the move out once on the real target
       const DEMO=1500, cardUp=()=>si===0||phT>=650;
-      const START_W={trace:'drag',peel:'pull',chop:'swipe',scrape:'swipe',pry:'hold',steady:'hold',wind:'circle',scoop:'scoop'};
+      const START_W={trace:'drag',peel:'pull',chop:'swipe',scrape:'swipeA',pry:'hold',steady:'hold',wind:'circle',scoop:'scoop'};
       let nudgeT=-1e9;
-      const drawStart=()=>{ const dm=cur&&cur.dm&&cur.dm(), hd=mgSpr('hand'), g=START_W[curK]||'tap', nud=clk-nudgeT<400?Math.sin((clk-nudgeT)/30)*4:0, words=dm?(MG_START_WORDS[g]||'Tap here to start'):'Tap to start';
-        if(!cardUp()) return;
-        if(!dm||!hd){ label(words,W/2+nud,Hh/2,'900 18px system-ui,sans-serif','#ffe27a'); return; }
-        const [x,y]=dm.pts[0], cw=hd.naturalWidth/2, ch=hd.naturalHeight, hh=50, hw=hh*cw/ch, lift=6+4*Math.sin(clk/180);
-        c.drawImage(hd,0,0,cw,ch,x-hw*.499+nud,y-hh*.96-lift,hw,hh);
-        const cd=CARD[curK], ty=y-hh-14<16?y+30:y-hh-16, lx=Math.max(70,Math.min(W-70,x)); label(words,lx,ty,'900 15px system-ui,sans-serif','#ffe27a'); if(cd&&cd[1]) label(cd[1].toLowerCase(),lx,ty+15,'800 10px system-ui,sans-serif','#fbf1de'); };   // after a step, the card waits a moment so its Clean! burst shows on the block
+      const drawStart=()=>{ const dm=cur&&cur.dm&&cur.dm(), g=START_W[curK]||'tap', nud=clk-nudgeT<400?Math.sin((clk-nudgeT)/30)*4:0, words=dm?(MG_START_WORDS[g]||'Tap here to start'):'Tap to start', cd=CARD[curK], hint=cd&&cd[1]?cd[1].toLowerCase():'';
+        if(!cardUp()) return; if(!dm){ mgPromptWords(c,words,hint,W/2+nud,Hh/2); return; } mgStartPrompt(c,W,dm.pts[0][0],dm.pts[0][1],g,words,hint,clk,nud); };
       const drawDemo=()=>{ const dm=cur&&cur.dm&&cur.dm(); const mk=mgSpr('marker'); if(!dm||!mk) return; const u=Math.min(1,phT/DEMO), mw=28, mh=mw*mk.naturalHeight/mk.naturalWidth;
         const hd=mgSpr('hand');
         const at=(x,y,rot,press)=>{ c.save(); c.translate(x,y); c.rotate(rot||0);
@@ -7586,8 +7593,8 @@ function mgPlay(sk, o){
         const wt=performance.now(); c.strokeStyle='rgba(255,255,255,.12)'; for(let i=0;i<(bgok?0:5);i++){ c.beginPath(); c.moveTo(0,30+i*22+Math.sin(bob/500+i)*3); c.lineTo(W,30+i*22+Math.cos(bob/600+i)*3); c.stroke(); }
         const reel=stage==='reel', fx0=reel?110:150, fy=stage==='bite'?80+Math.sin(bob/40)*8 : reel?95+Math.sin(bob/90)*6 : 70+Math.sin(bob/400)*3;
         if(stage==='bite') mgLoop(c,'fx_water',1,fx0,fy-8,74,520,wt); else mgLoop(c,'fx_water',0,fx0,fy+8,78,reel?900:1600,wt);
-        c.strokeStyle='#ddd'; c.lineWidth=1; c.beginPath(); c.moveTo(30,0); c.lineTo(fx0,fy); c.stroke();
-        if(!mgSprDraw(c,'bobber',fx0-10,fy-17,20)){ c.fillStyle='#e04a3a'; c.beginPath(); c.arc(fx0,fy,8,Math.PI,0); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(fx0,fy,8,0,Math.PI); c.fill(); }
+        if(!G2.casting){ c.strokeStyle='#ddd'; c.lineWidth=1; c.beginPath(); c.moveTo(30,0); c.lineTo(fx0,fy); c.stroke(); }
+        if(G2.casting){} else if(!mgSprDraw(c,'bobber',fx0-10,fy-17,20)){ c.fillStyle='#e04a3a'; c.beginPath(); c.arc(fx0,fy,8,Math.PI,0); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(fx0,fy,8,0,Math.PI); c.fill(); }
         if(reel){ if(!mgSpr('fx_water')){ c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=2; for(let i=0;i<3;i++){ c.beginPath(); c.arc(fx0,fy+4,12+i*9+(bob/30)%9,0,Math.PI); c.stroke(); } }
           const tx=206, ty=14, th=162, tw=22; mgSprDraw(c,'tube',tx,ty,tw,th)||mgFill(c,'track',tx,ty,tw,th,1)||(c.fillStyle='#08141e',c.fillRect(tx,ty,tw,th),c.strokeStyle='#c9953e',c.lineWidth=2,c.strokeRect(tx,ty,tw,th));
           const by=ty+th*(1-bc-bh/2); if(!mgSprDraw(c,'catchbox',tx-1,by,tw+2,th*bh)){ c.fillStyle=Math.abs(y-bc)<=bh/2?'rgba(255,216,74,.9)':'rgba(255,216,74,.55)'; c.fillRect(tx+3,by,tw-6,th*bh); }
@@ -7822,7 +7829,7 @@ function mgPlay(sk, o){
     }
     // ===== how to play, for every mini game: a card first (nothing moves until you tap), then your hand acts the move out once =====
     // (butchering prep shows its own card before each step)
-    ['card_panel','hand','fx_perfect','fx_miss'].forEach(k=>mgSpr(k));
+    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss'].forEach(k=>mgSpr(k));
     const lblG=(txt,x,y,font,col,align)=>{ c.font=font; c.textAlign=align||'center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(txt,x,y); c.fillStyle=col; c.fillText(txt,x,y); c.textAlign='left'; };
     const wrapG=(txt,maxW,font)=>{ c.font=font; const out=[]; let line=''; String(txt).split(' ').forEach(wd=>{ const t2=line?line+' '+wd:wd; if(c.measureText(t2).width>maxW&&line){ out.push(line); line=wd; } else line=t2; }); if(line) out.push(line); return out; };
     const POPG=[]; const popG=(txt,x,y,col,big)=>POPG.push({txt,x,y,col,big,t:0});
@@ -7851,13 +7858,10 @@ function mgPlay(sk, o){
       wrapG(CDEF[2],W-tx0-26,'600 11px system-ui,sans-serif').forEach((ln,j)=>lblG(ln,tx0,top+71+j*13,'600 11px system-ui,sans-serif','#fbf1de','left'));
       c.globalAlpha=.8+.2*Math.sin(performance.now()/220); lblG('Tap to continue',W/2,y0+ph2*.86,'900 13px system-ui,sans-serif','#ffe27a'); c.globalAlpha=1; };
     const DEMOG=1500;
-    const drawStartG=()=>{ const dm=CDEF[3]||{g:'tap',pts:null}, hd=mgSpr('hand'), now=performance.now(), nud=IN.nudge&&now-IN.nudge<400?Math.sin((now-IN.nudge)/30)*4:0;
-      const words=dm.g==='cast'?'Tap to cast':dm.pts?(MG_START_WORDS[dm.g]||'Tap here to start'):'Tap to start';
-      if(!dm.pts||!hd){ const yy=sk==='tame'?Hh-26:Hh/2; lblG(words,W/2+nud,yy,'900 18px system-ui,sans-serif','#ffe27a'); if(CDEF[1]) lblG(CDEF[1].toLowerCase(),W/2,yy+16,'800 11px system-ui,sans-serif','#fbf1de'); return; }
-      const [x,y]=dm.pts[0], cw=hd.naturalWidth/2, ch=hd.naturalHeight, hh=50, hw=hh*cw/ch, lift=6+4*Math.sin(now/180);
-      if(MG_SPR.ring_gold) mgRing(c,'gold',x,y,7+2*Math.sin(now/180));
-      c.drawImage(hd,0,0,cw,ch,x-hw*.499+nud,y-hh*.96-lift,hw,hh);
-      const ty=y-hh-14<16?y+30:y-hh-16; lblG(words,Math.max(70,Math.min(W-70,x)),ty,'900 15px system-ui,sans-serif','#ffe27a'); if(CDEF[1]) lblG(CDEF[1].toLowerCase(),Math.max(70,Math.min(W-70,x)),ty+15,'800 10px system-ui,sans-serif','#fbf1de'); };
+    const drawStartG=()=>{ const dm=CDEF[3]||{g:'tap',pts:null}, now=performance.now(), nud=IN.nudge&&now-IN.nudge<400?Math.sin((now-IN.nudge)/30)*4:0;
+      const words=dm.g==='cast'?'Tap to cast':dm.pts?(MG_START_WORDS[dm.g]||'Tap here to start'):'Tap to start', hint=CDEF[1]?CDEF[1].toLowerCase():'';
+      if(!dm.pts){ mgPromptWords(c,words,hint,W/2+nud,sk==='tame'?Hh-30:Hh/2); return; }
+      mgStartPrompt(c,W,dm.pts[0][0],dm.pts[0][1],dm.g,words,hint,now,nud); };
     const drawDemoG=()=>{ const dm=CDEF[3], hd=mgSpr('hand'); if(!dm||!hd) return; const u=Math.min(1,IN.t/DEMOG), cw=hd.naturalWidth/2, ch=hd.naturalHeight, hh=46, hw=hh*cw/ch, [x,y]=dm.pts[0];
       const press=dm.g==='hold'?u>.25:Math.floor(u*3)%2===1, lift=press?0:6+3*Math.sin(performance.now()/120);
       c.drawImage(hd,(press?1:0)*cw,0,cw,ch,x-hw*.499,y-hh*.96-lift,hw,hh); lblG(dm.g==='hold'?'hold':'tap',x,y+16,'900 13px system-ui,sans-serif','#ffd84a'); };
@@ -7867,6 +7871,7 @@ function mgPlay(sk, o){
       if(IN&&IN.ph==='card'){ mgCardMark(ckey); IN.ph='start'; IN.t=0; return; }
       if(IN&&IN.ph==='start'){ const dm=CDEF[3]||{g:'tap',pts:null}, [px,py]=pos(ev);
         if(dm.pts&&Math.hypot(px-dm.pts[0][0],py-dm.pts[0][1])>52){ IN.nudge=performance.now(); return; }   // show them where: the hand wiggles
+        if(dm.g==='cast'&&mgSpr('cast')){ IN.ph='cast'; IN.t=0; G2.casting=1; sfx('blip'); return; }
         IN.ph='play'; if(!['hold','pull','drag','swipe','circle','scoop'].includes(dm.g)) return;   // a starting tap only starts; a hold or drag carries on as the move
       }
       if(down) down(...pos(ev)); else if(tap) tap(...pos(ev)); });
@@ -7874,7 +7879,7 @@ function mgPlay(sk, o){
     ov.addEventListener('pointerup',ev=>{ if(done) return; if(up) up(); });
     ov.addEventListener('pointercancel',()=>{ if(!done && up) up(); });
     const loop=now=>{ if(done) return; const dt=Math.min(50,now-last); last=now; flash=Math.max(0,flash-dt/300); shake=Math.max(0,shake-dt/250);
-      const paused=IN&&IN.ph!=='play'; if(paused) IN.t+=dt; if(step&&!paused) step(dt); if(draw) draw(); drawFX(dt); if(IN&&IN.ph==='start') drawStartG(); if(IN&&IN.ph==='card') drawCardG(); if(box._sd) box._sd.style.visibility=IN&&IN.ph==='card'?'hidden':''; drawPopsG(dt); raf=requestAnimationFrame(loop); };
+      const paused=IN&&IN.ph!=='play'; if(paused){ IN.t+=dt; if(IN.ph==='cast'&&IN.t>=820){ IN.ph='play'; G2.casting=0; spawn('fx_water',0,150,78,78,500); } } if(step&&!paused) step(dt); if(draw) draw(); drawFX(dt); if(IN&&IN.ph==='cast'){ const cs=mgSpr('cast'), cw=cs.naturalWidth/4, ch=cs.naturalHeight, fr=Math.min(3,Math.floor(IN.t/205)), dw=90, dh=dw*ch/cw; c.drawImage(cs,fr*cw,0,cw,ch,150-.70*dw,70-.815*dh,dw,dh); } if(IN&&IN.ph==='start') drawStartG(); if(IN&&IN.ph==='card') drawCardG(); if(box._sd) box._sd.style.visibility=IN&&IN.ph==='card'?'hidden':''; drawPopsG(dt); raf=requestAnimationFrame(loop); };
     raf=requestAnimationFrame(loop);
     if(o.auto) setTimeout(()=>{ if(!done){ st.hits=1; finish(true,'quick'); } }, o.auto);
   });
@@ -14565,7 +14570,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231154328';   // stamped with a new id on every release
+const BUILD='20261231163302';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
