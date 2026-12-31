@@ -7463,22 +7463,43 @@ function mgPlay(sk, o){
       const tellPlus=(o2,done)=>{ let t=0; const IN0=o2.first?1300:500, intro=()=>{ if(o2.first&&t<IN0){ carcass(); c.fillStyle='#000'; c.globalAlpha=Math.max(0,Math.min(1,(t-800)/500)); c.fillRect(0,0,W,Hh); c.globalAlpha=1; return true; } return false; };
         const loot=parts.filter(ICON_OK); if(!loot.length) loot.push('fang');
         if(o2.mode==='flick'){
-          // FLICK IT INTO YOUR SATCHEL: what you take flies up out of the dark; swipe each one into the satchel before it falls
-          const N=3+Math.round(d*2)+Math.round(X*3), G2g=(.0006+d*.0004)*(1+X*.6), BX=W-50, BY=Hh-46, BW=44, BH=40; let items=[], spawned=0, nextS=IN0+700, miss=0, grab=null;
-          const spawn1=()=>{ const fromL=Math.random()<.5, x=fromL?60+Math.random()*60:120+Math.random()*80; items.push({k:'mat:'+loot[spawned%loot.length], x, y:Hh+12, vx:(Math.random()-.5)*.08, vy:-(.36+Math.random()*.08)*(1+d*.15), rot:0, st:'air'}); spawned++; };
-          const inBag=it=>it.x>BX-BW/2&&it.x<BX+BW/2&&it.y>BY-BH/2&&it.y<BY+BH/2;
-          return { dm:()=>null, hint:'Swipe each piece into your satchel before it falls.', draw:()=>{ if(intro()) return; bubble(o2.line,Math.min(1,(t-IN0)/300));
-              const bag=mgSpr('satchel')||mgSpr('catchbox'); if(bag){ const h=BH*1.3, w=h*bag.naturalWidth/bag.naturalHeight; c.drawImage(bag,BX-w/2,BY-h/2,w,h); } label('satchel',BX,BY+BH/2+12,'800 10px system-ui,sans-serif','#fbf1de','center');
-              items.forEach(it=>{ if(it.st==='in') return; c.save(); c.translate(it.x,it.y); c.rotate(it.rot); ico(it.k,-13,-13,26); c.restore(); });
-              label(`${items.filter(i=>i.st==='in').length} / ${N}`,30,Hh-10,'900 12px system-ui,sans-serif','#ffd84a','left'); },
-            step:dt=>{ t+=dt; if(t>=nextS&&spawned<N){ spawn1(); nextS=t+(900-d*350)*(1-X*.35)*(1+e*.3); }
-              items.forEach(it=>{ if(it.st==='in'||it.st==='lost') return; if(it===grab&&it.st==='air'){ return; } it.vy+=G2g*dt*(it.st==='flung'?.45:1); it.x+=it.vx*dt; it.y+=it.vy*dt; it.rot+=it.vx*dt*.02;
-                if(it.st==='flung'&&inBag(it)){ it.st='in'; fxAt=[BX,BY-10]; hit(2); }
-                if(it.y>Hh+30||it.x<-30||it.x>W+30){ it.st='lost'; miss++; fxAt=[Math.max(20,Math.min(W-20,it.x)),Hh-20]; hit(0); } });
-              if(spawned>=N&&items.every(i=>i.st==='in'||i.st==='lost')&&t>nextS) done(miss); },
-            down:(x,y)=>{ let best=null, bd=30; items.forEach(it=>{ if(it.st!=='air') return; const dd=Math.hypot(it.x-x,it.y-y); if(dd<bd){ bd=dd; best=it; } }); if(best){ grab=best; grab.gx=x; grab.gy=y; grab.gt=t; } },
-            move:(x,y)=>{ if(!grab) return; const dx=x-grab.gx, dy=y-grab.gy, dtm=Math.max(16,t-grab.gt); grab.x+=dx*.6; grab.y+=dy*.6; if(Math.hypot(dx,dy)>12){ grab.vx=dx/dtm*1.1; grab.vy=dy/dtm*1.1; grab.st='flung'; grab=null; return; } grab.gx=x; grab.gy=y; grab.gt=t; },
-            up:()=>{ if(grab){ grab.st='air'; grab=null; } } };
+          // FLICK IT INTO YOUR SATCHEL: what you take flies up out of the dark; grab a piece (time slows), aim, and fling it into the satchel. Flick junk away.
+          const N=3+Math.round(d*2)+Math.round(X*3), GR=(.0006+d*.0004)*(1+X*.6), VOL=1+Math.round(d*1.2+X*1.5), SWAY=d>.55?(10+X*26):0, BW=46, BH=40, BY=Hh-44;
+          const LIGHT=['galefeather','moonplume','rimeplume','ectoplasm','pixiewing','staticfur'], HEAVY=['goblintusk','horn','imphorn','brasscog','geodecore','fang','moonpelt'];
+          const JUNK=['ore_iron','rune_white','ore_copper'], junkCh=d>.2?(.12+d*.12+X*.2):0, prizeAt=Math.random()<.55+d*.2?1+Math.floor(Math.random()*Math.max(1,N-1)):-1;
+          let items=[], spawned=0, nextS=IN0+700, miss=0, grab=null, streak=0, best=0, bagPop=0, bagOpen=0, BX=W-52, slow=1, trail=[];
+          const kindOf=k=>{ const m=k.slice(4); return LIGHT.includes(m)?'light':HEAVY.includes(m)?'heavy':'mid'; };
+          const spawn1=(prize)=>{ const junk=!prize&&Math.random()<junkCh, k=junk?JUNK[Math.floor(Math.random()*JUNK.length)]:'mat:'+loot[spawned%loot.length], kind=junk?'heavy':kindOf(k), x=40+Math.random()*150;
+            items.push({k, junk, prize, kind, x, y:Hh+14, vx:(Math.random()-.5)*.1, vy:-(.36+Math.random()*.07)*(kind==='heavy'?1.08:kind==='light'?.86:1)*(prize?1.14:1), rot:0, spin:(Math.random()-.5)*.01*(kind==='mid'?2.5:1), sw:Math.random()*6, st:'air'}); if(!junk) spawned++; };
+          const g=it=>GR*(it.kind==='light'?.38:it.kind==='heavy'?1.3:1)*(it.prize?1.1:1);
+          const inMouth=it=>it.x>BX-BW*.42&&it.x<BX+BW*.42&&it.y>BY-BH*.55&&it.y<BY+BH*.3, onRim=it=>Math.abs(it.y-(BY-BH*.5))<7&&Math.abs(Math.abs(it.x-BX)-BW*.48)<7;
+          const caught=it=>{ it.st='in'; bagPop=1; fxAt=[BX,BY-14];
+            if(it.junk){ miss++; streak=0; hit(0); return; } streak++; best=Math.max(best,streak); hit(it.prize||streak>=3?2:1); };
+          const lost=it=>{ it.st='lost'; if(it.junk) return; miss++; streak=0; fxAt=[Math.max(20,Math.min(W-20,it.x)),Hh-20]; hit(0); };
+          const aim=(x,y,vx,vy,gg)=>{ c.save(); c.fillStyle='rgba(255,236,180,.85)'; for(let k2=1;k2<=9;k2++){ const tt=k2*55; const px=x+vx*tt, py=y+vy*tt+.5*gg*.45*tt*tt; if(py>Hh) break; c.globalAlpha=1-k2/11; c.beginPath(); c.arc(px,py,2.2,0,Math.PI*2); c.fill(); } c.restore(); };
+          return { dm:()=>null, hint:'Grab a piece and fling it into the satchel. Flick junk away.', draw:()=>{ if(intro()) return; bubble(o2.line,Math.min(1,(t-IN0)/300));
+              const bag=mgSpr('satchel')||mgSpr('catchbox'); if(bag){ const sc=1+bagOpen*.16+Math.sin(bagPop*Math.PI)*.12, h=BH*1.3*sc, w=h*bag.naturalWidth/bag.naturalHeight*(1+bagOpen*.1); c.drawImage(bag,BX-w/2,BY-h/2+(1-sc)*6,w,h); }
+              label('satchel',BX,BY+BH/2+12,'800 10px system-ui,sans-serif','#fbf1de','center');
+              items.forEach(it=>{ if(it.st==='in'||it.st==='lost') return; c.save(); c.translate(it.x,it.y); c.rotate(it.rot);
+                if(it.prize){ const gl=c.createRadialGradient(0,0,2,0,0,24); gl.addColorStop(0,'rgba(255,210,80,.75)'); gl.addColorStop(1,'rgba(255,210,80,0)'); c.fillStyle=gl; c.beginPath(); c.arc(0,0,24,0,Math.PI*2); c.fill(); }
+                if(it.junk) mgSprDraw(c,it.k,-12,-12,24); else ico(it.k,-13,-13,26); c.restore(); });
+              if(grab){ const vx=grab.fvx||0, vy=grab.fvy||0; aim(grab.x,grab.y,vx,vy,g(grab)); }
+              const nIn=items.filter(i=>i.st==='in'&&!i.junk).length; label(`${nIn} / ${N}`,30,Hh-10,'900 12px system-ui,sans-serif','#ffd84a','left');
+              if(streak>=2) label(`streak ×${streak}`,30,Hh-26,'900 11px system-ui,sans-serif','#7dff8a','left'); },
+            step:dt0=>{ t+=dt0; slow=grab?.3:Math.min(1,slow+dt0/220); const dt=dt0*slow;
+              if(SWAY) BX=W-60+Math.sin(t/(700-X*250))*SWAY; bagPop=Math.max(0,bagPop-dt0/260);
+              if(t>=nextS&&spawned<N){ const n=Math.min(VOL,N-spawned); for(let v=0;v<n;v++){ spawn1(spawned+1===prizeAt); } nextS=t+(1050-d*380)*(1-X*.35)*(1+e*.3); }
+              let heading=0;
+              items.forEach(it=>{ if(it.st==='in'||it.st==='lost'||it===grab) return; const gg=g(it)*(it.st==='flung'?.45:1); it.vy+=gg*dt; if(it.kind==='light'&&it.st==='air') it.vx=Math.sin((t+it.sw*300)/380)*.05;
+                it.x+=it.vx*dt; it.y+=it.vy*dt; it.rot+=it.spin*dt+(it.st==='flung'?it.vx*dt*.02:0);
+                if(it.st==='flung'){ if(Math.abs(it.x-BX)<130&&it.vx*(BX-it.x)>=0) heading=1; if(onRim(it)){ it.vx*=-.45; it.vy=-Math.abs(it.vy)*.4; it.st='air'; } else if(inMouth(it)&&it.vy>-.05) caught(it); }
+                if(it.y>Hh+30||it.x<-30||it.x>W+30) lost(it); });
+              bagOpen+=((heading?1:0)-bagOpen)*Math.min(1,dt0/90);
+              if(spawned>=N&&!grab&&items.every(i=>i.st==='in'||i.st==='lost')&&t>nextS) done(miss); },
+            down:(x,y)=>{ let bb=null, bd=34; items.forEach(it=>{ if(it.st==='in'||it.st==='lost') return; const dd=Math.hypot(it.x-x,it.y-y); if(dd<bd){ bd=dd; bb=it; } }); if(bb){ grab=bb; grab.st='air'; grab.hist=[[x,y,performance.now()]]; grab.ox=bb.x-x; grab.oy=bb.y-y; } },
+            move:(x,y)=>{ if(!grab) return; grab.x=x+grab.ox; grab.y=y+grab.oy; const nw=performance.now(); grab.hist.push([x,y,nw]); while(grab.hist.length>2&&nw-grab.hist[0][2]>90) grab.hist.shift();
+              const h0=grab.hist[0], dtm=Math.max(16,nw-h0[2]); grab.fvx=(x-h0[0])/dtm*.9; grab.fvy=(y-h0[1])/dtm*.9; },
+            up:()=>{ if(!grab) return; const sp=Math.hypot(grab.fvx||0,grab.fvy||0); if(sp>.12){ grab.vx=grab.fvx; grab.vy=grab.fvy; grab.st='flung'; } else { grab.vx=0; grab.vy=0; } grab=null; } };
         }
         // STEADY BLADE: saw through the cord in short strokes; too fast and the knife slips and nicks the piece
         const item='mat:'+loot[Math.floor(Math.random()*loot.length)], lo=lerp(.3,.42,d), w=lerp(.32,.32*.4,X)*(1+e*.3); let prog=0, ten=0, lx=null, acc=0, miss=0, stall=0;
@@ -14731,7 +14752,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231232243';   // stamped with a new id on every release
+const BUILD='20261231233951';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
