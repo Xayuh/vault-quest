@@ -7819,7 +7819,7 @@ function mgPlay(sk, o){
       mine:['Mining','TAP ON TIME','Tap when the sliding marker is over the green. Gold is a perfect strike.',{g:'tap',pts:[[150,150]]}],
       wood_split:['Woodcutting','TAP ON TIME','Watch the tree fall. Then tap when the arrow reaches the dashed split line.',{g:'tap',pts:[[150,110]]}],
       herb:['Herbalism','HOLD, THEN LET GO','Hold to pull. Let go while the needle on the meter is in the green.',{g:'hold',pts:[[130,112]]}],
-      fish:['Fishing','WAIT, THEN TAP','Wait for a bite, then tap fast. Then tap to keep the ball in the yellow box.',{g:'tap',pts:[[205,64]]}],
+      fish:['Fishing','WAIT, THEN TAP','Wait for a bite, then tap fast. Then tap to keep the ball in the yellow box.',null],   // no hand demo: fishing starts with waiting, not tapping
       alch:['Brewing','TAP ON TIME','Tap when the dial\'s arrow passes the green. Gold is perfect.',{g:'tap',pts:[[258,142]]}],
       smith:['Forging','TAP ON TIME','Strike when the heat needle is in the green. Gold is a perfect blow.',{g:'tap',pts:[[150,104]]}],
       tame_echo:['Contract','WATCH, THEN TAP','Watch which runes light up, then tap them back in the same order.',null] };
@@ -14537,7 +14537,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231152118';   // stamped with a new id on every release
+const BUILD='20261231152258';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
