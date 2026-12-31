@@ -4982,13 +4982,14 @@ const MON_PARTS = { Earth:[['hide',1],['bone',1],['horn',.6]], Storm:[['feather'
 const BEAST_PART = k => !!(MATS[k] && (MATS[k].meat || ['hide','bone','feather','horn','scale','fang','prime'].includes(k)));
 const PART_GROUP = k => MATS[k]&&MATS[k].meat ? 'meat' : k==='hide'||k==='prime' ? 'hide' : k==='bone' ? 'bone' : 'trophy';
 const PART_GROUPS = [['all','Everything'],['meat','Meat'],['hide','Hides'],['bone','Bones'],['trophy','Horns, scales, fangs, feathers']];
-function remainsKey(sp){ const k='rm_'+sp; if(!MATS[k]){ const S=SPECIES[sp]; MATS[k]={ n:`${S?S.n.replace(/^Wild /,''):sp} Remains`, c:'#a07060', emo:'🦴', remains:sp }; } return k; }
+function remainsKey(sp){ const k='rm_'+sp; if(!MATS[k]){ const S=SPECIES[sp]; MATS[k]={ n:`${S?S.n.replace(/^Wild /,''):sp} ${typeof MG_SALVAGE!=='undefined'&&MG_SALVAGE.has(sp)?'Spoils':'Remains'}`, c:'#a07060', emo:'🦴', remains:sp }; } return k; }
 function addRemains(sp,n){ addMat(remainsKey(sp), n||1); }
 function remainsInit(){ craftInit(); Object.keys(G.mats).forEach(k=>{ if(k.startsWith('rm_')){ const sp=k.slice(3); if(SPECIES[sp]&&SPECIES[sp].pet){ delete G.mats[k]; return; } remainsKey(sp); } }); /* old remains of tamables are dropped */ return Object.keys(G.mats).filter(k=>k.startsWith('rm_')&&G.mats[k]>0); }
 function remainsParts(sp){
   if(sp.startsWith('an_')){ const A=ANIMALS[sp.slice(3)]; return A?A.drop.map(([k,q])=>[k,q]):[]; }
   const S=SPECIES[sp]; if(!S) return [['bone',1]]; const i=S.fam?Math.max(0,S.fam.indexOf(sp)):0, X=SP_PARTS[sp];
   const out=(X&&X.only?[]:(MON_PARTS[S.t]||MON_PARTS.Neutral).map(([k,q])=>[k,q*(1+i*.5)])).concat(X?X.parts.map(p=>[p[0],p[1]]):[]);
+  if(typeof MG_SALVAGE!=='undefined'&&MG_SALVAGE.has(sp)) return out.filter(([k])=>!(MATS[k]&&MATS[k].meat));   // spoils: gear and trophies, never meat
   if(X&&X.only) return out;
   const d=typeof monDrops==='function'?monDrops(sp):null; if(d && BEAST_PART(d.mat) && !out.some(o=>o[0]===d.mat)) out.push([d.mat,.6]);
   return out; }
@@ -5015,7 +5016,7 @@ Object.assign(MATS, {
   pixiewing:   { n:'Pixie Dust',     c:'#f0a0e8', emo:'🧚', v:75,  d:'Glittering rainbow dust shed from a pixie\'s wings.' },
   rimeplume:   { n:'Rime Plume',     c:'#9ad8ff', emo:'❄️', v:60,  d:'Frost-tipped feathers that never melt.' },
   dragonscale: { n:'Dragon Scale',   c:'#d8a040', emo:'🐲', v:500, d:'Hard as steel, warm as a hearth. Rare beyond price.' },
-  moonpelt:    { n:'Moon Pelt',      c:'#9aa0c8', emo:'🐺', v:70,  d:'Silver-grey wolf fur that bristles under a full moon.' },
+  moonpelt:    { n:'Moonfur Mantle', c:'#9aa0c8', emo:'🐺', v:70,  d:'The silver-grey fur mantle a moon beast wore. It bristles under a full moon.' },
   aegisscute:  { n:'Aegis Scute',    c:'#c8b890', emo:'🛡️', v:55,  d:'A hard plate a guard hound sheds as its armor grows.' },
   gazerlens:   { n:'Gazer Lens',     c:'#e8d070', emo:'👁️', v:85,  d:'A clear, staring lens. It still seems to follow you.' },
   brasscog:    { n:'Brass Cog',      c:'#c8963a', emo:'⚙️', v:60,  d:'A warm, ticking gear from a Cogsentry\'s chest.' },
@@ -6904,7 +6905,9 @@ const MG_BODY_ID={}; [['scaled','embrik pyrrak infernax pyrasaur salamar hatchli
  ['goblin','gobbo gobwarlord shiv brutus warchief impish hornfiend'],['eye','oculus gazer'],['construct','cogsentry'],['spider','fangweb'],['shell','clawcrab'],
  ['spirit','lumora gloomlamp soulbeacon ghoulie wraithe grimbite'],['bones','bonejack boneking'],['stone','pebblet crystagon geolith stonehide gargant goldem'],['mimic','mimix mimicore vaultmaw'],['pixie','pixella pixiara faeloria']
 ].forEach(([b,ids])=>ids.split(' ').forEach(id=>MG_BODY_ID[id]=b));
-const mgBody=sp=>{ if(!sp) return 'beast'; if(sp.startsWith('an_')) return {hare:'small',fowl:'bird',deer:'beast',boar:'beast',elk:'beast',bear:'beast',crab:'shell'}[sp.slice(3)]||'beast';
+// people-shaped monsters are salvaged, never butchered: you strip their gear and take trophies
+var MG_SALVAGE=new Set('gobbo shiv gobwarlord brutus warchief hornfiend impish hexling ghoulie gale tempestra voltwing howlfang lunarfang mossgut mosstitan bonejack boneking'.split(' '));
+const mgBody=sp=>{ if(!sp) return 'beast'; if(MG_SALVAGE.has(sp)) return 'spoils'; if(sp.startsWith('an_')) return {hare:'small',fowl:'bird',deer:'beast',boar:'beast',elk:'beast',bear:'beast',crab:'shell'}[sp.slice(3)]||'beast';
   if(MG_BODY_ID[sp]) return MG_BODY_ID[sp]; const S=(typeof SPECIES!=='undefined'&&SPECIES[sp])||{}; const f=S.fam&&S.fam[0]; if(f&&MG_BODY_ID[f]) return MG_BODY_ID[f];
   return {Storm:'bird',Celestial:'bird',Ember:'scaled',Tidal:'scaled',Shadow:'spirit',Void:'bones'}[S.t]||'beast'; };
 const MG_I3='cinderscale moltenheart slimejelly royalgel boggland moonplume staticfur galefeather leatherwing crimsonvein goblintusk spidersilk carapace wispember geodecore ectoplasm mimictongue pixiewing rimeplume dragonscale'.split(' '), MG_I4='horn scale fang moonpelt aegisscute gazerlens brasscog imphorn'.split(' ');
@@ -7277,7 +7280,7 @@ function mgPlay(sk, o){
       const sp=o.creature||'an_boar', body=mgBody(sp), parts=(typeof remainsParts==='function'?remainsParts(sp):[]).map(p=>p[0]);
       const has=k=>parts.includes(k), big=['an_bear','an_elk'].includes(sp)||((SPECIES[sp]||{}).fam||[]).indexOf(sp)>=2;
       const allow=Math.max(1,Math.round(lerp(5,1,d))+(e>.3?1:0)-(X>.5?1:0));
-      const CX=150, CY=100, lying=['beast','small','bird','scaled','bat','goblin','bog','spider','shell'].includes(body);
+      const CX=150, CY=100, lying=['beast','small','bird','scaled','bat','goblin','bog','spider','shell','spoils'].includes(body);
       const ico=(k,x,y,sz)=>k&&k.startsWith('mat:')?mgMatIcon(c,k.slice(4),x,y,sz):mgSprDraw(c,k,x,y,sz);
       const board=()=>{ const b=MG_BG.butch; if(mgBlockDraw(c,W,Hh)) return; if(b&&b.complete&&b.naturalWidth) c.drawImage(b,0,470,270,170,0,0,W,Hh); else { c.fillStyle='#6a4a30'; c.fillRect(0,0,W,Hh); } };
       const PK=sp.replace(/^an_/,''), art=k=>MG_ART_READY.has('prep_'+PK+'_'+k)?mgSpr('prep_'+PK+'_'+k):null, PP=MG_PREP_PIECES[sp];
@@ -7455,6 +7458,7 @@ function mgPlay(sk, o){
         mimic:  [['peel',{drift:1,hint:'Pull the tongue up and hold it on gold. Let go and it drags back in.'}],['chop',{n:2,hint:'Snap off the fangs: slice along each dashed line.'}]],
         pixie:  [['peel',{lo:.12,w:.16,rate:.00024,hint:'Pull the wings up ever so slightly and hold. The smallest extra tug tears them.'}]],
         goblin: [['pry',{icon:has('imphorn')?'mat:imphorn':'mat:goblintusk',hint:'Hold to work the tusk loose. Let go on gold.'}],['trace',{path:'belly',hint:'Cut along the rings.'}],['chop',{n:2,hint:'Chop the joints.'}]],
+        spoils: [['trace',{path:'belly',hint:'Cut the straps on their pack: drag along the line.'}],['pry',{icon:'mat:'+(parts.find(k=>['goblintusk','imphorn','galefeather','moonpelt','ectoplasm','mossheart'].includes(k))||parts[0]||'fang'),hint:'Work the trophy free. Let go on gold.'}],['pluck',{n:5,hint:'Grab the coins and charms before they roll away.'}]],
         bog:    [['pry',{icon:'mat:boggland',hint:'Lance the gland: hold, and let go on gold. Too far and it bursts.'}],['trace',{path:'belly',hint:'Cut the skin open along the rings.'}],['peel',{hint:'Pull the slick skin up a little and hold it on gold.'}]],
       };
       const steps=PLAN[body]||PLAN.beast; let si=0, cur=null, missT=0, slide=0, ended=false;
@@ -14676,7 +14680,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231221810';   // stamped with a new id on every release
+const BUILD='20261231223727';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
