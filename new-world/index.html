@@ -6917,6 +6917,7 @@ const MG_RING_IN=.79; // inner/outer radius of the green and gold ring art
 // painted fill strip, stretched in the middle with the rounded ends kept; vertical strips are the same art turned on its side
 const mgFill=(c,k,x,y,w,h,vert)=>{ const im=mgSpr('fill_'+k); if(!im) return false; if(vert){ c.save(); c.translate(x,y+h); c.rotate(-Math.PI/2); const r=mgFill(c,k,0,0,h,w,false); c.restore(); return r; }
   if(w<=0||h<=0) return true; const iw=im.naturalWidth, ih=im.naturalHeight, sc=Math.min(ih/2*1.1,iw/2), dc=Math.min(w/2,h/2*1.1);
+  if(k!=='track'){ c.drawImage(im,sc,0,iw-2*sc,ih,x,y,w,h); return true; }   // zones and fills: square ends, so you can see exactly where they start and stop
   c.drawImage(im,0,0,sc,ih,x,y,dc,h); c.drawImage(im,sc,0,iw-2*sc,ih,x+dc,y,Math.max(0,w-2*dc),h); c.drawImage(im,iw-sc,0,sc,ih,x+w-dc,y,dc,h); return true; };
 // tinted copy: mode 'all' multiplies the whole sprite, 'light' only recolors pale pixels (buds)
 const mgSprTint=(k,col,mode)=>{ const im=mgSpr(k); if(!im) return null; const key=k+col+mode; if(MG_SPRT[key]) return MG_SPRT[key];
@@ -14603,7 +14604,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231183357';   // stamped with a new id on every release
+const BUILD='20261231183535';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
