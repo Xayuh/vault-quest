@@ -7298,11 +7298,11 @@ function mgPlay(sk, o){
       const gauge=(v,lo,w,x)=>{ let gx=x||268,gy=24,gh=140; if(fingX!=null&&!x&&fingX>W*.55) gx=12; mgFill(c,'track',gx,gy,20,gh,1); if(missA()>0){ c.globalAlpha=missA(); mgFill(c,missK,gx+1,gy,18,gh,1); c.globalAlpha=1; } mgFill(c,'gold',gx+1,gy+gh*(1-lo-w),18,gh*w,1); mgFill(c,'green',gx+1,gy+gh*(1-lo-w*.67),18,gh*w*.34,1); mgFrameV(c,gx,gy,20,gh); const vy=gy+gh*(1-Math.max(0,Math.min(1,v))); mgMark(c,gx-5,vy-2,30,4);
         if(ph==='play'&&v>.02){ const pr=curK==='pry', pl=curK==='peel', tx2=v>lo+w?(pr||pl?'Too far!':'Too hard!'):v>=lo?(pr?'Let go!':pl?'Hold there':'Good'):(pr?'Hold…':pl?'Pull up':'Faster'), col=v>lo+w?'#ff6a5a':v>=lo?'#7dff8a':'#ffffff'; label(tx2,gx<W/2?gx+28:gx-8,vy+4,'900 12px system-ui,sans-serif',col,gx<W/2?'left':'right'); } };
       const bar=(f,k)=>{ mgFill(c,'track',12,6,200,9); mgFill(c,k||(f>.3?'gold':'red'),12,6,200*Math.max(0,Math.min(1,f)),9); };
-      const pathAround=(n,kind)=>[...Array(n)].map((_,i)=>{ const u=i/(n-1);
+      const pathAround=(n,kind,wv,amp,span)=>[...Array(n)].map((_,i)=>{ const u=i/(n-1), sp=span||116, wig=wv?Math.sin(u*Math.PI*2*wv)*(amp||0)*Math.sin(u*Math.PI):0;   // wv: extra turns in the cut
         if(kind==='circle'){ const a=-Math.PI/2+u*Math.PI*1.8; return [CX+Math.cos(a)*44,CY+Math.sin(a)*38]; }
-        if(kind==='belly') return [CX-58+u*116, CY+8+Math.sin(u*Math.PI)*14];
-        if(kind==='wing') return [CX-50+u*100, CY-24+Math.sin(u*Math.PI*2)*16];
-        return [CX-58+u*116, CY-6+Math.sin(u*Math.PI)*-12]; });
+        if(kind==='belly') return [CX-sp/2+u*sp, CY+8+Math.sin(u*Math.PI)*14+wig];
+        if(kind==='wing') return [CX-sp*.43+u*sp*.86, CY-24+Math.sin(u*Math.PI*2)*16+wig];
+        return [CX-sp/2+u*sp, CY-6+Math.sin(u*Math.PI)*-12+wig]; });
       // ---- the steps ----
       // a dashed guide line (cream dashes on a dark edge), marching from a to b
       const dashLine=(x0,y0,x1,y1,alpha)=>{ c.save(); c.globalAlpha=alpha==null?1:alpha; c.lineCap='round'; c.setLineDash([6,5]); c.lineDashOffset=-clk/45;
@@ -7311,7 +7311,9 @@ function mgPlay(sk, o){
       let fingX=null, fingY=null;
       const STEP={
         // drag along the rings without slipping off the line
-        trace:(o2,done)=>{ const N=o2.n||(6+Math.round(d*3)), tol=lerp(Math.max(7,15-d*6+e*8),3.4,X), T=(o2.T||7000)*(1-d*.25)*(1+e*.4)*(1-X*.35), pts=pathAround(N,o2.path);
+        trace:(o2,done)=>{   // harder = a longer cut with more turns, not a thinner line
+          const wv=o2.path==='circle'?0:Math.round(d*2+X*3), amp=wv?(5+d*5+X*6):0, span=Math.min(156,116+d*20+X*20);
+          const N=Math.max(o2.n||(6+Math.round(d*3)), wv*7+4), tol=Math.max(9,lerp(15-d*4+e*8,10,X)), T=(o2.T||7000)*(1+wv*.22)*(1-d*.2)*(1+e*.4)*(1-X*.3), pts=pathAround(N,o2.path,wv,amp,span);
           let k=0, drag=false, miss=0, t=0;
           return { dm:()=>({g:'drag',pts:pts.slice(k,k+4)}), hint:o2.hint, draw:()=>{ carcass();
               // the cut line: dashed where it still has to go (marching the way to cut), solid where it is already cut
@@ -14663,7 +14665,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231195935';   // stamped with a new id on every release
+const BUILD='20261231200611';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
