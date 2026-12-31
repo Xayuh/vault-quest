@@ -6966,7 +6966,7 @@ const MG_HINT = {
 const mgCardSeen=k=>{ try{ return +(localStorage.getItem('vq_mgcard_'+k)||0); }catch(_){ return 0; } };
 const mgCardMark=k=>{ try{ localStorage.setItem('vq_mgcard_'+k, mgCardSeen(k)+1); }catch(_){} };
 const MG_CARD_TIMES=3;
-const MG_MOVE_FRAME={ hold:0, pull:0, drag:1, scoop:1, swipe:2, swipeA:2, circle:3 };   // poses in your hand_moves sheet
+const MG_MOVE_FRAME={ hold:0, pull:0, drag:1, scoop:1, swipe:2, swipeA:2, circle:3 , slice:2};   // poses in your hand_moves sheet
 // Fishing line: same brown as your cast art, from the rod tip off the lower left of the screen.
 const MG_ROD_TIP=[22,200], MG_LINE_COL='rgb(90,44,24)';
 function mgFishLine(c,ex,ey){ const [ox,oy]=MG_ROD_TIP; c.save(); c.strokeStyle=MG_LINE_COL; c.lineWidth=1.4; c.lineCap='round';
@@ -6985,7 +6985,7 @@ function mgPromptWords(c,words,hint,lx,ty){ c.font='900 15px system-ui,sans-seri
   if(tg){ const w=tw+46, h=w*tg.naturalHeight/tg.naturalWidth; c.drawImage(tg,lx-w/2,ty-h/2-5,w,Math.max(h,24)); }
   const put=(t,yy,f,col)=>{ c.font=f; c.textAlign='center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(t,lx,yy); c.fillStyle=col; c.fillText(t,lx,yy); c.textAlign='left'; };
   put(words,ty,'900 15px system-ui,sans-serif','#ffe27a'); if(hint) put(hint,ty+(tg?22:15),'800 10px system-ui,sans-serif','#fbf1de'); }
-const MG_START_WORDS={ tap:'Tap here to start', taps:'Tap here to start', hold:'Hold here to start', pull:'Hold here, then pull up', drag:'Start your cut here', swipe:'Swipe across to start', swipeA:'Swipe along to start', circle:'Circle here to start', scoop:'Drag here to start' };
+const MG_START_WORDS={ tap:'Tap here to start', taps:'Tap here to start', hold:'Hold here to start', pull:'Hold here, then pull up', drag:'Start your cut here', swipe:'Swipe across to start', swipeA:'Swipe along to start', slice:'Slice along the line', circle:'Circle here to start', scoop:'Drag here to start' };
 function mgPlay(sk, o){
   o=o||{}; const d=Math.max(0,Math.min(1,o.d||0)), e=mgEase(sk), tt=mgTool(sk);
   // X: the extreme tier. 0 until difficulty passes 70%, then climbs to 1 at max (tools and skill trees soften it a little)
@@ -7356,7 +7356,7 @@ function mgPlay(sk, o){
           const seg=p=>[p.x-Math.cos(p.a)*half,p.y-Math.sin(p.a)*half,p.x+Math.cos(p.a)*half,p.y+Math.sin(p.a)*half];
           const cutAt=(q,p)=>{ fxAt=[p.x,p.y]; hit(q); if(q){ cuts.push([p.x,p.y]); spawn('fx_slash',0,p.x,p.y,70,240); } else miss++; life=0; i++; lx=null; if(i>=n) done(miss); };
           return { dm:()=>{ const p=J[Math.min(i,n-1)], sg=seg(p), nx=Math.cos(p.a+Math.PI/2)*28, ny=Math.sin(p.a+Math.PI/2)*28; return {g:'drag',pts:[[p.x-nx,p.y-ny],[p.x+nx,p.y+ny]]}; }, hint:o2.hint, draw:()=>{ jointI=i; carcass(); if(!(PP&&art('c'))) cuts.forEach(([x,y])=>mgSprDraw(c,'cutmark',x-14,y-8,28));
-              if(i<n){ const p=J[i], sg=seg(p); if(dead!=null){ if(MG_SPR.ring_red) mgSpot(c,'red',p.x,p.y,10); } else { dashLine(sg[0],sg[1],sg[2],sg[3]); mgSpot(c,'gold',p.x,p.y,4); mgFill(c,'track',p.x-16,p.y+half+6,32,5); mgFill(c,life/L>.7?'red':'gold',p.x-16,p.y+half+6,32*(1-life/L),5); } }
+              if(i<n){ const p=J[i], sg=seg(p); if(dead!=null){ if(MG_SPR.ring_red) mgSpot(c,'red',p.x,p.y,10); } else { { const nx=-Math.sin(p.a), ny=Math.cos(p.a), L2=half*1.9; dashLine(p.x-nx*L2,p.y-ny*L2,p.x+nx*L2,p.y+ny*L2); } mgSpot(c,'gold',p.x,p.y,4); /* the dashed line is your slice path through the joint */ mgFill(c,'track',p.x-16,p.y+half+6,32,5); mgFill(c,life/L>.7?'red':'gold',p.x-16,p.y+half+6,32*(1-life/L),5); } }
               if(!mgSpr('prep_tools')) mgToolDraw(c,4,tt,244,8,38,'🔪'); },
             step:dt=>{ if(i>=n) return; if(dead!=null){ dead-=dt; if(dead<=0){ dead=null; life=0; i++; if(i>=n) done(miss); } return; } life+=dt; if(life>=L){ miss++; fxAt=[J[i].x,J[i].y]; hit(0); dead=320; } },
             down:(x,y)=>{ lx=x; ly=y; sx=x; sy=y; }, up:()=>{ lx=null; },
@@ -7433,8 +7433,8 @@ function mgPlay(sk, o){
       };
       // ---- which steps each body type gets ----
       const PLAN={
-        small:  [['trace',{path:'belly',n:5,hint:'Open the belly: drag along the rings.'}],['peel',{w:.38,rate:.0004,hint:'Press, pull up a little and hold the needle on gold. Too far tears it.'}],['chop',{n:2,hint:'Chop the joints: swipe across each dashed line.'}]],
-        beast:  [['trace',{path:'belly',hint:'Cut the hide open: drag along the rings.'}],['peel',{hint:'Press, pull up a little and hold the needle on gold. Too far tears it.'}],['chop',{n:big?4:3,hint:'Quarter it: swipe across each dashed joint line.'}]].concat(d>.5?[['order',{hint:'Watch the bones light up, then tap them out in that order.'}]]:[]),
+        small:  [['trace',{path:'belly',n:5,hint:'Open the belly: drag along the rings.'}],['peel',{w:.38,rate:.0004,hint:'Press, pull up a little and hold the needle on gold. Too far tears it.'}],['chop',{n:2,hint:'Chop the joints: slice along each dashed line.'}]],
+        beast:  [['trace',{path:'belly',hint:'Cut the hide open: drag along the rings.'}],['peel',{hint:'Press, pull up a little and hold the needle on gold. Too far tears it.'}],['chop',{n:big?4:3,hint:'Quarter it: slice along each dashed line through the joint.'}]].concat(d>.5?[['order',{hint:'Watch the bones light up, then tap them out in that order.'}]]:[]),
         bird:   [['pluck',{fx:'fx_feather',plume:has('moonplume')||has('galefeather')||has('rimeplume'),plumeIcon:'mat:'+(['moonplume','galefeather','rimeplume'].find(has)||'moonplume'),hint:'Pluck each spot before it fades. Hold the gold plume to draw it out whole.'}],['chop',{n:2,path:'wing',hint:'Take the wings off at the joint.'}]].concat(d>.5?[['order',{hint:'Watch the bones light up, then tap them out in that order.'}]]:[]),
         scaled: [['scrape',{fx:'fx_scale',hint:'Scrape along each arrow to lift the scales. Against the grain cracks them.'}],['pry',{icon:has('dragonscale')?'mat:dragonscale':'mat:cinderscale',hint:'Hold to lever a whole plate loose. Let go on gold.'}]].concat(has('moltenheart')?[['steady',{icon:'mat:moltenheart',hint:'The heart is still burning. Keep your finger on it until it comes free.'}]]:[]),
         shell:  [['crack',{n:3,hits:2,fx:'fx_shell',hint:'Crack the seams: tap each one twice before its ring closes.'}],['pry',{icon:'mat:carapace',hint:'Hold to lift the shell off. Let go on gold.'}],['pluck',{n:5,hint:'Pick out the meat before it slips away.'}]],
@@ -7446,7 +7446,7 @@ function mgPlay(sk, o){
         construct:[['wind',{icon:'sigil',hint:'Unscrew the bolts: circle your finger at an even speed.'}],['pry',{icon:'mat:brasscog',hint:'Hold to lift the cog free. Let go on gold.'}]],
         spider: [['wind',{turns:3,icon:'mat:spidersilk',hint:'Spool the silk: circle at an even speed. Too fast snaps the thread.'}],['trace',{path:'belly',hint:'Cut the fangs free along the rings.'}]],
         eye:    [['trace',{path:'circle',hint:'Cut around the lens along the rings.'}],['steady',{icon:'mat:gazerlens',hint:'Hold on the lens as it rolls until it lifts out.'}]],
-        mimic:  [['peel',{drift:1,hint:'Pull the tongue up and hold it on gold. Let go and it drags back in.'}],['chop',{n:2,hint:'Snap off the fangs: swipe across each dashed line.'}]],
+        mimic:  [['peel',{drift:1,hint:'Pull the tongue up and hold it on gold. Let go and it drags back in.'}],['chop',{n:2,hint:'Snap off the fangs: slice along each dashed line.'}]],
         pixie:  [['peel',{lo:.12,w:.16,rate:.00024,hint:'Pull the wings up ever so slightly and hold. The smallest extra tug tears them.'}]],
         goblin: [['pry',{icon:has('imphorn')?'mat:imphorn':'mat:goblintusk',hint:'Hold to work the tusk loose. Let go on gold.'}],['trace',{path:'belly',hint:'Cut along the rings.'}],['chop',{n:2,hint:'Chop the joints.'}]],
         bog:    [['pry',{icon:'mat:boggland',hint:'Lance the gland: hold, and let go on gold. Too far and it bursts.'}],['trace',{path:'belly',hint:'Cut the skin open along the rings.'}],['peel',{hint:'Pull the slick skin up a little and hold it on gold.'}]],
@@ -7458,7 +7458,7 @@ function mgPlay(sk, o){
       const CARD={ trace:['Cut','DRAG ALONG THE LINE','Put your finger on the gold ring and follow the dashed line to the end without lifting.'],
         peel:['Skin','PULL UP AND HOLD','Press, pull up a little and hold still. Keep the needle on gold or green. Red is too far.'],
         pluck:body==='shell'?['Pick out','TAP','Tap each spot before its green ring shrinks away.']:['Pluck','TAP','Tap each loose feather before its bar runs out.'],
-        chop:['Joint','SWIPE ACROSS','Swipe across the dashed line at each joint of the carcass before its bar runs out. Through the middle is best.'],
+        chop:['Joint','SLICE ALONG THE LINE','Slice along each dashed line, straight through the joint, before its bar runs out. Through the gold button is perfect.'],
         scrape:['Scrape','SWIPE ALONG THE ARROW','Swipe along the dashed arrow, the way it points. Three swipes each. The other way cracks the scales.'],
         pry:['Lever','HOLD, THEN LET GO','Hold to lean on the pry bar. Let go while the needle is on gold. Green is perfect.'],
         crack:['Crack','TAP FAST','Tap the crack as many times as the dots under it before its bar runs out.'],
@@ -7487,7 +7487,7 @@ function mgPlay(sk, o){
         c.globalAlpha=.8+.2*Math.sin(clk/220); label('Tap to continue',W/2,y0+ph2*.86,'900 13px system-ui,sans-serif','#ffe27a'); c.globalAlpha=1; };
       // the arrow acts the move out once on the real target
       const DEMO=1500, cardUp=()=>si===0||phT>=650;
-      const START_W={trace:'drag',peel:'pull',chop:'swipe',scrape:'swipeA',pry:'hold',steady:'hold',wind:'circle',scoop:'scoop'};
+      const START_W={trace:'drag',peel:'pull',chop:'slice',scrape:'swipeA',pry:'hold',steady:'hold',wind:'circle',scoop:'scoop'};
       let nudgeT=-1e9;
       const drawStart=()=>{ const dm=cur&&cur.dm&&cur.dm(), g=START_W[curK]||'tap', nud=clk-nudgeT<400?Math.sin((clk-nudgeT)/30)*4:0, words=dm?(MG_START_WORDS[g]||'Tap here to start'):'Tap to start', cd=CARD[curK], hint=cd&&cd[1]?cd[1].toLowerCase():'';
         if(!cardUp()) return; if(!dm){ mgPromptWords(c,words,hint,W/2+nud,Hh/2); return; } mgStartPrompt(c,W,dm.pts[0][0],dm.pts[0][1],g,words,hint,clk,nud); };
@@ -14663,7 +14663,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231194512';   // stamped with a new id on every release
+const BUILD='20261231195935';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
