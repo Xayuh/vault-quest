@@ -6849,7 +6849,7 @@ const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG
 const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
 const MG_SPR={}, MG_SPRT={};
 // art that exists so far for the newer pieces (names are added here as the art arrives, so nothing tries to load a missing file)
-const MG_ART_READY=new Set(['prep_hare_a','prep_hare_b','prep_hare_c','prep_boar_a','prep_deer_a','stump','logs_oak','fell_oak','fell_birch','fell_iron','fell_silver','fell_elder','logs_birch','logs_iron','logs_silver','logs_elder']);
+const MG_ART_READY=new Set(['prep_hare_a','prep_hare_b','prep_hare_c','prep_boar_a','prep_deer_a','prep_deer_b','prep_deer_c','prep_elk_a','prep_bear_a','prep_fowl_a','prep_crab_a','stump','logs_oak','fell_oak','fell_birch','fell_iron','fell_silver','fell_elder','logs_birch','logs_iron','logs_silver','logs_elder']);
 const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.webp?v='+(k.startsWith('fx_')||k.startsWith('pull_')?2:1); MG_SPR[k]=i; } return i.complete&&i.naturalWidth?i:null; };
 ['ore','plant','fish','bobber','ladle','hammer','blade','runestone','bar_h','bar_v','marker','fill_track','fill_green','fill_gold','fill_red','ring_silver','ring_green','ring_gold','fx_hits','fx_chips','rock_0','rock_1','rock_2','rock_3',
  'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','plant_bloodthorn','pull_plant','pull_plant_sunleaf','pull_plant_frostmint','pull_plant_bloodthorn','pull_plant_moonpetal','pull_plant_mistbloom','pull_plant_emberroot','ring_red','fx_dirt','fx_woodchips',
@@ -6863,6 +6863,9 @@ const MG_PREP_PIECES={
   an_hare:{ s:.36, pelt:0, peltAt:[150,160,.12], groups:[[3,4],[1,2,5]],
     from:{1:[212,90,-Math.PI/2+.08],2:[218,110,-Math.PI/2-.08],3:[96,92,Math.PI/2-.08],4:[92,110,Math.PI/2+.08],5:[152,100,Math.PI/2]},
     to:  {1:[246,58,-Math.PI/2-.15],2:[246,116,-Math.PI/2+.15],3:[54,58,Math.PI/2+.15],4:[54,116,Math.PI/2-.15],5:[150,88,Math.PI/2]} },
+  an_deer:{ s:.38, cells:7, pelt:0, peltAt:[150,170,.1,.14], groups:[[3,4],[1,2],[5,6]],
+    from:{1:[204,104,.12],2:[214,116,-.1],3:[100,104,.25],4:[92,116,-.15],5:[152,70,Math.PI/2],6:[150,104,0]},
+    to:  {1:[250,70,.2],2:[250,128,-.2],3:[50,72,-.2],4:[50,128,.2],5:[150,56,Math.PI/2],6:[150,110,0]} },
 };
 const MG_PLANT={sunleaf:'plant_sunleaf',frostmint:'plant_frostmint',emberroot:'plant_emberroot',mistbloom:'plant_mistbloom',moonpetal:'plant_moonpetal',bloodthorn:'plant_bloodthorn'};
 // ---- butchering: body type of each creature, and drawing its own sprite on the board ----
@@ -7207,9 +7210,9 @@ function mgPlay(sk, o){
       const board=()=>{ const b=MG_BG.butch; if(mgBlockDraw(c,W,Hh)) return; if(b&&b.complete&&b.naturalWidth) c.drawImage(b,0,470,270,170,0,0,W,Hh); else { c.fillStyle='#6a4a30'; c.fillRect(0,0,W,Hh); } };
       const PK=sp.replace(/^an_/,''), art=k=>MG_ART_READY.has('prep_'+PK+'_'+k)?mgSpr('prep_'+PK+'_'+k):null, PP=MG_PREP_PIECES[sp];
       let stage='hide', peelP=0, jointI=0, clk=0; const gStart={}, CW=200;
-      const drawCar=(im,dx,dy,clipX)=>{ const h=CW*im.naturalHeight/im.naturalWidth, x=CX-CW/2+(dx||0), y=CY-h/2+(dy||0);
-        if(clipX!=null){ c.save(); c.beginPath(); c.rect(x+CW*clipX,y-30,CW*(1-clipX)+30,h+60); c.clip(); c.drawImage(im,x,y,CW,h); c.restore(); } else c.drawImage(im,x,y,CW,h); };
-      const piece=(im,i,x,y,rot,sc)=>{ const cw=im.naturalWidth/6, ch=im.naturalHeight, w=cw*sc, h=ch*sc; c.save(); c.translate(x,y); c.rotate(rot||0); c.drawImage(im,i*cw,0,cw,ch,-w/2,-h/2,w,h); c.restore(); };
+      const drawCar=(im,dx,dy,clipX)=>{ const w=Math.min(CW,140*im.naturalWidth/im.naturalHeight), h=w*im.naturalHeight/im.naturalWidth, x=CX-w/2+(dx||0), y=CY-h/2+(dy||0);   // fits a 200x140 box
+        if(clipX!=null){ c.save(); c.beginPath(); c.rect(x+w*clipX,y-30,w*(1-clipX)+30,h+60); c.clip(); c.drawImage(im,x,y,w,h); c.restore(); } else c.drawImage(im,x,y,w,h); };
+      const piece=(im,i,x,y,rot,sc)=>{ const cw=im.naturalWidth/((PP&&PP.cells)||6), ch=im.naturalHeight, w=cw*sc, h=ch*sc; c.save(); c.translate(x,y); c.rotate(rot||0); c.drawImage(im,i*cw,0,cw,ch,-w/2,-h/2,w,h); c.restore(); };
       const drawPieces=im=>{ PP.groups.forEach((g,gi)=>{ if(jointI>gi && gStart[gi]==null) gStart[gi]=clk; const k=gStart[gi]==null?0:Math.min(1,(clk-gStart[gi])/380), e2=1-Math.pow(1-k,3);
           g.forEach(i=>{ const f=PP.from[i], t2=PP.to[i]; piece(im,i,f[0]+(t2[0]-f[0])*e2,f[1]+(t2[1]-f[1])*e2,f[2]+(t2[2]-f[2])*e2,PP.s); }); }); };
       const carcass=(dx,dy,alpha)=>{ const A=art('a'), B=art('b'), Cc=PP&&art('c'); c.globalAlpha=alpha==null?1:alpha;
@@ -7218,7 +7221,7 @@ function mgPlay(sk, o){
         else if(stage!=='hide'&&B) drawCar(B,dx,dy);
         else if(B&&peelP>0){ drawCar(B,dx,dy); drawCar(A,dx,dy,peelP); }
         else drawCar(A,dx,dy);
-        if(stage!=='hide'&&Cc&&PP.pelt!=null){ const pa=stage==='joint'&&PP.peltAt?PP.peltAt:[256,152,.15]; piece(Cc,PP.pelt,pa[0],pa[1],pa[2],.16); }
+        if(stage!=='hide'&&Cc&&PP.pelt!=null){ const pa=stage==='joint'&&PP.peltAt?PP.peltAt:[256,152,.15]; piece(Cc,PP.pelt,pa[0],pa[1],pa[2],pa[3]||.16); }
         c.globalAlpha=1; };
       const gauge=(v,lo,w,x)=>{ const gx=x||268,gy=24,gh=140; mgFill(c,'track',gx,gy,20,gh,1); mgFill(c,'green',gx+1,gy+gh*(1-lo-w),18,gh*w,1); mgFill(c,'gold',gx+1,gy+gh*(1-lo-w*.67),18,gh*w*.34,1); mgFrameV(c,gx,gy,20,gh); mgMark(c,gx-5,gy+gh*(1-Math.max(0,Math.min(1,v)))-2,30,4); };
       const bar=(f,k)=>{ mgFill(c,'track',12,6,200,9); mgFill(c,k||(f>.3?'gold':'red'),12,6,200*Math.max(0,Math.min(1,f)),9); };
@@ -14409,7 +14412,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261230152728';   // stamped with a new id on every release
+const BUILD='20261231050021';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
