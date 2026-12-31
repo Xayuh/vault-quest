@@ -7640,7 +7640,49 @@ function mgPlay(sk, o){
         v=Math.max(v,0)+IMP; sfx('blip'); };
     }
     // ---------- ring games: ALCHEMY (stir past the sigils) and CONTRACT (lock the runes) ----------
-    if(sk==='alch'){
+    if(sk==='alch'&&(o.style==='drop'||o.style==='color')){
+      // ---------- BREWING samples: DROP the ingredient / brew COLOR cue (same pot, paddle and front wall) ----------
+      const TAU=Math.PI*2, drop=o.style==='drop', bx=148, by=80, PR=52, RS=.28;
+      const need=3+Math.round(X*2), allow=X>.5?1:2, spd=(.0022+d*.0012)*(1-e*.35)*(1+X*1.1), arc=(.32-d*.1)*(1+e*.9)*(1-X*.62);
+      let a=-Math.PI/2, left=need, slips=0, busy=0, wt=0;
+      const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(need-left)}<i>${'◇'.repeat(left)}</i></span> <span class="small">· spills ${slips}/${allow}</span>`; };
+      const on=t=>[bx+Math.cos(t)*PR, by+Math.sin(t)*PR*RS], angD=(x,y)=>Math.abs(((x-y)%TAU+TAU*1.5)%TAU-Math.PI);
+      const pot=(under)=>{ mgBgDraw(c,'alch',W,Hh,'#1e1a28'); if(under) under(); const lad=mgSpr('ladle'), P=on(a);
+        if(lad){ c.save(); c.beginPath(); c.rect(0,0,W,P[1]+1); c.clip(); c.translate(P[0],P[1]); c.rotate(Math.cos(a)*.18); c.drawImage(lad,-6,-66,12,78); c.restore(); }
+        const f=MG_CAULDRON_FRONT(); if(f){ const iw=f.naturalWidth, ih=f.naturalHeight, sh=Math.min(ih,iw*Hh/W), sw=sh*W/Hh; c.drawImage(f,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,Hh); } };
+      const bubbles=()=>{ const nw=performance.now(); if(mgSpr('fx_bubbles')&&(!G2.nb||nw>G2.nb)){ G2.nb=nw+300+Math.random()*450; const ba=Math.random()*TAU, br=Math.random()*.8; spawn('fx_bubbles',0,bx+Math.cos(ba)*60*br,by+Math.sin(ba)*15*br-4,22+Math.random()*10,760); } };
+      const slip=()=>{ slips++; upd(); if(slips>=allow){ finish(false); return true; } return false; };
+      const good=()=>{ left--; upd(); if(left<=0){ finish(true); return true; } return false; };
+      if(drop){
+        // an ingredient hangs over a spot on the brew; drop it when the paddle passes right under it
+        let tgt=0, dir=1, fall=0, fq=0; const drift=X>.3?(.00025+X*.0005)*(1-e*.4):0, ING=['plant_sunleaf','plant_frostmint','plant_moonpetal','plant_bloodthorn','plant_mistbloom','plant_emberroot'];
+        let ing=ING[0];
+        const nextT=()=>{ let t; do{ t=Math.random()*TAU; } while(angD(t,a)<1.1||Math.sin(t)<.3); tgt=t; dir=Math.random()<.5?-1:1; ing=ING[Math.floor(Math.random()*ING.length)]; }; nextT();
+        H.textContent='Tap to drop the herb when the paddle is right under it. Dead centre is perfect.'; upd();
+        step=dt=>{ a=(a+spd*dt)%TAU; wt+=dt; if(drift&&!fall){ tgt+=drift*dt*dir; if(Math.sin(tgt)<.3){ dir=-dir; tgt+=drift*dt*dir*2; } }
+          if(fall){ fall-=dt; if(fall<=0){ fall=0; const [lx,ly]=on(tgt); spawn('fx_water',0,lx,ly-2,58,520); if(fq){ busy=0; if(!good()) nextT(); } else { busy=0; nextT(); } } } };
+        draw=()=>{ bubbles(); pot(()=>{ const [lx,ly]=on(tgt); mgSpot(c,'gold',lx,ly,4.5); });
+          const [lx,ly]=on(tgt), hy=ly-50+Math.sin(wt/260)*2, k=fall?1-fall/240:0, iy=hy+(ly-8-hy)*k*k, im=mgSpr(ing)||mgSpr('plant');
+          if(!fall){ c.save(); c.setLineDash([3,4]); c.strokeStyle='rgba(255,255,255,.6)'; c.lineWidth=1.5; c.beginPath(); c.moveTo(lx,hy+12); c.lineTo(lx,ly-6); c.stroke(); c.restore(); }
+          if(im){ const w=24, h=w*im.naturalHeight/im.naturalWidth; c.drawImage(im,lx-w/2,iy-h/2,w,h); }
+          fx(); };
+        tap=()=>{ if(busy) return; const dd=angD(a,tgt), q=dd<=arc*.17?2:dd<=arc/2?1:0; const [lx,ly]=on(tgt); fxAt=[lx,ly-10]; hit(q);
+          if(q){ busy=1; fq=1; fall=240; } else if(slip()) return; };
+      } else {
+        // the brew pulses gold, then green, then gold again; tap on the glow. Red pulses are traps.
+        let ph='wait', t=0, dur=0, red=false, tapped=false;
+        const wait=()=>{ ph='wait'; t=0; dur=(700+Math.random()*1300)*(1-d*.3); }, pulse=()=>{ ph='pulse'; t=0; tapped=false; dur=(1000-d*380)*(1+e*.8)*(1-X*.55); red=d>.35&&Math.random()<.22+X*.28; }; wait();
+        const zone=()=>{ if(ph!=='pulse') return 0; const u=Math.abs(t/dur-.5)*2; return u<=.26*(1+e*.4)?2:u<=.72?1:0; };   // 2 green, 1 gold
+        H.textContent='Stir and watch the brew. Tap when it glows: green is perfect, gold is good. Never tap red.'; upd();
+        step=dt=>{ a=(a+spd*.8*dt)%TAU; t+=dt; if(t>=dur){ if(ph==='wait') pulse(); else { if(!red&&!tapped){ fxAt=[bx,by]; hit(0); if(slip()) return; } wait(); } } };
+        draw=()=>{ bubbles(); pot(()=>{ const pu=ph==='pulse', u=pu?1-Math.abs(t/dur-.5)*2:0, z=zone(), col=!pu?'#6a46b8':red?'#ff3a3a':z===2?'#35e04a':z===1?'#ffc62a':'#6a46b8';   // sample tint: the brew rests purple, glows gold, then green
+            c.save(); c.beginPath(); c.ellipse(bx,by+6,82,32,0,0,TAU); c.clip(); c.globalCompositeOperation="color"; c.globalAlpha=.85; c.fillStyle=col; c.fillRect(bx-84,by-28,168,68);
+            if(pu&&z){ c.globalCompositeOperation='lighter'; c.globalAlpha=u*.22; c.fillRect(bx-84,by-28,168,68); } c.restore(); });
+          fx(); };
+        tap=()=>{ if(ph==='pulse'&&tapped) return; fxAt=[bx,by-6]; if(ph==='pulse'&&red){ tapped=true; hit(0); slip(); return; }
+          const q=zone(); hit(q); if(q){ tapped=true; if(good()) return; wait(); } else if(slip()) return; };
+      }
+    } else if(sk==='alch'){
       const TAU=Math.PI*2, tame=sk==='tame';
       const need = (tame ? 3+(d>.55?1:0)+(d>.85?1:0) : 3)+Math.round(X*2), allow = tame ? Math.max(1, 2+(o.great?1:0)-(d>.9?1:0)) : (X>.5?1:2);
       const arc = (tame ? (.16+(1-d)*.42) : (.32-d*.1)) * (1+e*.9)*(1-X*.62), spd=(tame?(.0028+d*.0034):(.0022+d*.0012))*(1-e*.35)*(1+X*1.1);
@@ -7875,12 +7917,14 @@ function mgPlay(sk, o){
     if(!hitHook) hitHook=q=>{ if(IN&&IN.ph!=='play') return false; popG(q===2?'Perfect!':q===1?'Good':'Miss',fxAt[0],fxAt[1]-18,q===2?'#ffd84a':q===1?'#ffffff':'#ff6a5a',q===2);
       if(q===2&&mgSpr('fx_perfect')){ spawn('fx_perfect',0,fxAt[0],fxAt[1],92,560); return true; } if(q===0&&mgSpr('fx_miss')){ spawn('fx_miss',0,fxAt[0],fxAt[1],78,560); return true; } return false; };
     G2.pop=popG;
-    const ckey=sk==='wood'?'wood_'+(o.style||'split'):sk==='tame'?'tame_'+(o.style||'maze'):sk==='butch'?'butch_'+(o.style||'prep'):sk;
+    const ckey=sk==='alch'&&(o.style==='drop'||o.style==='color')?'alch_'+o.style:sk==='wood'?'wood_'+(o.style||'split'):sk==='tame'?'tame_'+(o.style||'maze'):sk==='butch'?'butch_'+(o.style||'prep'):sk;
     const MG_CARDS={
       mine:['Mining','TAP ON TIME','Tap when the sliding marker is over gold. Green in the middle is perfect.',{g:'tap',pts:[[150,150]]}],
       wood_split:['Woodcutting','TAP ON TIME','Watch the tree fall. Then tap when the arrow reaches the dashed split line.',{g:'tap',pts:[[150,110]]}],
       herb:['Herbalism','HOLD, THEN LET GO','Hold to pull. Let go while the needle is on gold. Green is perfect.',{g:'hold',pts:[[130,112]]}],
       fish:['Fishing','WAIT, THEN TAP','Tap to cast. Wait for a bite, then tap fast. Then tap to keep the ball in the yellow box.',{g:'cast',pts:null}],   // no hand: fishing starts with a cast, then waiting
+      alch_drop:['Brewing','DROP ON TIME','An herb hangs over the brew. Tap to drop it when the paddle passes right under it.',{g:'tap',pts:[[148,60]]}],
+      alch_color:['Brewing','TAP ON THE GLOW','Watch the brew. Tap when it glows green (perfect) or gold (good). Never tap when it glows red.',{g:'tap',pts:[[148,78]]}],
       alch:['Brewing','TAP ON TIME','Tap when the paddle passes the gold ring on the brew. Green is perfect.',{g:'tap',pts:[[147,83]]}],
       smith:['Forging','TAP ON TIME','Strike when the heat needle is on gold. Green is a perfect blow.',{g:'tap',pts:[[150,104]]}],
       tame_echo:['Contract','WATCH, THEN TAP','Watch which runes light up, then tap them back in the same order.',{g:'tap',pts:null}] };
@@ -14609,7 +14653,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231185635';   // stamped with a new id on every release
+const BUILD='20261231190802';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
