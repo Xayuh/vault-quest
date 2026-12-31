@@ -6843,6 +6843,9 @@ function nodeReady(n){ gathInit(); const t=G.nodes[nodeKey(n)]; return !t || Dat
 // tool tier and skill tree make it easier (wider windows, slower markers) and quicker (fewer hits needed).
 // Perfect play: extra yield, better rare finds, bonus XP. "Quick" gives the plain result with no bonus.
 const MG_TOOL = { mine:'pick', wood:'hatchet', fish:'rod', butch:'knife' };
+// Brewing: your cauldron front-wall art (full-scene size, transparent elsewhere) once you make it; until then the scene's own front wall is reused.
+const MG_HAS_FRONT=false;   // flip on when art/mgbg_alch_front.webp is installed
+const MG_CAULDRON_FRONT=(()=>{ let im=null; return ()=>{ if(!MG_HAS_FRONT) return null; if(!im){ im=new Image(); im.src='art/mgbg_alch_front.webp?v=1'; } return im.complete&&im.naturalWidth?im:null; }; })();
 const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG_BG[k]=new Image(); im.src=`art/mgbg_${k}.webp?v=`+(k==='mine'||k==='wood'||k==='alch'?2:1); }
   if(im.complete && im.naturalWidth){ const ar=W/H, iw=im.naturalWidth, ih=im.naturalHeight; let sw=iw, sh=iw/ar; if(sh>ih){ sh=ih; sw=ih*ar; } c.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H); return true; }
   c.fillStyle=fb; c.fillRect(0,0,W,H); return false; }
@@ -7635,7 +7638,7 @@ function mgPlay(sk, o){
       let a=-Math.PI/2, left=need, slips=0, tgt=Math.random()*TAU, tleft=tame? need*2600*(1+e*.5) : 0;
       const runes=[...Array(need)].map((_,i)=>i); let locked=[];
       const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(need-left)}<i>${'◇'.repeat(left)}</i></span> <span class="small">· ${tame?'struggles':'spills'} ${slips}/${allow}</span>`; };
-      upd(); if(tame) H.textContent='Tap when the seal needle crosses the lit rune. Gold is a perfect lock.'; else H.textContent='Watch the dial: tap when its arrow passes the gold, green is perfect. The paddle stirs along with it.';
+      upd(); if(tame) H.textContent='Tap when the seal needle crosses the lit rune. Gold is a perfect lock.'; else H.textContent='Tap when the paddle passes the gold on the brew. Green is perfect.';
       const nextT=()=>{ let t; do{ t=Math.random()*TAU; } while(Math.abs(((t-a+TAU*1.5)%TAU)-Math.PI)>Math.PI-1.0); tgt=t; };
       const ang=(x,y)=>{ const dd=((x-y)%TAU+TAU*1.5)%TAU-Math.PI; return Math.abs(dd); };
       step=dt=>{ a=(a+spd*dt)%TAU; if(tame){ tleft-=dt; if(tleft<=0){ slips=allow; upd(); finish(false); } } };
@@ -7658,17 +7661,19 @@ function mgPlay(sk, o){
           else { const g=c.createRadialGradient(cx,cy,5,cx,cy,R); g.addColorStop(0,o.col||'#7fe07f'); g.addColorStop(1,'#1e5a3a'); c.fillStyle=g; c.beginPath(); c.ellipse(cx,cy,R,R*.5,0,0,TAU); c.fill(); }
           for(let i=0;i<(painted?0:6);i++){ const bt=(performance.now()/600+i*1.7)%1; c.fillStyle=`rgba(255,255,255,${.5*(1-bt)})`; c.beginPath(); c.arc(cx-40+i*16, cy-bt*20, 3+bt*3, 0, TAU); c.fill(); }
           // brew surface in the painted scene: centre (147,83), radii 74 x 27
-          const bx=147, by=83, srx=46, sry=17, P=[bx+Math.cos(a)*srx, by+Math.sin(a)*sry];
-          const dX=258, dY=140, dR=33, lad=mgSpr('ladle');
+          const bx=147, by=83, srx=48, sry=17.5, P=[bx+Math.cos(a)*(srx+2), by+Math.sin(a)*(srx+2)*sry/srx];
+          const lad=mgSpr('ladle'), RS=sry/srx;   // the dial lies flat on the brew surface; the paddle rides on it as the needle
           if(lad && mgSpr('ring_silver')){
-            // paddle: only the part above the surface shows, so it sits in the brew instead of on the rim
+            const DR=srx+2, band=(k)=>{ for(const r of [DR-4,DR-2,DR,DR+2,DR+4]) mgRing(c,k,bx,by,r,RS); };   // your ring art laid flat, drawn a few times so it reads as a wide band
+            const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(bx,by); c.ellipse(bx,by,DR+20,(DR+20)*RS,0,a0,a1); c.closePath(); c.clip(); band(k); c.restore(); };
+            band(MG_SPR.ring_red&&missA()>0?'red':'silver'); wedge(tgt-arc/2,tgt+arc/2,'gold'); wedge(tgt-arc*.17,tgt+arc*.17,'green');
+            mgSprDraw(c,'sigil',bx+Math.cos(tgt)*(DR+8)-7,by+Math.sin(tgt)*(DR+8)*RS-7,14);
+            locked.forEach(t=>mgSprDraw(c,'sigil',bx+Math.cos(t)*(DR-10)-5,by+Math.sin(t)*(DR-10)*RS-5,10));
+            // paddle: only the part above the surface shows, so it sits in the brew
             c.save(); c.beginPath(); c.rect(0,0,W,P[1]+1); c.clip(); c.translate(P[0],P[1]); c.rotate(Math.cos(a)*.18); c.drawImage(lad,-6,-66,12,78); c.restore();
-            // flat dial that turns with the paddle
-            const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(dX,dY); c.arc(dX,dY,dR+6,a0,a1); c.closePath(); c.clip(); mgRing(c,k,dX,dY,dR); c.restore(); };
-            mgRing(c,MG_SPR.ring_red&&missA()>0?'red':'silver',dX,dY,dR); wedge(tgt-arc/2,tgt+arc/2,'gold'); wedge(tgt-arc*.17,tgt+arc*.17,'green');
-            mgSprDraw(c,'sigil',dX+Math.cos(tgt)*(dR+11)-8,dY+Math.sin(tgt)*(dR+11)-8,16);
-            const mk=mgSpr('marker'); if(mk){ c.save(); c.translate(dX+Math.cos(a)*(dR-2),dY+Math.sin(a)*(dR-2)); c.rotate(a-Math.PI/2); c.drawImage(mk,-8,-17,16,16*mk.naturalHeight/mk.naturalWidth); c.restore(); }
-            locked.forEach(t=>mgSprDraw(c,'sigil',dX+Math.cos(t)*(dR-12)-5,dY+Math.sin(t)*(dR-12)-5,10));
+            // front of the pot: your cauldron's front wall drawn again over the paddle, so it stays inside
+            if(MG_CAULDRON_FRONT()){ const f=MG_CAULDRON_FRONT(); c.drawImage(f,0,0,W,Hh); }
+            else { c.save(); c.beginPath(); c.moveTo(0,by); c.lineTo(bx-74,by); c.ellipse(bx,by,74,27,0,Math.PI,0,true); c.lineTo(W,by); c.lineTo(W,Hh); c.lineTo(0,Hh); c.closePath(); c.clip(); mgBgDraw(c,'alch',W,Hh,'#1e1a28'); c.restore(); }
           } else {
           const ex=(t,r)=>[cx+Math.cos(t)*r, cy+Math.sin(t)*r*.5];
             const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(cx,cy); c.ellipse(cx,cy,R+40,(R+40)*.5,0,a0,a1); c.closePath(); c.clip(); const ok=mgRing(c,k,cx,cy,R+4,.5); c.restore(); return ok; };
@@ -7862,7 +7867,7 @@ function mgPlay(sk, o){
       wood_split:['Woodcutting','TAP ON TIME','Watch the tree fall. Then tap when the arrow reaches the dashed split line.',{g:'tap',pts:[[150,110]]}],
       herb:['Herbalism','HOLD, THEN LET GO','Hold to pull. Let go while the needle is on gold. Green is perfect.',{g:'hold',pts:[[130,112]]}],
       fish:['Fishing','WAIT, THEN TAP','Tap to cast. Wait for a bite, then tap fast. Then tap to keep the ball in the yellow box.',{g:'cast',pts:null}],   // no hand: fishing starts with a cast, then waiting
-      alch:['Brewing','TAP ON TIME','Tap when the dial\'s arrow passes the gold. Green is perfect.',{g:'tap',pts:[[258,142]]}],
+      alch:['Brewing','TAP ON TIME','Tap when the paddle passes the gold ring on the brew. Green is perfect.',{g:'tap',pts:[[147,83]]}],
       smith:['Forging','TAP ON TIME','Strike when the heat needle is on gold. Green is a perfect blow.',{g:'tap',pts:[[150,104]]}],
       tame_echo:['Contract','WATCH, THEN TAP','Watch which runes light up, then tap them back in the same order.',{g:'tap',pts:null}] };
     const CDEF=MG_CARDS[ckey]||[o.title||MG_NAME[sk],'',H.textContent||MG_HINT[sk]||'',null];
@@ -14590,7 +14595,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231171909';   // stamped with a new id on every release
+const BUILD='20261231172244';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
