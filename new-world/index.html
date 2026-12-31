@@ -6939,9 +6939,9 @@ function mgEase(sk){ return Math.min(.85, (mgLv(sk)-1)*.035 + mgTool(sk)*.07 + t
 const MG_NAME = { smith:'Forging', alch:'Brewing', tame:'Contract', mine:'Mining', wood:'Woodcutting', herb:'Herbalism', butch:'Butchering', fish:'Fishing' };
 const MG_HINT = {
   smith:'', alch:'', tame:'Watch the runes it lights, then tap them back in order.',
-  mine:'Tap when the marker is over the glint. Gold is a perfect strike.',
+  mine:'Tap when the marker is over gold. Green is a perfect strike.',
   wood:'Watch the tree come down, then split each log: tap when the arrow is over the gold grain line.',
-  herb:'Hold to pull. Let go inside the green. Gold is a perfect pull.',
+  herb:'Hold to pull. Let go on gold. Green is a perfect pull.',
   butch:'Tap each cut point before it fades. The center is a perfect cut.',
   fish:'Wait for the bite, then tap to set the hook. Then tap to keep the ball in the yellow box.',
 };
@@ -6992,8 +6992,8 @@ function mgPlay(sk, o){
         else if(!bgok){ c.fillStyle='#6a6470'; c.beginPath(); c.moveTo(40,130); c.lineTo(70,40); c.lineTo(150,18); c.lineTo(235,45); c.lineTo(262,130); c.closePath(); c.fill(); }
         if(stg<3) specks.forEach(([x,y,r])=>{ if(!mgSprDraw(c,oreK,x-r*3.4,y-r*3,r*6.8)){ c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); } });
         c.restore();
-        const by=150, bx=20, bw=260; mgFill(c,'track',bx,by,bw,18)||(c.fillStyle='#14101a',c.fillRect(bx,by,bw,18));
-        mgFill(c,'green',bx+zx*bw,by+1,zw*bw,16)||(c.fillStyle='#3fa04a',c.fillRect(bx+zx*bw,by,zw*bw,18)); mgFill(c,'gold',bx+(zx+zw*.33)*bw,by+1,zw*.34*bw,16)||(c.fillStyle='#ffd84a',c.fillRect(bx+(zx+zw*.33)*bw,by,zw*.34*bw,18));
+        const by=150, bx=20, bw=260; mgFill(c,'track',bx,by,bw,18)||(c.fillStyle='#14101a',c.fillRect(bx,by,bw,18)); c.globalAlpha=.55; mgFill(c,'red',bx,by+1,bw,16); c.globalAlpha=1;
+        mgFill(c,'gold',bx+zx*bw,by+1,zw*bw,16)||(c.fillStyle='#ffd84a',c.fillRect(bx+zx*bw,by,zw*bw,18)); mgFill(c,'green',bx+(zx+zw*.33)*bw,by+1,zw*.34*bw,16)||(c.fillStyle='#3fa04a',c.fillRect(bx+(zx+zw*.33)*bw,by,zw*.34*bw,18));
         mgFrameH(c,bx,by,bw,18); const mx=bx+p*bw; mgMark(c,mx-2,by-6,4,30); mgToolDraw(c,0,tt,mx-16,by-38,34,'⛏️'); fx(); };
       tap=()=>{ const sp=specks[Math.floor(Math.random()*specks.length)]; fxAt=[sp[0],sp[1]]; const q=judge(p,zx,zw); hit(q); if(q){ hp-=q; spawn('fx_chips',0,sp[0],sp[1]-10,90,420); } sw--; zx=.1+Math.random()*(.8-zw); pips(hp,max,sw);
         if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
@@ -7036,10 +7036,10 @@ function mgPlay(sk, o){
       step=dt=>{ t+=dt; if(phase==='power') pv=pos(t,pP); else av=pos(t,aP); if(window.__mgDbg) window.__mgDbg.w={phase,pv,av,pl,pw,al,aw}; };
       draw=()=>{ mgBgDraw(c,'wood',W,Hh,'#1e3220'); const sx=shake>0?(Math.random()-.5)*6*shake:0, cx=120+sx, cy=95; wTrunk(cx,cy,max,hp); fxAt=[cx+34,cy];
         // power bar along the bottom
-        const bx=20,by=160,bw=200; mgFill(c,'track',bx,by,bw,16); mgFill(c,'green',bx+pl*bw,by+1,pw*bw,14); mgFill(c,'gold',bx+(pl+pw*.33)*bw,by+1,pw*.34*bw,14); mgFrameH(c,bx,by,bw,16);
+        const bx=20,by=160,bw=200; mgFill(c,'track',bx,by,bw,16); c.globalAlpha=.55; mgFill(c,'red',bx,by+1,bw,14); c.globalAlpha=1; mgFill(c,'gold',bx+pl*bw,by+1,pw*bw,14); mgFill(c,'green',bx+(pl+pw*.33)*bw,by+1,pw*.34*bw,14); mgFrameH(c,bx,by,bw,16);
         mgMark(c,bx+(phase==='power'?pv:G2.pv||pv)*bw-2,by-6,4,28);
         // aim gauge beside the cut
-        const gx=262,gy=20,gh=150; mgFill(c,'track',gx,gy,22,gh,1); mgFill(c,'green',gx+1,gy+gh*(1-al-aw),20,gh*aw,1); mgFill(c,'gold',gx+1,gy+gh*(1-al-aw*.67),20,gh*aw*.34,1); mgFrameV(c,gx,gy,22,gh);
+        const gx=262,gy=20,gh=150; mgFill(c,'track',gx,gy,22,gh,1); c.globalAlpha=.55; mgFill(c,'red',gx+1,gy,20,gh,1); c.globalAlpha=1; mgFill(c,'gold',gx+1,gy+gh*(1-al-aw),20,gh*aw,1); mgFill(c,'green',gx+1,gy+gh*(1-al-aw*.67),20,gh*aw*.34,1); mgFrameV(c,gx,gy,22,gh);
         if(phase==='aim') mgMark(c,gx-5,gy+gh*(1-av)-2,32,4);
         mgToolDraw(c,1,tt,cx+46,cy-60,44,'🪓'); fx(); };
       tap=()=>{ if(phase==='power'){ q1=judge(pv,pl,pw); G2.pv=pv; if(!q1){ hit(0); sw--; pips(hp,max,sw); t=0; pl=.55+Math.random()*(.4-pw); if(sw<=0) finish(false); return; } sfx('blip'); phase='aim'; t=Math.random()*aP; return; }
@@ -7171,12 +7171,12 @@ function mgPlay(sk, o){
         const ang=phase==='fall'?(a+Math.sign(a||1)*Math.min(1,fallT/600)*(90-Math.abs(a))):a;
         if(tk){ c.save(); c.translate(bx,by); c.rotate(ang*Math.PI/180); c.drawImage(tk,-17,-178,34,178); const nim=n>0&&mgSpr('notch_'+Math.min(2,n-1)); if(nim){ const nw=nim.naturalWidth*.16, nh=nim.naturalHeight*.16; c.drawImage(nim,17-nw+3,-30-nh/2,nw,nh); } c.restore(); }
         if(phase==='steer'){ const mk=mgSpr('marker'); if(mk) c.drawImage(mk,landX(a)-8,by-40,16,16*mk.naturalHeight/mk.naturalWidth); wTimer(1-ts/Ts); }
-        if(phase==='chop'){ const bx2=20,by2=14,bw2=180; mgFill(c,'track',bx2,by2,bw2,14); mgFill(c,'green',bx2+zx*bw2,by2+1,zw*bw2,12); mgFill(c,'gold',bx2+(zx+zw*.33)*bw2,by2+1,zw*.34*bw2,12); mgFrameH(c,bx2,by2,bw2,14); mgMark(c,bx2+p*bw2-2,by2-5,4,24); }
+        if(phase==='chop'){ const bx2=20,by2=14,bw2=180; mgFill(c,'track',bx2,by2,bw2,14); c.globalAlpha=.55; mgFill(c,'red',bx2,by2+1,bw2,12); c.globalAlpha=1; mgFill(c,'gold',bx2+zx*bw2,by2+1,zw*bw2,12); mgFill(c,'green',bx2+(zx+zw*.33)*bw2,by2+1,zw*.34*bw2,12); mgFrameH(c,bx2,by2,bw2,14); mgMark(c,bx2+p*bw2-2,by2-5,4,24); }
         fx(); };
       tap=(x)=>{ if(phase==='chop'){ const q=judge(p,zx,zw); fxAt=[166,150]; hit(q); if(q){ n++; spawn('fx_woodchips',0,166,150,70,360); zx=.15+Math.random()*(.7-zw); if(n>=chops){ phase='steer'; ts=0; a=(Math.random()-.5)*6; } } else { miss++; if(miss>=allow) return finish(false); } upd(); return; }
         if(phase==='steer'){ av+=(x<W/2?-1:1)*pushI*(1+e*.3); } };
     }
-    // ---------- HERBALISM: hold to pull, let go in the green ----------
+    // ---------- HERBALISM: hold to pull, let go on gold ----------
     if(sk==='herb'){
       const max=(d>.5?2:1)+(X>.5?1:0); let hp=max, tries=max+(X>.6?0:1), g=0, holding=false;
       const rate=(.0006+d*.0006)*(1-e*.4)*(1+X*1.6), zw=lerp(Math.max(.1,Math.min(.4,.22-d*.1+e*.16)),.035,X); let zl=.45+Math.random()*(.45-zw);
@@ -7189,9 +7189,9 @@ function mgPlay(sk, o){
         else if(!mgSprDraw(c,plantK,cx-50,130-lift-ph*.62,100)){ c.strokeStyle='#3f8a3a'; c.lineWidth=5; c.lineCap='round';
         for(const a of [-.5,0,.5]){ c.beginPath(); c.moveTo(cx,130-lift); c.quadraticCurveTo(cx+a*40,90-lift,cx+a*55,60-lift); c.stroke(); c.fillStyle=col; c.beginPath(); c.arc(cx+a*55,60-lift,9,0,7); c.fill(); }
         c.strokeStyle='#c8a878'; c.lineWidth=2; for(let i=-2;i<=2;i++){ c.beginPath(); c.moveTo(cx,130-lift); c.lineTo(cx+i*9,130-lift+14+lift*.6); c.stroke(); } }
-        let gx=250, gy=20, gh=150; if(G2.hx!=null&&holding&&G2.hx>W*.55) gx=20; mgFill(c,'track',gx,gy,22,gh,1)||(c.fillStyle='#14101a',c.fillRect(gx,gy,22,gh));
-        mgFill(c,'green',gx+1,gy+gh*(1-zl-zw),20,gh*zw,1)||(c.fillStyle='#3fa04a',c.fillRect(gx,gy+gh*(1-zl-zw),22,gh*zw)); mgFill(c,'gold',gx+1,gy+gh*(1-zl-zw*.67),20,gh*zw*.34,1)||(c.fillStyle='#ffd84a',c.fillRect(gx,gy+gh*(1-zl-zw*.67),22,gh*zw*.34));
-        mgFill(c,'red',gx+1,gy,20,9)||(c.fillStyle='#e05a4a',c.fillRect(gx,gy,22,4)); mgFrameV(c,gx,gy,22,gh); mgMark(c,gx-5,gy+gh*(1-g)-2,32,4);
+        let gx=250, gy=20, gh=150; if(G2.hx!=null&&holding&&G2.hx>W*.55) gx=20; mgFill(c,'track',gx,gy,22,gh,1)||(c.fillStyle='#14101a',c.fillRect(gx,gy,22,gh)); c.globalAlpha=.55; mgFill(c,'red',gx+1,gy,20,gh,1); c.globalAlpha=1;
+        mgFill(c,'gold',gx+1,gy+gh*(1-zl-zw),20,gh*zw,1)||(c.fillStyle='#ffd84a',c.fillRect(gx,gy+gh*(1-zl-zw),22,gh*zw)); mgFill(c,'green',gx+1,gy+gh*(1-zl-zw*.67),20,gh*zw*.34,1)||(c.fillStyle='#3fa04a',c.fillRect(gx,gy+gh*(1-zl-zw*.67),22,gh*zw*.34));
+        mgFrameV(c,gx,gy,22,gh); mgMark(c,gx-5,gy+gh*(1-g)-2,32,4);
         if(holding){ const vy=gy+gh*(1-g), tx2=g>zl+zw?'Too far!':g>=zl?'Let go!':'Hold…', col=g>zl+zw?'#ff6a5a':g>=zl?'#7dff8a':'#ffffff'; const lx2=gx<W/2?gx+30:gx-8; c.font='900 12px system-ui,sans-serif'; c.textAlign=gx<W/2?'left':'right'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(tx2,lx2,vy+4); c.fillStyle=col; c.fillText(tx2,lx2,vy+4); c.textAlign='left'; } fx(); };
       down=(x,y)=>{ holding=true; g=0; G2.hx=x; G2.hy=y; };
       up=()=>{ if(!holding) return; holding=false; G2.hx=null; const q=judge(g,zl,zw); hit(q); if(q){ hp--; pulled=520; spawn('fx_dirt',0,130,mgSpr(pullK)?146:122,96,440); } tries--; g=0; zl=.45+Math.random()*(.45-zw); pips(hp,max,tries);
@@ -7241,7 +7241,7 @@ function mgPlay(sk, o){
         if(stage!=='hide'&&Cc&&PP.pelt!=null){ const pa=stage==='joint'&&PP.peltAt?PP.peltAt:[256,152,.15]; piece(Cc,PP.pelt,pa[0],pa[1],pa[2],pa[3]||.16); }
         c.globalAlpha=1; };
       // full-size meter on the edge away from your finger, so your hand never covers it
-      const gauge=(v,lo,w,x)=>{ let gx=x||268,gy=24,gh=140; if(fingX!=null&&!x&&fingX>W*.55) gx=12; mgFill(c,'track',gx,gy,20,gh,1); mgFill(c,'green',gx+1,gy+gh*(1-lo-w),18,gh*w,1); mgFill(c,'gold',gx+1,gy+gh*(1-lo-w*.67),18,gh*w*.34,1); mgFrameV(c,gx,gy,20,gh); const vy=gy+gh*(1-Math.max(0,Math.min(1,v))); mgMark(c,gx-5,vy-2,30,4);
+      const gauge=(v,lo,w,x)=>{ let gx=x||268,gy=24,gh=140; if(fingX!=null&&!x&&fingX>W*.55) gx=12; mgFill(c,'track',gx,gy,20,gh,1); c.globalAlpha=.55; mgFill(c,'red',gx+1,gy,18,gh,1); c.globalAlpha=1; mgFill(c,'gold',gx+1,gy+gh*(1-lo-w),18,gh*w,1); mgFill(c,'green',gx+1,gy+gh*(1-lo-w*.67),18,gh*w*.34,1); mgFrameV(c,gx,gy,20,gh); const vy=gy+gh*(1-Math.max(0,Math.min(1,v))); mgMark(c,gx-5,vy-2,30,4);
         if(ph==='play'&&v>.02){ const pr=curK==='pry', tx2=v>lo+w?(pr?'Too far!':'Too hard!'):v>=lo?(pr?'Let go!':'Good'):(pr?'Hold…':'Faster'), col=v>lo+w?'#ff6a5a':v>=lo?'#7dff8a':'#ffffff'; label(tx2,gx<W/2?gx+28:gx-8,vy+4,'900 12px system-ui,sans-serif',col,gx<W/2?'left':'right'); } };
       const bar=(f,k)=>{ mgFill(c,'track',12,6,200,9); mgFill(c,k||(f>.3?'gold':'red'),12,6,200*Math.max(0,Math.min(1,f)),9); };
       const pathAround=(n,kind)=>[...Array(n)].map((_,i)=>{ const u=i/(n-1);
@@ -7320,7 +7320,7 @@ function mgPlay(sk, o){
             up:()=>{ s0=null; },
             move:(x,y)=>{ if(!s0||i>=n) return; const dx=x-s0[0], dy=y-s0[1], L=Math.hypot(dx,dy); if(L<minL) return; const p=P[i], ang=Math.atan2(dy,dx), diff=Math.abs(((ang-p.a+Math.PI*3)%(Math.PI*2))-Math.PI);
               fxAt=[p.x,p.y]; if(diff<=tolA){ p.k++; hit(diff<=tolA*.4?2:1); spawn(o2.fx||'fx_chips',0,p.x,p.y,50,300); if(p.k>=per){ i++; if(i>=n) return done(miss); } } else { miss++; hit(0); } s0=[x,y]; } }; },
-        // hold to lean on the tool, let go in the green; overshoot snaps or bursts it
+        // hold to lean on the tool, let go on gold; overshoot snaps or bursts it
         pry:(o2,done)=>{ const n=o2.n||1, rate=(.0006+d*.0006)*(1-e*.4)*(1+X*1.5), zw=lerp(Math.max(.08,Math.min(.4,.2-d*.08+e*.16)),.035,X);
           let g=0, hold=false, ok=0, zl=.45+Math.random()*(.45-zw), miss=0;
           return { dm:()=>({g:'hold',pts:[o2.at||[CX+20,CY-10]]}), hint:o2.hint, draw:()=>{ carcass(0,ok*-4); const tg=o2.at||[CX+20,CY-10]; if(o2.icon) ico(o2.icon,tg[0]-12,tg[1]-12-g*8,24); const tl=mgSpr('prep_tools'); if(tl){ const cs=tl.naturalHeight; c.save(); c.translate(tg[0]+4,tg[1]+8); c.rotate(-.35-g*.9); c.drawImage(tl,2*cs,0,cs,cs,-6,-42,48,48); c.restore(); } else mgRing(c,'gold',tg[0],tg[1],10+g*6); gauge(g,zl,zw); mgFill(c,'track',12,6,200,9); mgFill(c,'green',12,6,200*ok/n,9); },
@@ -7378,36 +7378,36 @@ function mgPlay(sk, o){
         small:  [['trace',{path:'belly',n:5,hint:'Open the belly: drag along the rings.'}],['peel',{w:.38,rate:.0004,hint:'Hold and pull the pelt off in one steady draw. Too hard tears it.'}],['chop',{n:2,hint:'Chop the joints: swipe across each dashed line.'}]],
         beast:  [['trace',{path:'belly',hint:'Cut the hide open: drag along the rings.'}],['peel',{hint:'Hold and pull the pelt back at a steady pull. Too hard tears it.'}],['chop',{n:big?4:3,hint:'Quarter it: swipe across each dashed joint line.'}]].concat(d>.5?[['order',{hint:'Watch the bones light up, then tap them out in that order.'}]]:[]),
         bird:   [['pluck',{fx:'fx_feather',plume:has('moonplume')||has('galefeather')||has('rimeplume'),plumeIcon:'mat:'+(['moonplume','galefeather','rimeplume'].find(has)||'moonplume'),hint:'Pluck each spot before it fades. Hold the gold plume to draw it out whole.'}],['chop',{n:2,path:'wing',hint:'Take the wings off at the joint.'}]].concat(d>.5?[['order',{hint:'Watch the bones light up, then tap them out in that order.'}]]:[]),
-        scaled: [['scrape',{fx:'fx_scale',hint:'Scrape along each arrow to lift the scales. Against the grain cracks them.'}],['pry',{icon:has('dragonscale')?'mat:dragonscale':'mat:cinderscale',hint:'Hold to lever a whole plate loose. Let go in the green.'}]].concat(has('moltenheart')?[['steady',{icon:'mat:moltenheart',hint:'The heart is still burning. Keep your finger on it until it comes free.'}]]:[]),
-        shell:  [['crack',{n:3,hits:2,fx:'fx_shell',hint:'Crack the seams: tap each one twice before its ring closes.'}],['pry',{icon:'mat:carapace',hint:'Hold to lift the shell off. Let go in the green.'}],['pluck',{n:5,hint:'Pick out the meat before it slips away.'}]],
+        scaled: [['scrape',{fx:'fx_scale',hint:'Scrape along each arrow to lift the scales. Against the grain cracks them.'}],['pry',{icon:has('dragonscale')?'mat:dragonscale':'mat:cinderscale',hint:'Hold to lever a whole plate loose. Let go on gold.'}]].concat(has('moltenheart')?[['steady',{icon:'mat:moltenheart',hint:'The heart is still burning. Keep your finger on it until it comes free.'}]]:[]),
+        shell:  [['crack',{n:3,hits:2,fx:'fx_shell',hint:'Crack the seams: tap each one twice before its ring closes.'}],['pry',{icon:'mat:carapace',hint:'Hold to lift the shell off. Let go on gold.'}],['pluck',{n:5,hint:'Pick out the meat before it slips away.'}]],
         bat:    [['crack',{n:4,hits:1,hint:'Pin the wing out: tap each corner.'}],['trace',{path:'wing',hint:'Trim the membrane along the rings.'}]].concat(has('crimsonvein')?[['steady',{icon:'mat:crimsonvein',hint:'Hold on the pulsing vein until it drains.'}]]:[]),
         slime:  [['scoop',{hint:'Drag the ladle through the jelly. Go slow or it splashes away.'}]].concat(has('royalgel')?[['core',{icon:'mat:royalgel',hint:'The royal core darts about. Tap it the moment it rests.'}]]:[]),
         spirit: [['steady',{fx:'fx_wisp',icon:has('ectoplasm')?'mat:ectoplasm':'mat:wispember',T:3000,hint:'Keep your finger on the wisp until the jar fills.'}],['trace',{path:'circle',hint:'Seal the jar: trace the rings around.'}]],
         bones:  [['order',{hint:'Sort the bones: watch them light up, then tap them in order.'}],['crack',{n:2,hits:3,fx:'fx_bone',hint:'Crack the marrow bones: three blows each.'}]],
-        stone:  [['crack',{n:3,hits:3,fx:'fx_crystal',hint:'Chisel the seams: three blows each before the ring closes.'}],['pry',{icon:'mat:geodecore',hint:'Hold to ease the core out. Let go in the green or it shatters.'}]],
-        construct:[['wind',{icon:'sigil',hint:'Unscrew the bolts: circle your finger at an even speed.'}],['pry',{icon:'mat:brasscog',hint:'Hold to lift the cog free. Let go in the green.'}]],
+        stone:  [['crack',{n:3,hits:3,fx:'fx_crystal',hint:'Chisel the seams: three blows each before the ring closes.'}],['pry',{icon:'mat:geodecore',hint:'Hold to ease the core out. Let go on gold or it shatters.'}]],
+        construct:[['wind',{icon:'sigil',hint:'Unscrew the bolts: circle your finger at an even speed.'}],['pry',{icon:'mat:brasscog',hint:'Hold to lift the cog free. Let go on gold.'}]],
         spider: [['wind',{turns:3,icon:'mat:spidersilk',hint:'Spool the silk: circle at an even speed. Too fast snaps the thread.'}],['trace',{path:'belly',hint:'Cut the fangs free along the rings.'}]],
         eye:    [['trace',{path:'circle',hint:'Cut around the lens along the rings.'}],['steady',{icon:'mat:gazerlens',hint:'Hold on the lens as it rolls until it lifts out.'}]],
         mimic:  [['peel',{drift:1,hint:'Pull the tongue at a steady pull. Stop and it drags back in.'}],['chop',{n:2,hint:'Snap off the fangs: swipe across each dashed line.'}]],
         pixie:  [['peel',{lo:.12,w:.16,rate:.00024,hint:'Peel the wings ever so gently. The slightest tug tears them.'}]],
-        goblin: [['pry',{icon:has('imphorn')?'mat:imphorn':'mat:goblintusk',hint:'Hold to work the tusk loose. Let go in the green.'}],['trace',{path:'belly',hint:'Cut along the rings.'}],['chop',{n:2,hint:'Chop the joints.'}]],
-        bog:    [['pry',{icon:'mat:boggland',hint:'Lance the gland: hold, and let go in the green. Too far and it bursts.'}],['trace',{path:'belly',hint:'Cut the skin open along the rings.'}],['peel',{hint:'Peel the slick skin back at a steady pull.'}]],
+        goblin: [['pry',{icon:has('imphorn')?'mat:imphorn':'mat:goblintusk',hint:'Hold to work the tusk loose. Let go on gold.'}],['trace',{path:'belly',hint:'Cut along the rings.'}],['chop',{n:2,hint:'Chop the joints.'}]],
+        bog:    [['pry',{icon:'mat:boggland',hint:'Lance the gland: hold, and let go on gold. Too far and it bursts.'}],['trace',{path:'belly',hint:'Cut the skin open along the rings.'}],['peel',{hint:'Peel the slick skin back at a steady pull.'}]],
       };
       const steps=PLAN[body]||PLAN.beast; let si=0, cur=null, missT=0, slide=0, ended=false;
       const LIM=(13000-d*3000)*(1+e*.4)*(1-X*.3); let stT=0;   // every step has a time limit; running out costs two mistakes
       const upd=()=>{ S.innerHTML=`<span class="small">${(SPECIES[sp]||{n:'Remains'}).n.replace(/^Wild /,'')} · step ${Math.min(si+1,steps.length)} of ${steps.length} · mistakes ${missT}/${allow}</span>`; };
       // what each step asks of you, in plain words (shown on the step card and under the board)
       const CARD={ trace:['Cut','DRAG ALONG THE LINE','Put your finger on the gold ring and follow the dashed line to the end without lifting.'],
-        peel:['Skin','HOLD AND PULL UP','Press and pull upward at a steady speed. Keep the needle on the meter in the green.'],
+        peel:['Skin','HOLD AND PULL UP','Press and pull upward at a steady speed. Keep the needle on gold or green. Red is too far.'],
         pluck:body==='shell'?['Pick out','TAP','Tap each spot before its green ring shrinks away.']:['Pluck','TAP','Tap each loose feather before its bar runs out.'],
         chop:['Joint','SWIPE ACROSS','Swipe across the dashed line at each joint of the carcass before its bar runs out. Through the middle is best.'],
         scrape:['Scrape','SWIPE ALONG THE ARROW','Swipe along the dashed arrow, the way it points. Three swipes each. The other way cracks the scales.'],
-        pry:['Lever','HOLD, THEN LET GO','Hold to lean on the pry bar. Let go while the needle on the meter is in the green.'],
+        pry:['Lever','HOLD, THEN LET GO','Hold to lean on the pry bar. Let go while the needle is on gold. Green is perfect.'],
         crack:['Crack','TAP FAST','Tap the crack as many times as the dots under it before its bar runs out.'],
         scoop:['Scoop','SLOW DRAG','Drag slowly over each blob to scoop it. Too fast splashes it away.'],
         core:['Catch','TAP WHEN STILL','Wait until the core stops and a green ring shows, then tap it.'],
         steady:['Hold','HOLD AND FOLLOW','Keep your finger on the target as it drifts until the bar fills.'],
-        wind:['Wind','CIRCLE','Draw circles around the ring at an even speed. Keep the needle on the meter in the green.'],
+        wind:['Wind','CIRCLE','Draw circles around the ring at an even speed. Keep the needle on gold or green. Red is too far.'],
         order:['Sort','WATCH, THEN TAP','Watch which rings light up, then tap them in the same order.'] };
       function curPlume(){ return !!(curO&&curO.plume); }
       let ph='play', phT=0, curK=null, curO=null; const POPS=[];
@@ -7593,7 +7593,7 @@ function mgPlay(sk, o){
       let a=-Math.PI/2, left=need, slips=0, tgt=Math.random()*TAU, tleft=tame? need*2600*(1+e*.5) : 0;
       const runes=[...Array(need)].map((_,i)=>i); let locked=[];
       const upd=()=>{ S.innerHTML=`<span class="mg-hp">${'◆'.repeat(need-left)}<i>${'◇'.repeat(left)}</i></span> <span class="small">· ${tame?'struggles':'spills'} ${slips}/${allow}</span>`; };
-      upd(); if(tame) H.textContent='Tap when the seal needle crosses the lit rune. Gold is a perfect lock.'; else H.textContent='Watch the dial: tap when its arrow passes the green, gold is perfect. The paddle stirs along with it.';
+      upd(); if(tame) H.textContent='Tap when the seal needle crosses the lit rune. Gold is a perfect lock.'; else H.textContent='Watch the dial: tap when its arrow passes the gold, green is perfect. The paddle stirs along with it.';
       const nextT=()=>{ let t; do{ t=Math.random()*TAU; } while(Math.abs(((t-a+TAU*1.5)%TAU)-Math.PI)>Math.PI-1.0); tgt=t; };
       const ang=(x,y)=>{ const dd=((x-y)%TAU+TAU*1.5)%TAU-Math.PI; return Math.abs(dd); };
       step=dt=>{ a=(a+spd*dt)%TAU; if(tame){ tleft-=dt; if(tleft<=0){ slips=allow; upd(); finish(false); } } };
@@ -7623,14 +7623,14 @@ function mgPlay(sk, o){
             c.save(); c.beginPath(); c.rect(0,0,W,P[1]+1); c.clip(); c.translate(P[0],P[1]); c.rotate(Math.cos(a)*.18); c.drawImage(lad,-6,-66,12,78); c.restore();
             // flat dial that turns with the paddle
             const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(dX,dY); c.arc(dX,dY,dR+6,a0,a1); c.closePath(); c.clip(); mgRing(c,k,dX,dY,dR); c.restore(); };
-            mgRing(c,'silver',dX,dY,dR); wedge(tgt-arc/2,tgt+arc/2,'green'); wedge(tgt-arc*.17,tgt+arc*.17,'gold');
+            mgRing(c,MG_SPR.ring_red?'red':'silver',dX,dY,dR); wedge(tgt-arc/2,tgt+arc/2,'gold'); wedge(tgt-arc*.17,tgt+arc*.17,'green');
             mgSprDraw(c,'sigil',dX+Math.cos(tgt)*(dR+11)-8,dY+Math.sin(tgt)*(dR+11)-8,16);
             const mk=mgSpr('marker'); if(mk){ c.save(); c.translate(dX+Math.cos(a)*(dR-2),dY+Math.sin(a)*(dR-2)); c.rotate(a-Math.PI/2); c.drawImage(mk,-8,-17,16,16*mk.naturalHeight/mk.naturalWidth); c.restore(); }
             locked.forEach(t=>mgSprDraw(c,'sigil',dX+Math.cos(t)*(dR-12)-5,dY+Math.sin(t)*(dR-12)-5,10));
           } else {
           const ex=(t,r)=>[cx+Math.cos(t)*r, cy+Math.sin(t)*r*.5];
             const wedge=(a0,a1,k)=>{ c.save(); c.beginPath(); c.moveTo(cx,cy); c.ellipse(cx,cy,R+40,(R+40)*.5,0,a0,a1); c.closePath(); c.clip(); const ok=mgRing(c,k,cx,cy,R+4,.5); c.restore(); return ok; };
-            if(!(wedge(tgt-arc/2,tgt+arc/2,'green') && wedge(tgt-arc*.17,tgt+arc*.17,'gold'))){ c.strokeStyle='rgba(63,220,90,.85)'; c.lineWidth=16; c.beginPath(); c.ellipse(cx,cy,R-4,(R-4)*.5,0,tgt-arc/2,tgt+arc/2); c.stroke();
+            if(!(wedge(tgt-arc/2,tgt+arc/2,'gold') && wedge(tgt-arc*.17,tgt+arc*.17,'green'))){ c.strokeStyle='rgba(63,220,90,.85)'; c.lineWidth=16; c.beginPath(); c.ellipse(cx,cy,R-4,(R-4)*.5,0,tgt-arc/2,tgt+arc/2); c.stroke();
             c.strokeStyle='rgba(255,216,74,1)'; c.beginPath(); c.ellipse(cx,cy,R-4,(R-4)*.5,0,tgt-arc*.17,tgt+arc*.17); c.stroke(); }
             { const [gx,gy]=ex(tgt,R+14); if(!mgSprDraw(c,'sigil',gx-10,gy-10,20)){ c.fillStyle='#ffd84a'; c.shadowColor='#ffd84a'; c.shadowBlur=10; c.font='bold 18px serif'; c.textAlign='center'; c.fillText('✦',gx,gy+6); c.textAlign='left'; c.shadowBlur=0; } }
             const [sx,sy]=ex(a,R-8); if(mgSpr('ladle')){ c.save(); c.translate(sx,sy); c.rotate(Math.atan2(6,50)); mgSprDraw(c,'ladle',-6,-60,12,72); c.restore(); } else { c.strokeStyle='#c8a070'; c.lineWidth=5; c.beginPath(); c.moveTo(sx,sy); c.lineTo(sx+6,sy-50); c.stroke(); }
@@ -7647,7 +7647,7 @@ function mgPlay(sk, o){
       const zw=Math.max(.1,Math.min(.5,.3-d*.16+e*.2)), Ah=.0000034, Ad=(.0000012+d*.0000016)*(1-e*.3);
       const zs=.00008+d*.00018, fill=(.00030-d*.0001)*(1+e*.45), drain=.0001*(1+d*.6);
       let n=.8, v=0, holding=false, burstT=900+Math.random()*900, zc=.45, zt=.45, zT=1200, b=.35, inT=0, outT=0;
-      H.textContent='Hold to soothe it, let go and it grows wild. Keep the needle in the green calm zone until the bond fills.'; S.innerHTML='';
+      H.textContent='Hold to soothe it, let go and it grows wild. Keep the needle in the gold or green calm zone until the bond fills.'; S.innerHTML='';
       step=dt=>{ burstT-=dt; if(burstT<=0){ v+=(.0006+d*.0006)*(1-e*.4); burstT=700+Math.random()*(1500-d*600); shake=.7; }
         v+=(holding?-Ah:Ad)*dt; v*=Math.exp(-dt/450); n+=v*dt; if(n<0){n=0;v=0;} if(n>1){n=1;v=0;}
         zT-=dt; if(zT<=0){ zt=zw/2+Math.random()*(1-zw); zT=1000+Math.random()*1500; } const dz=zt-zc; zc+=Math.sign(dz)*Math.min(Math.abs(dz),zs*dt);
@@ -7790,7 +7790,7 @@ function mgPlay(sk, o){
     if(sk==='smith'){
       const max=4+Math.round(X*2), allow=max+2-Math.round(X*2); let hp=max, sw=allow, h=0, dir=1;
       const spd=(.0009+d*.0009)*(1-e*.45)*(1+X*1.4), zw=lerp(Math.max(.12,Math.min(.4,.2-d*.06+e*.18)),.035,X); let zl=.55+Math.random()*(.4-zw);
-      pips(hp,max,sw); H.textContent='Strike when the heat is in the green. Gold is a perfect blow.';
+      pips(hp,max,sw); H.textContent='Strike when the heat is on gold. Green is a perfect blow.';
       step=dt=>{ h+=dir*spd*dt; if(h>1){h=1;dir=-1;} if(h<0){h=0;dir=1;} };
       draw=()=>{ const bgok=mgBgDraw(c,'smith',W,Hh,'#1a1214'), ay=bgok?-30:0;
         if(!bgok){ c.fillStyle='#3a3a44'; c.beginPath(); c.moveTo(50,130); c.lineTo(210,130); c.lineTo(230,112); c.lineTo(60,112); c.closePath(); c.fill(); c.fillRect(100,130,70,40); }
@@ -7799,8 +7799,8 @@ function mgPlay(sk, o){
         else { const hot=`rgb(${Math.round(120+h*135)},${Math.round(40+h*150)},${Math.round(20+h*60)})`; const len=90+(max-hp)*14;
         c.fillStyle=hot; c.shadowColor=hot; c.shadowBlur=18*h; c.beginPath(); c.moveTo(70,104+ay); c.lineTo(70+len,100+ay); c.lineTo(82+len,108+ay); c.lineTo(70+len,114+ay); c.lineTo(70,112+ay); c.closePath(); c.fill(); c.shadowBlur=0; if(mgSprDraw(c,'blade',66,96+ay,len+20,22)){ c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=Math.min(1,h*.75); c.fillStyle=hot; c.beginPath(); c.moveTo(70,104+ay); c.lineTo(70+len,100+ay); c.lineTo(82+len,108+ay); c.lineTo(70+len,114+ay); c.lineTo(70,112+ay); c.closePath(); c.fill(); c.restore(); } }
         const sh=shake>0?(Math.random()-.5)*6*shake:0; if(!mgSprDraw(c,'hammer',118+sh,44+ay-flash*20,42)){ c.font='34px serif'; c.fillText('🔨',120+sh,80+ay-flash*20); }
-        const gx=262, gy=20, gh=150; mgFill(c,'track',gx,gy,22,gh,1)||(c.fillStyle='#14101a',c.fillRect(gx,gy,22,gh));
-        mgFill(c,'green',gx+1,gy+gh*(1-zl-zw),20,gh*zw,1)||(c.fillStyle='#3fa04a',c.fillRect(gx,gy+gh*(1-zl-zw),22,gh*zw)); mgFill(c,'gold',gx+1,gy+gh*(1-zl-zw*.67),20,gh*zw*.34,1)||(c.fillStyle='#ffd84a',c.fillRect(gx,gy+gh*(1-zl-zw*.67),22,gh*zw*.34));
+        const gx=262, gy=20, gh=150; mgFill(c,'track',gx,gy,22,gh,1)||(c.fillStyle='#14101a',c.fillRect(gx,gy,22,gh)); c.globalAlpha=.55; mgFill(c,'red',gx+1,gy,20,gh,1); c.globalAlpha=1;
+        mgFill(c,'gold',gx+1,gy+gh*(1-zl-zw),20,gh*zw,1)||(c.fillStyle='#ffd84a',c.fillRect(gx,gy+gh*(1-zl-zw),22,gh*zw)); mgFill(c,'green',gx+1,gy+gh*(1-zl-zw*.67),20,gh*zw*.34,1)||(c.fillStyle='#3fa04a',c.fillRect(gx,gy+gh*(1-zl-zw*.67),22,gh*zw*.34));
         mgFrameV(c,gx,gy,22,gh); mgMark(c,gx-5,gy+gh*(1-h)-2,32,4); c.fillStyle='#fff'; c.font='bold 11px sans-serif'; c.fillText('HEAT',gx-6,gy+gh+14); fx(); };
       tap=()=>{ fxAt=[150,100+(G2.ay||0)]; const q=judge(h,zl,zw); hit(q); if(q){ hp--; spawn('fx_sparks',0,150,90+(G2.ay||0),100,380); } sw--; zl=.5+Math.random()*(.45-zw); pips(hp,max,sw);
         if(hp<=0) return finish(true); if(sw<=0) return finish(false); };
@@ -7816,12 +7816,12 @@ function mgPlay(sk, o){
     G2.pop=popG;
     const ckey=sk==='wood'?'wood_'+(o.style||'split'):sk==='tame'?'tame_'+(o.style||'maze'):sk==='butch'?'butch_'+(o.style||'prep'):sk;
     const MG_CARDS={
-      mine:['Mining','TAP ON TIME','Tap when the sliding marker is over the green. Gold is a perfect strike.',{g:'tap',pts:[[150,150]]}],
+      mine:['Mining','TAP ON TIME','Tap when the sliding marker is over gold. Green in the middle is perfect.',{g:'tap',pts:[[150,150]]}],
       wood_split:['Woodcutting','TAP ON TIME','Watch the tree fall. Then tap when the arrow reaches the dashed split line.',{g:'tap',pts:[[150,110]]}],
-      herb:['Herbalism','HOLD, THEN LET GO','Hold to pull. Let go while the needle on the meter is in the green.',{g:'hold',pts:[[130,112]]}],
+      herb:['Herbalism','HOLD, THEN LET GO','Hold to pull. Let go while the needle is on gold. Green is perfect.',{g:'hold',pts:[[130,112]]}],
       fish:['Fishing','WAIT, THEN TAP','Wait for a bite, then tap fast. Then tap to keep the ball in the yellow box.',null],   // no hand demo: fishing starts with waiting, not tapping
-      alch:['Brewing','TAP ON TIME','Tap when the dial\'s arrow passes the green. Gold is perfect.',{g:'tap',pts:[[258,142]]}],
-      smith:['Forging','TAP ON TIME','Strike when the heat needle is in the green. Gold is a perfect blow.',{g:'tap',pts:[[150,104]]}],
+      alch:['Brewing','TAP ON TIME','Tap when the dial\'s arrow passes the gold. Green is perfect.',{g:'tap',pts:[[258,142]]}],
+      smith:['Forging','TAP ON TIME','Strike when the heat needle is on gold. Green is a perfect blow.',{g:'tap',pts:[[150,104]]}],
       tame_echo:['Contract','WATCH, THEN TAP','Watch which runes light up, then tap them back in the same order.',null] };
     const CDEF=MG_CARDS[ckey]||[o.title||MG_NAME[sk],'',H.textContent||MG_HINT[sk]||'',null];
     const IN=(sk==='butch'&&(o.style||'prep')==='prep')||o.noIntro?null:{ph:'card',t:0};
@@ -14537,7 +14537,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231152258';   // stamped with a new id on every release
+const BUILD='20261231152656';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
