@@ -6850,6 +6850,10 @@ function mgBrewTint(c,col,alpha,mode){ const m=mgSpr('brew_mask'); if(!m||alpha<
   if(!cv){ cv=document.createElement('canvas'); cv.width=m.naturalWidth; cv.height=m.naturalHeight; const x=cv.getContext('2d'); x.drawImage(m,0,0); x.globalCompositeOperation='source-in'; x.fillStyle=col; x.fillRect(0,0,cv.width,cv.height); MG_BREW_TINT[col]=cv; }
   const W=c.canvas.width/(c.getTransform().a||1), H=c.canvas.height/(c.getTransform().d||1), iw=cv.width, ih=cv.height, sh=Math.min(ih,iw*H/W), sw=sh*W/H;
   c.save(); c.globalCompositeOperation=mode||'color'; c.globalAlpha=alpha; c.drawImage(cv,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H); c.restore(); }
+// Brewing: your brew-color scenes (purple, gold, red), drawn only over the brew; green is the scene itself
+function mgBrewLayer(c,k,alpha){ if(k==='green'||alpha<=0) return; const im=mgSpr('brew_'+k); if(!im) return mgBrewTint(c,{purple:'#6a46b8',gold:'#ffc62a',red:'#ff3a3a'}[k],.85*alpha,'color');
+  const W=c.canvas.width/(c.getTransform().a||1), H=c.canvas.height/(c.getTransform().d||1), iw=im.naturalWidth, ih=im.naturalHeight, sh=Math.min(ih,iw*H/W), sw=sh*W/H;
+  c.save(); c.globalAlpha=alpha; c.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,H); c.restore(); }
 const MG_HAS_FRONT=true;   // flip on when art/mgbg_alch_front.webp is installed
 const MG_CAULDRON_FRONT=(()=>{ let im=null; return ()=>{ if(!MG_HAS_FRONT) return null; if(!im){ im=new Image(); im.src='art/mgbg_alch_front.webp?v=1'; } return im.complete&&im.naturalWidth?im:null; }; })();
 const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG_BG[k]=new Image(); im.src=`art/mgbg_${k}.webp?v=`+(k==='alch'?4:k==='mine'||k==='wood'?2:1); }
@@ -7676,13 +7680,14 @@ function mgPlay(sk, o){
           if(q){ busy=1; fq=1; fall=240; } else if(slip()) return; };
       } else {
         // the brew pulses gold, then green, then gold again; tap on the glow. Red pulses are traps.
-        let ph='wait', t=0, dur=0, red=false, tapped=false;
+        let ph='wait', t=0, dur=0, red=false, tapped=false, bk='purple', pk=null, bt=999;
         const wait=()=>{ ph='wait'; t=0; dur=(700+Math.random()*1300)*(1-d*.3); }, pulse=()=>{ ph='pulse'; t=0; tapped=false; dur=(1000-d*380)*(1+e*.8)*(1-X*.55); red=d>.35&&Math.random()<.22+X*.28; }; wait();
         const zone=()=>{ if(ph!=='pulse') return 0; const u=Math.abs(t/dur-.5)*2; return u<=.26*(1+e*.4)?2:u<=.72?1:0; };   // 2 green, 1 gold
         H.textContent='Stir and watch the brew. Tap when it glows: green is perfect, gold is good. Never tap red.'; upd();
         step=dt=>{ a=(a+spd*.8*dt)%TAU; t+=dt; if(t>=dur){ if(ph==='wait') pulse(); else { if(!red&&!tapped){ fxAt=[bx,by]; hit(0); if(slip()) return; } wait(); } } };
-        draw=()=>{ bubbles(); pot(()=>{ const pu=ph==='pulse', u=pu?1-Math.abs(t/dur-.5)*2:0, z=zone(), col=!pu?'#6a46b8':red?'#ff3a3a':z===2?'#35e04a':z===1?'#ffc62a':'#6a46b8';   // the brew rests purple, glows gold, then green
-            mgBrewTint(c,col,.85,'color'); if(pu&&z) mgBrewTint(c,col,u*.22,'lighter'); });
+        draw=()=>{ bubbles(); pot(()=>{ const pu=ph==='pulse', z=zone(), k=!pu?'purple':red?'red':z===2?'green':z===1?'gold':'purple';   // your brew scenes: rests purple, glows gold, then green; red is a trap
+            if(k!==bk){ pk=bk; bk=k; bt=0; } bt+=16; const f=Math.min(1,bt/110);   // quick cross-fade between your brews
+            if(pk&&f<1) mgBrewLayer(c,pk,1); mgBrewLayer(c,bk,pk&&f<1?f:1); });
           fx(); };
         tap=()=>{ if(ph==='pulse'&&tapped) return; fxAt=[bx,by-6]; if(ph==='pulse'&&red){ tapped=true; hit(0); slip(); return; }
           const q=zone(); hit(q); if(q){ tapped=true; if(good()) return; wait(); } else if(slip()) return; };
@@ -7915,7 +7920,7 @@ function mgPlay(sk, o){
     }
     // ===== how to play, for every mini game: a card first (nothing moves until you tap), then your hand acts the move out once =====
     // (butchering prep shows its own card before each step)
-    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','brew_mask'].forEach(k=>mgSpr(k));
+    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','brew_mask','brew_purple','brew_gold','brew_red'].forEach(k=>mgSpr(k));
     const lblG=(txt,x,y,font,col,align)=>{ c.font=font; c.textAlign=align||'center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(txt,x,y); c.fillStyle=col; c.fillText(txt,x,y); c.textAlign='left'; };
     const wrapG=(txt,maxW,font)=>{ c.font=font; const out=[]; let line=''; String(txt).split(' ').forEach(wd=>{ const t2=line?line+' '+wd:wd; if(c.measureText(t2).width>maxW&&line){ out.push(line); line=wd; } else line=t2; }); if(line) out.push(line); return out; };
     const POPG=[]; const popG=(txt,x,y,col,big)=>POPG.push({txt,x,y,col,big,t:0});
@@ -14658,7 +14663,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231191822';   // stamped with a new id on every release
+const BUILD='20261231194238';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
