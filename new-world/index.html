@@ -7342,15 +7342,18 @@ function mgPlay(sk, o){
         chop:(o2,done)=>{ const n=o2.n||3, L=(2600-d*700)*(1+e*.7)*(1-X*.6), half=lerp(18+e*8,9,X);
           const JT=o2.path==='wing'?[[CX-6,CY-36,0],[CX-6,CY+36,0]]:[[CX-50,CY+16,Math.PI/2-.4],[CX+48,CY+14,Math.PI/2+.4],[CX+2,CY-24,0],[CX+4,CY+10,Math.PI/2]];
           const J=[...Array(n)].map((_,j)=>{ const t2=JT[j%JT.length]; return {x:t2[0],y:t2[1],a:t2[2]}; });
-          let i=0, life=0, dead=null, miss=0, cuts=[], lx=null, ly=null;
+          let i=0, life=0, dead=null, miss=0, cuts=[], lx=null, ly=null, sx=0, sy=0;
           const seg=p=>[p.x-Math.cos(p.a)*half,p.y-Math.sin(p.a)*half,p.x+Math.cos(p.a)*half,p.y+Math.sin(p.a)*half];
           const cutAt=(q,p)=>{ fxAt=[p.x,p.y]; hit(q); if(q){ cuts.push([p.x,p.y]); spawn('fx_slash',0,p.x,p.y,70,240); } else miss++; life=0; i++; lx=null; if(i>=n) done(miss); };
           return { dm:()=>{ const p=J[Math.min(i,n-1)], sg=seg(p), nx=Math.cos(p.a+Math.PI/2)*28, ny=Math.sin(p.a+Math.PI/2)*28; return {g:'drag',pts:[[p.x-nx,p.y-ny],[p.x+nx,p.y+ny]]}; }, hint:o2.hint, draw:()=>{ jointI=i; carcass(); if(!(PP&&art('c'))) cuts.forEach(([x,y])=>mgSprDraw(c,'cutmark',x-14,y-8,28));
               if(i<n){ const p=J[i], sg=seg(p); if(dead!=null){ if(MG_SPR.ring_red) mgSpot(c,'red',p.x,p.y,10); } else { dashLine(sg[0],sg[1],sg[2],sg[3]); mgSpot(c,'gold',p.x,p.y,4); mgFill(c,'track',p.x-16,p.y+half+6,32,5); mgFill(c,life/L>.7?'red':'gold',p.x-16,p.y+half+6,32*(1-life/L),5); } }
               if(!mgSpr('prep_tools')) mgToolDraw(c,4,tt,244,8,38,'🔪'); },
             step:dt=>{ if(i>=n) return; if(dead!=null){ dead-=dt; if(dead<=0){ dead=null; life=0; i++; if(i>=n) done(miss); } return; } life+=dt; if(life>=L){ miss++; fxAt=[J[i].x,J[i].y]; hit(0); dead=320; } },
-            down:(x,y)=>{ lx=x; ly=y; }, up:()=>{ lx=null; },
+            down:(x,y)=>{ lx=x; ly=y; sx=x; sy=y; }, up:()=>{ lx=null; },
             move:(x,y)=>{ if(i>=n||dead!=null||lx==null) return; const p=J[i], sg=seg(p), v=cross(lx,ly,x,y,sg[0],sg[1],sg[2],sg[3]);
+              // only a slice ACROSS the line counts: the stroke starts clear of one side and crosses at a steep angle (dragging along it does nothing)
+              const ux=Math.cos(p.a), uy=Math.sin(p.a), dx=x-sx, dy=y-sy, dl=Math.hypot(dx,dy)||1, perp=Math.abs(-uy*dx+ux*dy)/dl, side0=Math.abs(-uy*(sx-p.x)+ux*(sy-p.y));
+              if(v!=null && (perp<.7 || side0<6)){ lx=x; ly=y; return; }
               if(v!=null){ cutAt(Math.abs(v-.5)<=.18?2:1,p); return; }
               // a swipe that passes the joint outside the dashed line misses
               const far=Math.hypot(x-p.x,y-p.y)<half*2.2&&Math.hypot(lx-p.x,ly-p.y)<half*2.2; const ext=cross(lx,ly,x,y,p.x-Math.cos(p.a)*half*2.6,p.y-Math.sin(p.a)*half*2.6,p.x+Math.cos(p.a)*half*2.6,p.y+Math.sin(p.a)*half*2.6);
@@ -14606,7 +14609,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231183947';   // stamped with a new id on every release
+const BUILD='20261231185635';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
