@@ -833,9 +833,9 @@ const SPECIES = {
               L:[[1,'tackle'],[1,'bubble'],[6,'harden'],[10,'aquajet'],[14,'headbutt'],[20,'tidalwave'],[30,'icelance'],[38,'maelstrom']] },
   gloop:    { n:'Big Slime',     t:'Tidal',   sp:['G',1], b:{hp:72,atk:62,def:72,spd:58}, cr:.15, xp:140, evo:[34,'kinggloop'], L:[[1,'tackle']] },
   kinggloop:{ n:'Bigger Slime',t:'Tidal',   sp:['G',2],b:{hp:100,atk:84,def:92,spd:70},cr:.05, xp:240, L:[[1,'tackle']] },
-  toadle:   { n:'Toadle',    t:'Verdant', sp:['M',1], b:{hp:56,atk:50,def:50,spd:48}, cr:.4, xp:64, evo:[22,'bogmonarch'],
+  toadle:   { n:'Toadle',    t:'Verdant', sp:['mon_toadle',0], b:{hp:56,atk:50,def:50,spd:48}, cr:.4, xp:64, evo:[22,'bogmonarch'],
               L:[[1,'tackle'],[1,'vinewhip'],[6,'harden'],[10,'leechsap'],[14,'sleepspore'],[20,'thornstorm'],[30,'tidalwave'],[38,'quake']] },
-  bogmonarch:{n:'Bogmonarch',t:'Verdant', sp:['M',11],b:{hp:92,atk:84,def:84,spd:72}, cr:.05, xp:230, L:[[1,'tackle']] },
+  bogmonarch:{n:'Bogmonarch',t:'Verdant', sp:['mon_bogmonarch',0],b:{hp:92,atk:84,def:84,spd:72}, cr:.05, xp:230, L:[[1,'tackle']] },
 
   hootle:   { n:'Starhoo',    t:'Celestial',sp:['O',0],b:{hp:46,atk:50,def:42,spd:64}, cr:.4, xp:62, evo:[16,'lunowl'],
               L:[[1,'tackle'],[1,'starlight'],[8,'quickstrike'],[13,'galeslash'],[18,'mend'],[24,'moonbeam'],[34,'nova']] },
@@ -848,12 +848,12 @@ const SPECIES = {
   gobbo:    { n:'Gobbo',     t:'Earth',   sp:['mon_gobbo',0], b:{hp:50,atk:58,def:46,spd:42}, cr:.55, xp:56, evo:[24,'gobwarlord'],
               L:[[1,'scratch'],[1,'pebbleshot'],[7,'roar'],[12,'headbutt'],[18,'rockslam'],[28,'quake']] },
   gobwarlord:{n:'Gob Warlord',t:'Earth',  sp:['mon_gobwarlord',0],b:{hp:78,atk:90,def:70,spd:60}, cr:.1, xp:180, L:[[1,'scratch'],[30,'crushblow']] },
-  gale:     { n:'Gale',      t:'Storm',   sp:['M',5], b:{hp:46,atk:56,def:40,spd:72}, cr:.45, xp:60, evo:[30,'tempestra'],
+  gale:     { n:'Gale',      t:'Storm',   sp:['mon_gale',0], b:{hp:46,atk:56,def:40,spd:72}, cr:.45, xp:60, evo:[30,'tempestra'],
               L:[[1,'scratch'],[1,'spark'],[9,'galeslash'],[16,'quickstrike'],[22,'thunderclaw'],[34,'tempest']] },
-  tempestra:{ n:'Tempestra', t:'Storm',   sp:['M',15],b:{hp:72,atk:88,def:62,spd:104},cr:.08, xp:200, L:[[1,'scratch']] },
-  fangweb:  { n:'Fangweb',   t:'Shadow',  sp:['M2',16],b:{hp:46,atk:56,def:44,spd:56},cr:.5, xp:58,
+  tempestra:{ n:'Tempestra', t:'Storm',   sp:['mon_tempestra',0],b:{hp:72,atk:88,def:62,spd:104},cr:.08, xp:200, L:[[1,'scratch']] },
+  fangweb:  { n:'Fangweb',   t:'Shadow',  sp:['mon_fangweb',0],b:{hp:46,atk:56,def:44,spd:56},cr:.5, xp:58,
               L:[[1,'scratch'],[1,'venomfang'],[8,'toxicspit'],[14,'shadowclaw'],[22,'hex'],[30,'nightmare']] },
-  clawcrab: { n:'Clawcrab',  t:'Tidal',   sp:['M2',10],b:{hp:50,atk:58,def:68,spd:30},cr:.5, xp:60,
+  clawcrab: { n:'Clawcrab',  t:'Tidal',   sp:['mon_clawcrab',0],b:{hp:50,atk:58,def:68,spd:30},cr:.5, xp:60,
               L:[[1,'tackle'],[1,'pincer'],[9,'harden'],[15,'aquajet'],[22,'tidalwave'],[30,'rockslam']] },
   lumora:   { n:'Lumora',    t:'Shadow',  sp:['P',6], b:{hp:42,atk:52,def:40,spd:54}, cr:.45, xp:58, evo:[26,'gloomlamp'],
               L:[[1,'tackle'],[1,'hex'],[10,'ember'],[16,'shadowclaw'],[22,'nightmare']] },
@@ -861,13 +861,13 @@ const SPECIES = {
   pebblet:  { n:'Pebblet',   t:'Frost',   sp:['P',5], b:{hp:56,atk:52,def:64,spd:30}, cr:.45, xp:60, evo:[28,'crystagon'],
               L:[[1,'tackle'],[1,'frostbite'],[8,'harden'],[13,'pebbleshot'],[19,'icelance'],[34,'blizzard']] },
   crystagon:{ n:'Crystagon', t:'Frost',   sp:['M2',4],b:{hp:86,atk:84,def:96,spd:42}, cr:.08, xp:200, L:[[1,'tackle'],[30,'stonewall']] },
-  ghoulie:  { n:'Ghoulie',   t:'Shadow',  sp:['M2',11],b:{hp:60,atk:60,def:50,spd:36},cr:.45, xp:66,
+  ghoulie:  { n:'Ghoulie',   t:'Shadow',  sp:['mon_ghoulie',0],b:{hp:60,atk:60,def:50,spd:36},cr:.45, xp:66,
               L:[[1,'scratch'],[1,'hex'],[12,'toxicspit'],[18,'bubble'],[24,'nightmare'],[32,'tidalwave']] },
-  hexling:  { n:'Hexling',   t:'Verdant', sp:['M2',14],b:{hp:48,atk:62,def:46,spd:54},cr:.45, xp:64,
+  hexling:  { n:'Hexling',   t:'Verdant', sp:['mon_hexling',0],b:{hp:48,atk:62,def:46,spd:54},cr:.45, xp:64,
               L:[[1,'vinewhip'],[1,'hex'],[12,'sleepspore'],[18,'leechsap'],[26,'thornstorm']] },
   shiv:     { n:'Shiv',      t:'Earth',   sp:['mon_shiv',0],b:{hp:46,atk:64,def:42,spd:70},cr:.45, xp:62,
               L:[[1,'scratch'],[1,'quickstrike'],[12,'venomfang'],[18,'rockslam'],[26,'shadowclaw']] },
-  impish:   { n:'Impish',    t:'Shadow',  sp:['M2',13],b:{hp:50,atk:66,def:48,spd:66},cr:.4, xp:70,
+  impish:   { n:'Impish',    t:'Shadow',  sp:['mon_impish',0],b:{hp:50,atk:66,def:48,spd:66},cr:.4, xp:70,
               L:[[1,'spearthrust'],[1,'ember'],[16,'hex'],[24,'firefang'],[32,'voidrend']] },
   mimix:    { n:'Mimix',     t:'Earth',   sp:['P',4], b:{hp:60,atk:66,def:66,spd:28}, cr:.3, xp:80,
               L:[[1,'tackle'],[1,'firefang'],[10,'harden'],[16,'rockslam'],[24,'crushblow'],[32,'vaultcrush']] },
@@ -876,18 +876,18 @@ const SPECIES = {
   cindra:   { n:'Cindra',    t:'Ember',   sp:['P',7], b:{hp:48,atk:64,def:44,spd:76}, cr:.2, xp:90, evo:[32,'solfowl'],
               L:[[1,'ember'],[1,'quickstrike'],[14,'galeslash'],[20,'flamethrower'],[30,'inferno']] },
   solfowl:  { n:'Solfowl',   t:'Celestial',sp:['M2',22],b:{hp:84,atk:94,def:72,spd:96},cr:.05, xp:250, L:[[1,'ember'],[34,'nova']] },
-  bonejack: { n:'Bonejack',  t:'Shadow',  sp:['M',3], b:{hp:52,atk:62,def:58,spd:40}, cr:.4, xp:70, evo:[30,'boneking'],
+  bonejack: { n:'Bonejack',  t:'Shadow',  sp:['mon_bonejack',0], b:{hp:52,atk:62,def:58,spd:40}, cr:.4, xp:70, evo:[30,'boneking'],
               L:[[1,'scratch'],[1,'shadowclaw'],[16,'harden'],[22,'headbutt'],[28,'nightmare']] },
-  boneking: { n:'Bone King', t:'Shadow',  sp:['M',13],b:{hp:80,atk:94,def:84,spd:62}, cr:.08, xp:210, L:[[1,'scratch'],[34,'voidrend']] },
-  howlfang: { n:'Howlfang',  t:'Shadow',  sp:['M',6], b:{hp:60,atk:70,def:46,spd:62}, cr:.4, xp:76, evo:[32,'lunarfang'],
+  boneking: { n:'Bone King', t:'Shadow',  sp:['mon_boneking',0],b:{hp:80,atk:94,def:84,spd:62}, cr:.08, xp:210, L:[[1,'scratch'],[34,'voidrend']] },
+  howlfang: { n:'Howlfang',  t:'Shadow',  sp:['mon_howlfang',0], b:{hp:60,atk:70,def:46,spd:62}, cr:.4, xp:76, evo:[32,'lunarfang'],
               L:[[1,'scratch'],[1,'roar'],[16,'shadowclaw'],[22,'firefang'],[28,'crushblow']] },
-  lunarfang:{ n:'Lunarfang', t:'Shadow',  sp:['M',16],b:{hp:86,atk:100,def:66,spd:88},cr:.08, xp:220, L:[[1,'scratch'],[34,'moonbeam']] },
+  lunarfang:{ n:'Lunarfang', t:'Shadow',  sp:['mon_lunarfang',0],b:{hp:86,atk:100,def:66,spd:88},cr:.08, xp:220, L:[[1,'scratch'],[34,'moonbeam']] },
   salamar:  { n:'Salamar',   t:'Ember',   sp:['M',4], b:{hp:55,atk:62,def:52,spd:48}, cr:.4, xp:70, evo:[30,'pyrasaur'],
               L:[[1,'scratch'],[1,'ember'],[14,'firefang'],[20,'rockslam'],[26,'flamethrower']] },
   pyrasaur: { n:'Pyrasaur',  t:'Ember',   sp:['M',14],b:{hp:82,atk:92,def:78,spd:64}, cr:.08, xp:210, L:[[1,'scratch'],[34,'inferno']] },
-  mossgut:  { n:'Mossgut',   t:'Verdant', sp:['M',7], b:{hp:76,atk:64,def:62,spd:24}, cr:.4, xp:74, evo:[32,'mosstitan'],
+  mossgut:  { n:'Mossgut',   t:'Verdant', sp:['mon_mossgut',0], b:{hp:76,atk:64,def:62,spd:24}, cr:.4, xp:74, evo:[32,'mosstitan'],
               L:[[1,'tackle'],[1,'vinewhip'],[14,'leechsap'],[20,'rockslam'],[26,'thornstorm']] },
-  mosstitan:{ n:'Moss Titan',t:'Verdant', sp:['M',17],b:{hp:110,atk:90,def:90,spd:36},cr:.08, xp:220, L:[[1,'tackle'],[36,'quake']] },
+  mosstitan:{ n:'Moss Titan',t:'Verdant', sp:['mon_mosstitan',0],b:{hp:110,atk:90,def:90,spd:36},cr:.08, xp:220, L:[[1,'tackle'],[36,'quake']] },
   brutus:   { n:'Brutus',    t:'Earth',   sp:['mon_brutus',0], b:{hp:80,atk:72,def:52,spd:26}, cr:.4, xp:74, evo:[32,'warchief'],
               L:[[1,'tackle'],[1,'roar'],[14,'headbutt'],[20,'rockslam'],[28,'crushblow']] },
   warchief: { n:'Warchief',  t:'Earth',   sp:['mon_warchief',0],b:{hp:112,atk:100,def:76,spd:38},cr:.08,xp:220, L:[[1,'tackle'],[36,'quake']] },
@@ -898,9 +898,9 @@ const SPECIES = {
   // tower monsters
   dreadarmor:{n:'Dread Armor',t:'Shadow', sp:['M2',0],b:{hp:74,atk:84,def:86,spd:46},cr:.2, xp:150, L:[[1,'shadowclaw'],[1,'harden'],[20,'crushblow'],[30,'voidrend']] },
   astralwyrm:{n:'Astralwyrm',t:'Celestial',sp:['M2',1],b:{hp:80,atk:90,def:70,spd:84},cr:.1, xp:190, L:[[1,'starlight'],[1,'moonbeam'],[30,'nova']] },
-  gazer:    { n:'Gazer',     t:'Celestial',sp:['M2',2],b:{hp:60,atk:76,def:60,spd:70},cr:.2, xp:140, L:[[1,'starlight'],[1,'sleepspore'],[24,'moonbeam']] },
+  gazer:    { n:'Gazer',     t:'Celestial',sp:['mon_gazer',0],b:{hp:60,atk:76,def:60,spd:70},cr:.2, xp:140, L:[[1,'starlight'],[1,'sleepspore'],[24,'moonbeam']] },
   gargant:  { n:'Gargant',   t:'Earth',   sp:['M2',3],b:{hp:78,atk:80,def:84,spd:44}, cr:.2, xp:150, L:[[1,'rockslam'],[1,'roar'],[28,'quake']] },
-  voltwing: { n:'Voltwing',  t:'Storm',   sp:['M2',5],b:{hp:64,atk:86,def:58,spd:96}, cr:.2, xp:150, L:[[1,'spark'],[1,'galeslash'],[24,'thunderclaw'],[32,'tempest']] },
+  voltwing: { n:'Voltwing',  t:'Storm',   sp:['mon_voltwing',0],b:{hp:64,atk:86,def:58,spd:96}, cr:.2, xp:150, L:[[1,'spark'],[1,'galeslash'],[24,'thunderclaw'],[32,'tempest']] },
   lichlord: { n:'Lichlord',  t:'Shadow',  sp:['M2',6],b:{hp:72,atk:92,def:66,spd:66}, cr:.1, xp:190, L:[[1,'hex'],[1,'nightmare'],[30,'voidrend']] },
   cogsentry:{ n:'Cogsentry', t:'Storm',   sp:['M2',7],b:{hp:82,atk:82,def:88,spd:40}, cr:.2, xp:150, L:[[1,'spark'],[1,'harden'],[24,'thunderclaw'],[32,'tempest']] },
   grimbite: { n:'Grimbite',  t:'Shadow',  sp:['M2',8],b:{hp:62,atk:80,def:58,spd:74}, cr:.2, xp:140, L:[[1,'hex'],[1,'scratch'],[22,'nightmare']] },
@@ -1495,7 +1495,7 @@ const IMG = {};
 // images that fail to load (spotty mobile data) retry a few times instead of staying broken until a reload
 function retryImg(i, src){ i.onerror=()=>{ i._t=(i._t||0)+1; if(i._t<=6) setTimeout(()=>{ i.src=src+(src.includes('?')?'&':'?')+'r='+i._t; }, 600*i._t); }; i.src=src; return i; }
 function loadImg(src){ if(IMG[src]) return IMG[src]; const i=retryImg(new Image(), src); IMG[src]=i; return i; }
-['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf','mon_whitewolf_back','mon_gobbo','mon_shiv','mon_gobwarlord','mon_brutus','mon_warchief'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
+['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf','mon_whitewolf_back','mon_gobbo','mon_shiv','mon_gobwarlord','mon_brutus','mon_warchief','mon_impish','mon_hexling','mon_ghoulie','mon_howlfang','mon_lunarfang','mon_mossgut','mon_mosstitan','mon_bonejack','mon_bogmonarch','mon_boneking','mon_clawcrab','mon_fangweb','mon_gazer','mon_tempestra','mon_toadle','mon_gale','mon_voltwing'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
 Object.values(SHEETS).forEach(s=>loadImg(s.src));
 
 // CSS background for a sheet cell, fit to element box
@@ -14787,7 +14787,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101155151';   // stamped with a new id on every release
+const BUILD='20270101161727';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
