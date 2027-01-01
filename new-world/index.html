@@ -715,6 +715,7 @@ textarea.mta::placeholder{color:#8a6a40;font-style:italic}
   </div>
 </div>
 <script>// ===================== DATA =====================
+function hg(boy, girl){ return (typeof G!=='undefined' && G && G.fem) ? girl : boy; }   // boy-hero / girl-hero line
 const SHEETS = {
   M:  { src:'art/sheet_monsters.webp?v=2', c:5, r:4 },
   M2: { src:'art/sheet_mons2.webp',    c:6, r:4 },
@@ -900,6 +901,8 @@ const SPECIES = {
   astralwyrm:{n:'Astralwyrm',t:'Celestial',sp:['M2',1],b:{hp:80,atk:90,def:70,spd:84},cr:.1, xp:190, L:[[1,'starlight'],[1,'moonbeam'],[30,'nova']] },
   gazer:    { n:'Gazer',     t:'Celestial',sp:['mon_gazer',0],b:{hp:60,atk:76,def:60,spd:70},cr:.2, xp:140, L:[[1,'starlight'],[1,'sleepspore'],[24,'moonbeam']] },
   gargant:  { n:'Gargant',   t:'Earth',   sp:['mon_gargant',0],b:{hp:78,atk:80,def:84,spd:44}, cr:.2, xp:150, L:[[1,'rockslam'],[1,'roar'],[28,'quake']] },
+  wyvern:   { n:'Wyvern',    t:'Storm',   sp:['mon_wyvern',0],b:{hp:74,atk:90,def:62,spd:84}, cr:.2, xp:170, L:[[1,'galeslash'],[1,'roar'],[30,'thunderclaw'],[38,'tempest']] },
+  wyvernlord:{ n:'Wyvern Lord',t:'Storm', sp:['mon_wyvernlord',0],b:{hp:98,atk:112,def:82,spd:88}, cr:.1, xp:260, L:[[1,'thunderclaw'],[1,'roar'],[1,'galeslash'],[48,'tempest']] },
   voltwing: { n:'Voltwing',  t:'Storm',   sp:['mon_voltwing',0],b:{hp:64,atk:86,def:58,spd:96}, cr:.2, xp:150, L:[[1,'spark'],[1,'galeslash'],[24,'thunderclaw'],[32,'tempest']] },
   lichlord: { n:'Lichlord',  t:'Shadow',  sp:['M2',6],b:{hp:72,atk:92,def:66,spd:66}, cr:.1, xp:190, L:[[1,'hex'],[1,'nightmare'],[30,'voidrend']] },
   cogsentry:{ n:'Cogsentry', t:'Storm',   sp:['mon_cogsentry',0],b:{hp:82,atk:82,def:88,spd:40}, cr:.2, xp:150, L:[[1,'spark'],[1,'harden'],[24,'thunderclaw'],[32,'tempest']] },
@@ -5079,7 +5082,7 @@ spParts(['ghoulie','wraithe','grimbite'],[['ectoplasm',.9]],1); spParts(['boneja
 spParts(['mimix','mimicore','vaultmaw'],[['mimictongue',.9],['fang',.5]],1);
 spParts(['pixella','pixiara','faeloria'],[['pixiewing',.9]],1);
 spParts(['cindra','rimewing','solfowl'],[['rimeplume',.9]]);
-spParts(['hatchling'],[['dragonscale',.12],['cinderscale',.5]]); spParts(['gildwyrm'],[['dragonscale',.3]]); spParts(['aurumnox'],[['dragonscale',.6]]);
+spParts(['hatchling'],[['dragonscale',.12],['cinderscale',.5]]); spParts(['gildwyrm'],[['dragonscale',.3]]); spParts(['wyvern'],[['dragonscale',.35],['galefeather',.3]]); spParts(['wyvernlord'],[['dragonscale',.7],['galefeather',.4]]); spParts(['aurumnox'],[['dragonscale',.6]]);
 const MON_MATS = Object.keys(MATS).filter(k=>MATS[k].v);
 // forge infusion: work a monster part into the metal for a guaranteed extra bonus [affix, strength, parts needed]
 const INFUSE = { cinderscale:['wpow',1,2], moltenheart:['wpow',2,1], slimejelly:['regen',1,3], royalgel:['regen',2,1], boggland:['bleed',1,2],
@@ -5166,7 +5169,7 @@ Object.assign(TB_TXT, { butchY:v=>`+${v}% butchering yield`, focus:()=>'Targeted
 MAPS.hearth.npcs.push({ id:'gorran', x:8, y:27, sp:['R',1], vest:'#7a2a1a', name:'Butcher Gorran', portrait:'npc_gorran', walk:'gorran', dir:'down',
   onTalk:async n=>{ const has=remainsInit().length, sk=hasSkill('butcher');
     const opts=[`Dismantle my remains${has?'':' (none)'}`, sk?"Use the butcher's block":'Learn Butchering', 'Sell monster parts', 'Just visiting'];
-    const c=await choose(has?"Brought me something? Lay it on the block.":"Remains, lad. Monsters, deer, boar, whatever you kill out there. Bring the bodies, I'll bring the knives.", opts, n.name, n.portrait);
+    const c=await choose(has?"Brought me something? Lay it on the block.":`Remains, ${hg('lad','lass')}. Monsters, deer, boar, whatever you kill out there. Bring the bodies, I'll bring the knives.`, opts, n.name, n.portrait);
     if(c===0) return openButchery(false);
     if(c===1){ if(sk) return openButchery(true); await offerSkill(n,'butcher'); if(hasSkill('butcher')) openButchery(true); }
     if(c===2) openPartsSale(); } });
@@ -6933,7 +6936,7 @@ const MG_PREP_PIECES={
 };
 const MG_PLANT={sunleaf:'plant_sunleaf',frostmint:'plant_frostmint',emberroot:'plant_emberroot',mistbloom:'plant_mistbloom',moonpetal:'plant_moonpetal',bloodthorn:'plant_bloodthorn'};
 // ---- butchering: body type of each creature, and drawing its own sprite on the board ----
-const MG_BODY_ID={}; [['scaled','embrik pyrrak infernax pyrasaur salamar hatchling gildwyrm aurumnox'],['slime','bloblet gloop kinggloop'],['bog','toadle bogmonarch mossgut mosstitan hexling'],
+const MG_BODY_ID={}; [['scaled','embrik pyrrak infernax pyrasaur salamar hatchling gildwyrm aurumnox wyvern wyvernlord'],['slime','bloblet gloop kinggloop'],['bog','toadle bogmonarch mossgut mosstitan hexling'],
  ['bird','hootle lunowl astravian gale tempestra voltwing cindra rimewing solfowl'],['beast','foxfire stormtail raijura howlfang lunarfang pipup bulwhound aegishound'],['bat','batty bloodwing crimsonyx'],
  ['goblin','gobbo gobwarlord shiv brutus warchief impish hornfiend'],['eye','oculus gazer'],['construct','cogsentry'],['spider','fangweb'],['shell','clawcrab'],
  ['spirit','lumora gloomlamp soulbeacon ghoulie wraithe grimbite'],['bones','bonejack boneking'],['stone','pebblet crystagon geolith stonehide gargant goldem'],['mimic','mimix mimicore vaultmaw'],['pixie','pixella pixiara faeloria']
@@ -9911,7 +9914,7 @@ async function oldFaces(n){
   if(!G.flags.of_intro){
     await say(["*At the north docks, five figures in brand-new hero gear block the way. Two of them you'd know anywhere.*"]);
     await say(["Hey, hey. Look what crawled out of the cave.","…Wait. No way. Sho. SHO. Look at its face."],'Daiki',D);
-    await say(["Pfft— it's Furniture! The demon is FURNITURE!","Bro, you dyed your hair? You think that makes you scary?"],'Sho',S);
+    await say(["Pfft— it's Furniture! The demon is FURNITURE!",hg("Bro, you dyed your hair? You think that makes you scary?","Girl, you dyed your hair? You think that makes you scary?")],'Sho',S);
     await say(["And you brought the fish-freak with you. That's two bounties. Ren's gonna love this."],'Daiki',D);
     await say(["*Through your core you feel them. Contempt, easy and lazy, the way it always was.*","*And under it, for the first time, something new. Fear.*"]);
     const c=await choose('Takumi is shaking behind you.',['"No."','Say nothing. Step forward.']);
@@ -10660,7 +10663,7 @@ async function festivalNight(){
   const r1=await startBattle({ kind:'trainer', team:[ep], trainer:{ name:'Ember Von Ashford', gold:3000, lose:'Go. Before I change my mind.' }, bg:'bgx_sylvaris', noLose:1 });
   if(r1!=='win'){ G.flags.sy_caught=1; G.team.forEach(m=>{ if(m.hp<=0) m.hp=1; });
     await say(["*You go down on the bridge. Ember's knee is on your back. The quiet collar clicks shut around your neck, cold and silent.*","…I'm sorry. I mean that."],'Ember Von Ashford','npc_ember');
-    await say(["*They don't take you to Greyhold. A royal summons arrives before the guards reach the gate, sealed with two moons over a white spire.*","*\"Bring him to the vault. Alone. By order of the princess.\"*"]);
+    await say(["*They don't take you to Greyhold. A royal summons arrives before the guards reach the gate, sealed with two moons over a white spire.*",hg("*\"Bring him to the vault. Alone. By order of the princess.\"*","*\"Bring her to the vault. Alone. By order of the princess.\"*")]);
     return vaultEntry('caught'); }
   await say(["*Ember staggers. You don't finish it. You run, and vanish into the Lantern Dancers.*","*She loses you. She doesn't look very sorry.*"]);
   // two tails
@@ -10721,7 +10724,7 @@ async function vaultScene(n){
 // ---------- the Hall: Ren ----------
 async function renFight(n){
   const R='Ren, Hero of Light', RP='npc_ren';
-  await N(["The Hall of Two Moons, mid-ceremony. Nobles, priests, the court.","Rina's projection carries every moment into the moon-glasses all over the city.","The dais door opens, and the Hollowborn walks out in front of everyone, with a dragon on his arm."]);
+  await N(["The Hall of Two Moons, mid-ceremony. Nobles, priests, the court.","Rina's projection carries every moment into the moon-glasses all over the city.",`The dais door opens, and the Hollowborn walks out in front of everyone, with a dragon on ${hg('his','her')} arm.`]);
   await say(["Well. Well well well. Look who climbed out of the basement.","*Ren's public smile. Underneath it, you read him: red, hot, bright. And something smaller. Something scared.*"],R,RP);
   await say(["*Nyle bursts out of the crowd, axe in hand, and plants himself at your side.*"]);
   await say(["You know what you are? You were furniture. A desk in the back. Nobody even LOOKED at you.","Now hand over the crown's dragon, and maybe I'll make it quick. For old times' sake."],R,RP);
@@ -11278,7 +11281,7 @@ async function a3Ch4(){
     await say(["The poster's wrong. I'm an artist. I know when a drawing lies.","Your line on the bounty is empty. So I thought you might look."],'Takumi',P3.takumi);
     await N(["Inside is the only drawing anyone has of him smiling. Black-haired, at a classroom window."]);
     await say(["Bring it back."],'Takumi',P3.takumi);
-    await N(["Ember counts. Three people have now brought the princess the same boy.","The Royal Steward shows Aria the heroes' roll. Terran's name is struck through: DESERTER. Nobody told her, though the roll is hers.","In Yusuke's tidy files she finds the order. \"The princess need not be troubled with it. —V.\" And beneath it: \"Carried and done. Y. Endo.\""]);
+    await N([`Ember counts. Three people have now brought the princess the same ${hg('boy','girl')}.`,"The Royal Steward shows Aria the heroes' roll. Terran's name is struck through: DESERTER. Nobody told her, though the roll is hers.","In Yusuke's tidy files she finds the order. \"The princess need not be troubled with it. —V.\" And beneath it: \"Carried and done. Y. Endo.\""]);
     await say(["*They pass Yusuke on the stair. He bows, exactly as deep as he should.*"],'Yusuke',P3.yusuke);
     await a3SceneSwap('moonspire');
     await N(["That night, at the Athenaeum. Aria lays the old sworn scroll beside Marina's testimony. Then the leaf charm.","Aldous Wren cracks."]);
@@ -11413,7 +11416,7 @@ async function a3Ch5End(){
   a3Heal();
   await a3Interlude('burning', async()=>{
     await N(["Ilvaine drops a burning root between you and him."]);
-    await say(["We came for a boy and a lizard, and found a talking demon.","The price has changed. Fall back!"],'Huntmaster Dorne','npc_dorne');
+    await say([`We came for a ${hg('boy','girl')} and a lizard, and found a talking demon.`,"The price has changed. Fall back!"],'Huntmaster Dorne','npc_dorne');
     await say(["Next time, Rina's eyes are on us. The whole city watches.","And you kneel."],'Ren',P5.ren);
     await say(["*Haruto leaves alone. He looks back once, at the two hounds standing over Tamsin.*","…Good dogs."],'Haruto',P5.haruto);
     await N(["Oldroot burns anyway."]);
@@ -11593,7 +11596,7 @@ async function a3Stair(){
 async function a3Ch6End(){
   await a3Interlude('ash', async()=>{
     await N(["Sunset, Day 54. The riders come back to the ash with more than they took."]);
-    await say(["*A ward child hides behind Tamsin's legs when you walk past.*","Don't be scared of him. He's Hollowborn.","Like me."],'Tamsin',P6.tam);
+    await say(["*A ward child hides behind Tamsin's legs when you walk past.*",hg("Don't be scared of him. He's Hollowborn.","Don't be scared of her. She's Hollowborn."),"Like me."],'Tamsin',P6.tam);
     await N(["An hour behind you come two more riders."]);
     await say(["*Aria looks at the second rider's face.*","…House Thessary. Their last daughter died of a fever."],'Princess Aria',P6.aria);
     await say(["The rolls say a lot of things."],'Lady Ilvaine',P6.ilv);
@@ -11839,7 +11842,7 @@ async function a4Circle(){
     await say(["So I'm not hiding anymore."],G.name);
     await say(["Count again, Snowtop."],'Sune',P7.sune);
     await say(["One more thing. A forced core fights its vessel for months. Yours went in clean. One beat.","That doesn't happen.","…Unless it let go."],'Emi','npc_emi');
-    await say(["He wasn't taken.","He chose you. A boy who knew what it was to be used."],'Luna',P7.luna);
+    await say(["He wasn't taken.",`He chose you. ${hg('A boy','A girl')} who knew what it was to be used.`],'Luna',P7.luna);
     await say(["The cut line has a twin, in the Root Gate's ward. The Gate opens only under the Twin Conjunction.","Eight nights from now."],'Emi','npc_emi');
     await say(["We reach the Gate first. Or he walks in on purpose.","Not alone. And not because someone decided for him."],'Lady Ilvaine',P7.ilv);
     await say(["Then we march."],'Princess Aria',P7.aria);
@@ -12066,7 +12069,7 @@ async function a4Hollow(){
     await N(["You walk up the stair on your own feet."]);
   });
   await a3Interlude('vaultgold', async()=>{
-    await say(["*Aria lifts the crown off her brother's antlers.*","By law, a Hollowborn belongs to the crown. Bring him in.","…And the law changes tomorrow."],'Princess Aria',P7.aria);
+    await say(["*Aria lifts the crown off her brother's antlers.*",hg("By law, a Hollowborn belongs to the crown. Bring him in.","By law, a Hollowborn belongs to the crown. Bring her in."),"…And the law changes tomorrow."],'Princess Aria',P7.aria);
     await say(["*Yusuke steps forward with a stack of files.*","The written order for the crack, Highness. Signed. I'm sure you'll find me very cooperative."],'Yusuke',P7.yusuke);
     await say(["*Aria refuses the collar. Captain Aiko takes Valerian in.*","I'm your king."],'King Valerian','npc_valerian_hb');
     await say(["You were."],'Captain Aiko',P7.aiko);
@@ -13868,6 +13871,8 @@ Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; con
 });
 
 const NEWS = [
+  { id:'2027-01-01-bonds', date:'Jan 1, 2027', title:'Bonds and romance, part 1',
+    body:'• Talk to Sune or Nyle while they travel with you to spend time together: a daily talk, a gift, and (at 3 hearts) a trip somewhere you\'ve both been.\n• Hearts go up to 10. At 2, 4, 5, 6, 8 and 10 hearts a heart scene opens up; it has to play before you can grow closer.\n• Everyone has things they love and hate. Try a few gifts and watch how they react.\n• At 8 hearts, the Moonbound Charm appears in shops. Give it to the one you love to confess. You can only be with one person.\n• Your partner sometimes fights beside you in a duo attack.\n• Characters of your own gender become close friends instead, with their own versions of the scenes.\n• Bonds are listed on the Team screen. More love interests are on the way.' },
   { id:'2026-12-31-tamables', date:'Dec 31, 2026', title:'Tamable creatures are never butchered',
     body:'• Tamable creatures (the ones marked TAMABLE in battle) no longer leave Remains, and Gorran won\'t butcher them. Any tamable remains you were carrying have been removed.\n• Instead, a beaten tamable sometimes leaves a shed piece behind: Slime Jelly, Royal Gel, Moonlit Plume, Static Fur, Rime Plume, Aegis Scute, Wisp Ember, and the renamed Dusk Down (was Leather Wing), Crimson Dust (was Crimson Vein), Mimic Lure (was Mimic Tongue) and Pixie Dust (was Pixie Wing).\n• Hunted animals and the untamable monsters (goblins, bog beasts, skeletons, stone giants, spiders, eyes and the rest) still leave Remains as before.' },
   { id:'2026-12-08-outpost', date:'Dec 8, 2026', title:'Guild Outpost, tavern, stables and the Guild ID',
@@ -14790,7 +14795,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101172234';   // stamped with a new id on every release
+const BUILD='20270101195052';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
@@ -14802,4 +14807,311 @@ window.addEventListener('load',()=>{
   nwGate();
   nwInit().then(st=>{ if(st==='on' || st==='nosetup'){ const g=$('#nwgate'); if(g) g.remove(); titleCloudOffer(); } });
 });
+
+// ---------- wyverns: the dragon-kin you CAN butcher. They appear once their battle art is in. ----------
+const WYV_LIVE = { wyvern:false, wyvernlord:false };
+(function(){ const put=(mapId,sp,lo,hi,w)=>{ const m=MAPS[mapId]; if(m&&m.enc&&!m.enc.list.some(e=>e[0]===sp)) m.enc.list.push([sp,lo,hi,w]); };
+  const at=(lvl)=>Object.keys(MAPS).filter(id=>{ const m=MAPS[id]; if(!m.enc) return false; const top=Math.max(...m.enc.list.map(e=>e[2])); return top>=lvl[0]&&top<=lvl[1]; });
+  if(WYV_LIVE.wyvern) at([34,45]).forEach(id=>put(id,'wyvern',36,44,10));
+  if(WYV_LIVE.wyvernlord) at([47,66]).forEach(id=>put(id,'wyvernlord',49,64,7));
+})();
+
+// ===================== ROMANCE =====================
+// Hearts 0-10 per love interest. Talk, gifts, fighting together, dates and moods raise affection;
+// a heart scene at 2, 4, 5, 6, 8 and 10 hearts has to play before affection can pass that level.
+// Opposite-gender characters are romance; same-gender characters get the friendship version.
+const ROM_SCENE_AT = [2,4,5,6,8,10];
+const ROM_SPOTS = {
+  hearthvale: { n:'the Hearthvale tavern', d:'A corner table, two mugs, the fire low.' },
+  lumenhold:  { n:'the lantern gardens in Sylvaris', d:'Paper lanterns drift over the palace canals.' },
+  duskmoor:   { n:'the Duskmoor night market', d:'Skewers, sweets and a fortune-teller who refuses to read your palm.' },
+  saltmere:   { n:'the Saltmere docks at sunset', d:'Gulls, rope and the whole sea going gold.' },
+  brookhollow:{ n:'the river in Brookhollow', d:'Cold water over flat stones, the new roofs going up behind you.' },
+  ironpeak:   { n:'the Ironpeak hot springs', d:'Steam off the rocks, snow on the far peaks. Separate baths, a shared bench.' },
+};
+const ROM = {};
+function romInit(){ if(!G) return; G.rom=G.rom||{}; if(G.partner===undefined) G.partner=null; }
+function romS(id){ romInit(); return G.rom[id]=G.rom[id]||{ a:0, seen:[], tk:-1, gf:-1, dt:-1, fw:-1, fb:0, md:-1 }; }
+const romDay = () => Math.floor((G.tAbs||0)/1440);
+const romIsLove = id => !!ROM[id] && ROM[id].fem !== !!G.fem;
+const romHearts = id => Math.min(10, Math.floor(romS(id).a/100));
+function romCap(id){ const s=romS(id); const next=ROM_SCENE_AT.find(h=>!s.seen.includes(h)); return next==null ? 1000 : next*100; }
+function romSceneReady(id){ const s=romS(id); const next=ROM_SCENE_AT.find(h=>!s.seen.includes(h)); return next!=null && s.a>=next*100 ? next : 0; }
+function romAnyAt(h){ romInit(); return Object.keys(ROM).some(id=>G.rom[id] && romHearts(id)>=h && romIsLove(id)); }
+function romAdd(id, n, quiet){
+  const s=romS(id), before=romHearts(id), wasReady=romSceneReady(id);
+  s.a = Math.max(0, Math.min(romCap(id), s.a + n));
+  const after=romHearts(id), R=ROM[id];
+  if(!quiet && n>0 && after>before) toast(`${R.name} ${'♥'.repeat(Math.max(1,after))}`);
+  if(!wasReady && romSceneReady(id)) toast(`♥ Something's on ${R.name}'s mind. Talk to ${R.him()}.`);
+}
+function romHeartsHTML(id){ const h=romHearts(id), love=romIsLove(id); let s=''; for(let i=0;i<10;i++) s+=`<span style="color:${i<h?(love?'#ff6b8a':'#e3b24a'):'#5a5060'}">${i<h?'♥':'♡'}</span>`; return s; }
+function romMood(id){ const s=romS(id), d=romDay(); if(s.md!==d){ s.md=d; s.mood=['good','good','tired','proud','upset'][Math.floor(Math.random()*5)]; s.moodDone=0; } return s.mood; }
+function romGiftValue(id, k){ const R=ROM[id]; if(R.loves.includes(k)) return 'love'; if(R.hates.includes(k)) return 'hate'; if(R.likes.includes(k)) return 'like'; if(R.dislikes.includes(k)) return 'dislike'; return 'neutral'; }
+const ROM_GIFT_A = { love:45, like:22, neutral:8, dislike:-10, hate:-25 };
+function romGiftList(){ const out=[];
+  Object.entries(G.mats||{}).forEach(([k,q])=>{ if(q>0 && MATS[k] && k!=='meat') out.push({ k, n:MATS[k].n, q, mat:1 }); });
+  Object.entries(G.bag||{}).forEach(([k,q])=>{ if(q>0 && ITEMS[k] && (ITEMS[k].meal||ITEMS[k].gift)) out.push({ k, n:ITEMS[k].n, q, mat:0 }); });
+  return out; }
+
+// the Moonbound Charm: what you give the one you choose
+ITEMS.moonbound = { n:'Moonbound Charm', price:2500, d:'A silver charm threaded with moonlight. Give it to the one you love at 8 hearts to confess. Only one person can hold yours.', rom:1, get noShop(){ return !romAnyAt(7); } };
+{ const _ii=itemIcon; itemIcon=function(id,px){ if(typeof id==='string' && ITEMS[id] && ITEMS[id].rom) return `<span style="display:inline-flex;flex:none;align-items:center;justify-content:center;width:${px}px;height:${px}px"><img src="art/ic_moonbound.webp?v=1" style="width:${px}px;height:${px}px;object-fit:contain" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'♥',style:'color:#ff8fab;font-size:${Math.round(px*.6)}px'}))" alt=""></span>`; return _ii(id,px); }; }
+
+// portrait by mood/expression once his art for it exists; falls back to the normal portrait
+const ROM_EXPR_READY = new Set([]);
+function romPf(id, ex){ const R=ROM[id]; const k=`${R.portrait}_${ex}`; return ex && ROM_EXPR_READY.has(k) ? k : R.portrait; }
+const romSay = (id, lines, ex) => say(lines, ROM[id].name, romPf(id, ex));
+
+async function romMenu(id, storyTalk){
+  const R=ROM[id]; romS(id);
+  while(true){
+    const s=romS(id), d=romDay(), love=romIsLove(id), h=romHearts(id), ready=romSceneReady(id);
+    const opts=[], acts=[];
+    if(ready && !(ready===8 && love)) { opts.push(`♥ Spend time with ${R.name}`); acts.push('scene'); }
+    if(ready===8 && love){
+      if(G.partner && G.partner!==id){ opts.push(`♥ (You're with ${ROM[G.partner].name})`); acts.push('taken'); }
+      else if((G.bag.moonbound||0)>0){ opts.push('♥ Give the Moonbound Charm'); acts.push('charm'); }
+      else { opts.push('♥ (You need a Moonbound Charm)'); acts.push('nocharm'); }
+    }
+    opts.push(s.tk===d?'Talk (talked today)':'Talk'); acts.push('talk');
+    opts.push(s.gf===d?'Give a gift (gave one today)':'Give a gift'); acts.push('gift');
+    if(h>=3){ opts.push(s.dt===d?'Go somewhere together (went today)':'Go somewhere together'); acts.push('date'); }
+    if(storyTalk){ opts.push('About the journey'); acts.push('story'); }
+    opts.push('Leave'); acts.push('leave');
+    const pick=await choose(`${R.name}  ${romHeartsHTML(id)}`, opts);
+    const a=acts[pick]; if(a==null || a==='leave') break;
+    if(a==='story'){ await storyTalk(); break; }
+    if(a==='talk') await romTalk(id);
+    if(a==='gift') await romGift(id);
+    if(a==='date') await romDate(id);
+    if(a==='scene'){ await romScene(id, ready); }
+    if(a==='charm'){ await romScene(id, 8); }
+    if(a==='taken') await say([`You already gave your charm to ${ROM[G.partner].name}.`]);
+    if(a==='nocharm') await say(['You want to say something, but not empty-handed.','A Moonbound Charm is sold in shops once someone is this close to you.']);
+    save(true);
+  }
+}
+async function romTalk(id){
+  const R=ROM[id], s=romS(id), d=romDay(), h=romHearts(id), love=romIsLove(id);
+  if(s.tk===d){ await romSay(id, R.again(love)); return; }
+  s.tk=d;
+  const mood=romMood(id);
+  if(mood!=='good' && !s.moodDone){
+    const M=R.moods[mood]; s.moodDone=1;
+    await romSay(id, M.open, mood==='upset'?'upset':mood==='proud'?'smile':null);
+    const k=await choose(M.q, M.opts.map(o=>o[0]));
+    const right=M.opts[k] && M.opts[k][1];
+    await romSay(id, M.opts[k][2], right?'smile':'upset');
+    romAdd(id, right?25:5); return;
+  }
+  const tier = h<3?0 : h<6?1 : (G.partner===id?3:2);
+  const pool = R.talk[tier](love);
+  const last = s.lastTalk|0, i = (last+1+Math.floor(Math.random()*(pool.length-1||1))) % pool.length; s.lastTalk=i;
+  await romSay(id, pool[i], tier>=2&&love?'smile':null);
+  romAdd(id, 15);
+}
+async function romGift(id){
+  const R=ROM[id], s=romS(id), d=romDay();
+  if(s.gf===d){ await romSay(id, R.giftAgain); return; }
+  const list=romGiftList(); if(!list.length){ await say(["You don't have anything to give right now.","Materials, fish, flowers and meals you've cooked can all be gifts."]); return; }
+  const pageN=8; let page=0, pick=null;
+  while(pick===null){
+    const slice=list.slice(page*pageN, page*pageN+pageN);
+    const opts=slice.map(g=>`${g.n} (${g.q})`); if(list.length>(page+1)*pageN) opts.push('More…'); opts.push('Never mind');
+    const k=await choose(`Give ${R.name} what?`, opts);
+    if(k<slice.length) pick=slice[k]; else if(opts[k]==='More…') page++; else return;
+  }
+  if(pick.mat) useMat(pick.k,1); else addItem(pick.k,-1);
+  s.gf=d; const v=romGiftValue(id,pick.k);
+  const lines = (R.giftLines && R.giftLines[pick.k]) || R.react[v];
+  await romSay(id, typeof lines==='function'?lines(pick.n):lines, v==='love'||v==='like'?'smile':v==='hate'||v==='dislike'?'upset':null);
+  romAdd(id, ROM_GIFT_A[v]);
+}
+async function romDate(id){
+  const R=ROM[id], s=romS(id), d=romDay();
+  if(s.dt===d){ await romSay(id, R.dateAgain); return; }
+  G.visited=G.visited||{}; const here=typeof worldHere==='function'?worldHere():null;
+  const spots=Object.keys(ROM_SPOTS).filter(k=>G.visited[k]||k===here);
+  if(!spots.length){ await say(['There is nowhere nice you both know yet.']); return; }
+  const k=await choose(`Where do you take ${R.name}?`, spots.map(x=>ROM_SPOTS[x].n).concat(['Not today']));
+  if(k>=spots.length) return;
+  const sp=spots[k], love=romIsLove(id); s.dt=d;
+  await N([`*${ROM_SPOTS[sp].d}*`]);
+  const L=(R.dates[sp]||R.dates.any)(love);
+  await romSay(id, L, 'smile');
+  const fav=R.favSpots.includes(sp);
+  if(love && G.partner===id) await romSay(id, R.dateEnd(love));
+  romAdd(id, fav?50:30);
+}
+async function romScene(id, h){
+  const R=ROM[id], s=romS(id), love=romIsLove(id);
+  if(s.seen.includes(h)) return;
+  if(h===8 && love){ addItem('moonbound',-1); }
+  await fade(true); await fade(false);
+  await R.scenes[h](love);
+  s.seen.push(h);
+  if(h===8 && love){ G.partner=id; G.flags['partner_'+id]=1; toast(`♥ You and ${R.name} are together.`); }
+  if(h===10) toast(love?`♥ ${R.name}: a promise kept.`:`★ ${R.name}: a friend for life.`);
+  s.a=Math.max(s.a, h*100); save(true);
+}
+
+// talking to a love interest who walks with you opens the romance menu
+{ const hook=()=>{ PARTY.forEach(p=>{ if(!ROM[p.id] || p._romWrapped) return; const t=p.talk; p.talk=()=>romMenu(p.id, t); p._romWrapped=1; }); };
+  const _ot=typeof openTeam==='function'?openTeam:null; setTimeout(hook,0); hook(); ROM_HOOK=hook; }
+var ROM_HOOK;
+
+// fighting side by side (a little each win, up to a point each day)
+{ const _sb=startBattle; startBattle=async function(o){ const r=await _sb.apply(this, arguments);
+  try{ if((r==='win'||(r&&r.result==='win')) && o && o.kind!=='pvp'){ const d=romDay(); partyNow().forEach(p=>{ if(!ROM[p.id]) return; const s=romS(p.id); if(s.fw!==d){ s.fw=d; s.fb=0; } if(s.fb<10){ s.fb+=2; romAdd(p.id,2,true); } }); } }catch(e){}
+  return r; }; }
+
+// duo attacks: your partner fights beside you
+{ const _pa=partyAssist; partyAssist=async function(){
+  if(B && !B.opts.noParty && P() && E() && P().hp>0 && E().hp>0 && G.partner && ROM[G.partner] && ROM[G.partner].duo && partyNow().some(p=>p.id===G.partner) && !(B.pa&&B.pa.duo) && Math.random()<.35){
+    B.pa=B.pa||{}; B.pa.duo=1; B.pa[G.partner]=1; await ROM[G.partner].duo(); return; }
+  return _pa(); }; }
+
+// the Team screen shows your bonds
+{ const _ot=openTeam; openTeam=function(){ _ot(); if(!G) return; romInit(); const known=Object.keys(ROM).filter(id=>G.rom[id] || (ROM[id].met && ROM[id].met(G))); if(!known.length) return;
+  const sc=[...document.querySelectorAll('.screen')].pop(); if(!sc) return; const body=sc.querySelector('.body'); if(!body) return;
+  const box=el('div',''); box.appendChild(el('div','tt-title','Bonds'));
+  known.forEach(id=>{ const R=ROM[id], love=romIsLove(id), ready=romSceneReady(id);
+    box.appendChild(el('div','card row',`<img src="art/${R.portrait}.webp?v=16" style="width:46px;height:60px;object-fit:cover;object-position:top;border-radius:8px" alt=""><div style="flex:1"><b>${R.name}</b>${G.partner===id?' <span class="small" style="color:#ff8fab">♥ Partner</span>':''}<div style="font-size:15px;letter-spacing:1px">${romHeartsHTML(id)}</div><div class="small">${ready?'Something is on '+R.his()+' mind. Talk to '+R.him()+'.':(love?'Romance':'Friendship')+' · likes '+R.likeHint}</div></div>`)); });
+  body.appendChild(box); }; }
+
+// ---------- Sune ----------
+ROM.sune = { name:'Sune', portrait:'npc_sune', fem:true, him:()=>'her', his:()=>'her', met:g=>g.flags.dragon_gone,
+  likeHint:'lanterns, sweets, being right',
+  loves:['moonpetal','pixiewing','moonplume','meal_pie'], likes:['mistbloom','glowfish','moonfin','pearl','amber','meal_glowsoup','meal_eel','wispember'],
+  dislikes:['bone','slimejelly','boggland','ectoplasm'], hates:['goblintusk','ore','blackmetal'],
+  favSpots:['lumenhold','duskmoor'],
+  react:{
+    love:['*Her ears shoot straight up.*','…Where did you even find this? No. Don\'t tell me. I want to think you went to a lot of trouble.'],
+    like:['Oh. That\'s actually nice.','*She tucks it away somewhere you can\'t see. Foxes have pockets, apparently.*'],
+    neutral:['Thank you. I think.','*She turns it over like it might be a trick.*'],
+    dislike:['…You know I have a nose, right?'],
+    hate:['*Her tail puffs to twice its size.*','Get that away from me. What is wrong with you?'] },
+  giftAgain:['One gift a day. Any more and I\'ll start thinking you want something.'],
+  again:love=>love?['Again? You\'re hovering.','…I didn\'t say stop.']:['Back already? I\'m fine. Go bother Terran.'],
+  dateAgain:['We already went out today. Don\'t get greedy.'],
+  moods:{
+    tired:{ open:['*Sune is sitting very straight, which is how you know she\'s exhausted.*','I\'m fine. I slept.'], q:'She didn\'t sleep.',
+      opts:[['"I\'ll take first watch tonight."',1,['…','*She doesn\'t argue. Later, you find her asleep against your pack, tail over her nose.*']],['"You look terrible."',0,['Thank you. Very helpful.']],['"Okay, if you say so."',0,['I do say so.']]] },
+    proud:{ open:['Did you see that? The guard at the gate looked right at me and saw a fishmonger.','A FISHMONGER.'], q:'She wants you to say it.',
+      opts:[['"Best illusion I\'ve ever seen."',1,['*Her tail sweeps once, smug.*','I know. But say it again sometime.']],['"Wasn\'t that risky?"',0,['Everything\'s risky. That\'s why it was impressive.']],['"A fishmonger? Why a fishmonger?"',1,['Because nobody looks at a fishmonger. You\'d know that if you were smart like me.']]] },
+    upset:{ open:['*Sune is glaring at a wall. The wall hasn\'t done anything.*','Hina flinched when I raised my voice.','I wasn\'t even angry at her.'], q:'What do you say?',
+      opts:[['"She knows you\'d never hurt her."',1,['…She does, doesn\'t she.','*Some of the stiffness goes out of her shoulders.*']],['"Just apologize."',0,['I know how apologies work.']],['"Maybe don\'t yell."',0,['Thank you, I hadn\'t considered that.']]] } },
+  talk:[
+    love=>[["You walk like a Hollowborn. Shoulders up. Fix it.","…Better. Now you walk like a nervous Hollowborn."],["Lantern marks mean a safe house. Two lines mean the owner owes a favor. Three mean run.","Memorize it. I won't save you twice."],["Don't stare at my tail.","…You were going to."],["Hina asked if you're nice. I said you're stupid.","…It's the same thing, with you."]],
+    love=>[[love?"You're staring again.":"You're staring again. Hina does that when she wants something.","…What do you want?"],["I used to sleep with a knife under my pillow.","Now I sleep with two. Progress is slow."],["When this is over I'm going to open a sweet shop. Nobody will know I'm a fox.","Stop laughing. I'm serious."],[love?"You smell like campfire. It's… not terrible.":"You smell like campfire. Go wash."]],
+    love=>[[love?"When you look at me like that I forget which illusion I'm holding.":"You're the first person I've let watch my back since I was small.","Don't make it weird."],["I told Hina you'd come back for her. You did.","…You always do. It's annoying."],[love?"If you ever vanish on me, I'll find you, and then I'll kill you.":"If you ever vanish on me, I'll find you. And then I'll be very cross."],["*She hums a festival song, badly, and stops when she notices you listening.*","You heard nothing."]],
+    love=>[["Good morning. I made tea. It's awful. Drink it.","*Her tail curls around your ankle for half a second, then pretends it didn't.*"],["People keep asking me what you're like.","I tell them you snore. It keeps them away."],["Say something nice to me. I'm keeping a list.","…That one's going on the list."],["I don't have to be three steps ahead with you.","It's very strange. I think I like it."]] ],
+  dates:{
+    lumenhold:love=>love?["The last time we were here you were a wanted criminal and I dyed your hair in a cistern.","…This is better. This is much better.","*A lantern drifts between you. She doesn't step around it. She steps closer.*"]:["Last time we were here I dyed your hair in a cistern.","Look at us now. Still wanted. Slightly better dressed."],
+    duskmoor:love=>["*She buys two honey skewers and eats both.*","What? You were too slow.","…Fine. Here. The last bite. Don't make a thing of it."],
+    any:love=>love?["*She's quieter than usual, walking close enough that her sleeve brushes yours.*","This is nice. Don't tell anyone I said so."]:["*She points out every lantern mark on the way. Sune's idea of a relaxing walk.*","There. You've learned something. Day well spent."] },
+  dateEnd:love=>["*On the way back she takes your hand like it's a tactical decision.*","Don't read into it. …Read into it a little."],
+  scenes:{
+    2: async love=>{ await N(["*Sune finds you on the roof of the inn after midnight. She doesn't ask how you got up there. She just climbs up too.*"]);
+      await romSay('sune',["You can't sleep either.","When I was little I used to count lantern marks until the sun came up. There were a lot of them in the alley where I lived."]);
+      await romSay('sune',["Nobody came for me. I got very good at not needing anyone to."]);
+      const k=await choose('She\'s watching you to see what you do with that.',['"You don\'t have to be good at it around me."','"That sounds lonely."','Say nothing. Just stay.']);
+      await romSay('sune', k===0?["*She snorts.*","That's a very Hollowborn thing to say.","…Ask me again some other night."]:k===1?["It was. Don't look at me like that.","…Thank you for not pretending it wasn't."]:["*You stay. After a while her shoulder leans into yours, barely.*","…You're warm. That's all."]); },
+    4: async love=>{ await N(["*A street in Sylvaris. A Royal Guard captain stops Sune with a hand on her arm.*"]);
+      await say(["A fox, in the inner city. Show me your papers, beast."],'Guard Captain','npc_guard');
+      await N(["*You see her freeze. Not like Sune. Like someone much younger.*"]);
+      const k=await choose('What do you do?',['Step between them.','Tell the captain she\'s with you.','Let her handle it.']);
+      if(k===2){ await N(["*She handles it. A flick of fox-fire and the captain is arresting a lamppost. You walk away fast.*"]); await romSay('sune',["…Thank you for letting me.","Most people try to rescue me. I hate it."]); }
+      else { await N(["*The captain looks at you, looks at your eyes, and decides he has somewhere else to be.*"]); await romSay('sune',[k===0?"You stood in front of me.":"'She's with me.' Honestly.", "Nobody's done that since…","*She doesn't finish. Her ears are very red.*", love?"Don't do it again. …Do it again.":"Don't do it again. I mean it. …Mostly."]); } },
+    5: async love=>{ await N(["*Sune wakes you before dawn and hands you a cloak.*"]);
+      await romSay('sune',["Come on. There's something I've never shown anyone. Hina doesn't count, she followed me."]);
+      await N(["*A hidden garden under the old aqueduct. Someone has hung a hundred tiny paper lanterns from the arches. Some are new. Most are very old.*"]);
+      await romSay('sune',["One for every night I didn't get caught. I started when I was six.","I stopped lighting them when I met you.", love?"I didn't need them anymore. That's what scared me.":"I didn't need to count anymore. I'm still deciding how I feel about that."]);
+      await N(["*She lights one more anyway, and hands it to you to hang.*"]); },
+    6: async love=>{ await N(["*After a hard fight, Sune won't let anyone see the cut on her arm. She lets you.*"]);
+      await romSay('sune',["Hold still. No, I hold still, you… just do the thing.","*You wrap it. Her hand is shaking, and it isn't the pain.*"]);
+      await romSay('sune',["When the dragon went down, when the circle lit, when Hina's shadow pulled… every time, I thought: this is where everyone leaves.","You keep not leaving.", love?"I think I'm in trouble.":"I think you're stuck with me."]); },
+    8: async love=>{
+      if(love){ await N(["*The festival of the two moons. The whole city is lanterns. Sune has been avoiding your eyes all night.*","*On the bridge, you hold out the Moonbound Charm.*"]);
+        await romSay('sune',["…","Don't. Don't look at me like that, I can't hold an illusion when you look at me like that.","*Her disguise slips. Ears, tail, everything, right there on the bridge in front of half the city. She doesn't fix it.*"],'flustered');
+        await romSay('sune',["I told myself I'd never need anyone.","I was wrong about one thing in my whole life, and it had to be this.","Yes. Obviously yes. Give me that before I change my mind."],'smile');
+        await N(["*She closes her hand around the charm, and around yours.*"]); }
+      else { await N(["*The festival of the two moons. Sune drags you to the best spot on the bridge and buys you a sweet you didn't ask for.*"]);
+        await romSay('sune',["I never had a sister. Hina's close. You're closer, somehow. Don't let it go to your head.","*She bumps your shoulder with hers, hard.*","Family, then. The kind you pick."]); } },
+    10: async love=>{
+      if(love){ await N(["*A quiet morning. Sune has bought a narrow little shop with a crooked sign. Inside it smells like sugar and fox-fire.*"]);
+        await romSay('sune',["I said I'd open a sweet shop. I didn't say I'd do it alone.","Upstairs is ours. Hina gets the room with the window. You get me.","*She doesn't look away this time.*","I'm not three steps ahead anymore. I'm right here. Stay."],'smile'); }
+      else { await N(["*Sune's new sweet shop. There's a sign on one stool: RESERVED FOR IDIOT HOLLOWBORN.*"]);
+        await romSay('sune',["Don't complain, it's the good stool.","Whatever happens out there, you have a seat here. Always."]); } } },
+  duo: async ()=>{ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.2)); B.eS.def=Math.max(-4,B.eS.def-1); hitAnim('e'); await changeHp('e',f,-d); await bMsg(`Sune hides ${G.name} in a fox-fire illusion! ${G.name} strikes from nowhere: ${mName(f)} takes ${d} damage and its Defense fell.`,1500); },
+};
+
+// ---------- Nyle ----------
+ROM.nyle = { name:'Nyle', portrait:'npc_nyle', fem:false, him:()=>'him', his:()=>'his', met:g=>g.flags.nyle_friend,
+  likeHint:'woodwork, honest food, cold mornings',
+  loves:['ironwood','elderwood','meal_stew','meal_feast'], likes:['oaklog','birchlog','silverbark','venison','pork','meal_skewer','meal_broth','meal_emberroast','amber'],
+  dislikes:['pixiewing','slimejelly','pearl'], hates:['cinderscale','emberroot','wispember'],
+  favSpots:['brookhollow','hearthvale'],
+  react:{
+    love:['*He turns it over in his big hands for a long time.*','My father would\'ve known what to make of this. …I think I do, too. Thank you.'],
+    like:['That\'s useful. Good.','*He nods once, which from Nyle is a speech.*'],
+    neutral:['Huh. Thanks.'],
+    dislike:['…What am I supposed to do with this?'],
+    hate:['*He goes very still.*','Don\'t hand me anything that burns. Not ever.'] },
+  giftAgain:['You already gave me something today. Keep the rest.'],
+  again:love=>love?['You keep coming back.','…Good.']:['Back again? Sit, then. Don\'t talk, just sit.'],
+  dateAgain:['We already went out. I\'ve got wood to split.'],
+  moods:{
+    tired:{ open:['*Nyle is splitting wood. He has been splitting wood for hours. There is a lot of wood.*'], q:'He\'s not going to stop on his own.',
+      opts:[['Take the axe and split the next one yourself.',1,['*He watches you mangle a log.*','…Give it here before you lose a foot. *But he sits down, and you sit with him.*']],['"You should rest."',0,['I will when it\'s done.']],['Leave him to it.',0,['*He doesn\'t notice you go.*']]] },
+    proud:{ open:['*Nyle is holding a chair. He made the chair.*','It doesn\'t wobble.'], q:'It does, a little.',
+      opts:[['"It\'s a great chair."',1,['*He sits in it. It wobbles. He grins anyway.*','It\'s a great chair.']],['"It wobbles a bit."',1,['I know. I\'ll fix it. You\'re the only one honest enough to say so.']],['"Why a chair?"',0,['Because a house needs chairs.']]] },
+    upset:{ open:['*Nyle has found an old crown report, the one about his village. He isn\'t reading it. He\'s just holding it.*'], q:'What do you do?',
+      opts:[['Sit next to him and wait.',1,['*A long time later:* Thanks for not saying anything.']],['"Burn it."',0,['…No. I want them to remember what they wrote.']],['"They were wrong about all of it."',1,['Yeah. They were.','*He folds it up and puts it away.*']]] } },
+  talk:[
+    love=>[["You don't fight like a soldier. Good. Soldiers burned my house."],["Axe is my father's. Handle's new. I made it."],["You eat like you're scared someone'll take it. Slow down. Nobody's taking it."],["People in Brookhollow still ask if you're a demon.","I tell them you're worse. You're a guest."]],
+    love=>[["I keep a list of everyone from the village. I say the names every morning.","…Yours is on there now. Don't ask why."],[love?"You've got soot on your face. Here.":"You've got soot on your face.","*He wipes it off with his thumb, like it's nothing.*"],["Thinking about building again. A real house. Stone footings this time.","Fire doesn't take stone."],["You snore. Not loud. Just so you know."]],
+    love=>[[love?"When I'm with you I forget to be angry. It's strange. I don't mind it.":"When I'm with you I forget to be angry. That's a compliment."],["My mother would've liked you. She liked people who didn't quit."],["I laughed yesterday. Really laughed. First time since the fire.","It was at you. You tripped."],[love?"Stay near me in the next fight. I fight better when I can see you.":"Stay near me in the next fight. I watch your back, you watch mine."]],
+    love=>[["Morning. Made you breakfast. It's eggs. It's always eggs.","*He puts your plate down first.*"],["The house has a second chair now.","…That one's yours."],["Say the thing. The thing you say.","…Yeah. Me too."],["I used to think there was nothing left to lose.","Now there's you. It's terrifying. Worth it."]] ],
+  dates:{
+    brookhollow:love=>love?["*He shows you the first beam of the new house, sunk into stone footings.*","I measured the doorway for two.","…Don't say anything. Just look at it."]:["*He shows you the first beam of the new house, sunk into stone footings.*","When it's done, there's a room for you. Whenever you need it."],
+    hearthvale:love=>["*He orders the biggest plate in the tavern and slides half of it to you without a word.*","You don't eat enough."],
+    any:love=>love?["*He walks on the side closest to the road without thinking about it.*","Habit. …Fine. It's not habit."]:["*He's bad at small talk, so you walk in comfortable silence. It's nice.*"] },
+  dateEnd:love=>["*At the door, he hesitates, then rests his forehead against yours for a moment.*","Goodnight. …I'll see you in the morning. I'll always see you in the morning."],
+  scenes:{
+    2: async love=>{ await N(["*You find Nyle at the edge of camp, staring at the fire. He doesn't sit close to it. He never does.*"]);
+      await romSay('nyle',["I was in the woods cutting timber when it happened. I saw the smoke from the ridge.","I ran the whole way. It didn't matter."]);
+      const k=await choose('He hasn\'t told anyone this.',['"It wasn\'t your fault."','"What were they like?"','Sit with him, between him and the fire.']);
+      await romSay('nyle', k===0?["Everyone says that.","…You're the first one I almost believe."]:k===1?["*He's quiet a long time.*","My sister laughed like a goose. Loud. Embarrassing.","…Thanks for asking about them, not about the fire."]:["*He notices where you sat. He doesn't say anything. He just breathes easier.*"]); },
+    4: async love=>{ await N(["*A crown courier stops you on the road. He recognizes Nyle's name on the Brookhollow list and laughs.*"]);
+      await say(["Brookhollow? The acceptable losses village? Thought you all burned."],'Courier','npc_soldier');
+      await N(["*Nyle's hand closes on his axe.*"]);
+      const k=await choose('What do you do?',['Put your hand on Nyle\'s arm.','Tell the courier to walk away, now.','Let Nyle decide.']);
+      if(k===0){ await N(["*Nyle looks at your hand. His grip loosens, finger by finger.*"]); await romSay('nyle',["…He's not worth it. You're right.","Don't let go yet."]); }
+      else if(k===1){ await N(["*The courier takes one look at your eyes and walks. Fast.*"]); await romSay('nyle',["You didn't have to do that.","…Nobody ever stands up for Brookhollow. Thank you."]); }
+      else { await N(["*Nyle lets go of the axe. He just looks at the man until he leaves.*"]); await romSay('nyle',["You trusted me not to swing.","I didn't know I wouldn't. Until you trusted me."]); } },
+    5: async love=>{ await N(["*Nyle takes you to the ridge above Brookhollow, where he saw the smoke that day.*"]);
+      await romSay('nyle',["I haven't come up here since.","Figured I should, with someone. You're the someone."]);
+      await N(["*Below, new roofs. Children. A well with a fresh rope.*"]);
+      await romSay('nyle',["It's coming back. Slower than I want.", love?"I didn't think I'd want anything again. Then you showed up and wouldn't fight me.":"I didn't think I'd have a friend again. Then you showed up and wouldn't fight me."]); },
+    6: async love=>{ await N(["*After a hard battle, Nyle won't stop checking that you're not hurt.*"]);
+      await romSay('nyle',["You went down. For a second you went down, and I—","*He stops. His hands are shaking.*","I can't lose anybody else. I can't lose you."]);
+      const k=await choose('He means it.',['"You won\'t."','Take his hands until they stop shaking.']);
+      await romSay('nyle', k===0?["You can't promise that.","…Promise it anyway."]:["*It takes a while. You don't let go.*", love?"…Okay. Okay. Stay like this a minute.":"…Okay. Thanks. I'm okay."]); },
+    8: async love=>{
+      if(love){ await N(["*Brookhollow's first harvest festival since the fire. Lanterns on every new roof.*","*Behind the half-built house, you hold out the Moonbound Charm.*"]);
+        await romSay('nyle',["…","I'm not good with words. You know that.","*He takes the charm. Then he takes your hand and presses it flat against the doorframe he's been carving for weeks. Your initials are already there, next to his.*"],'flustered');
+        await romSay('nyle',["I carved that a month ago. I figured if you never asked, I'd never have to say it.","Yes. I'm yours. I have been for a while."],'smile'); }
+      else { await N(["*Brookhollow's first harvest festival since the fire. Nyle hands you a cup and clinks his against it.*"]);
+        await romSay('nyle',["To the one who dug beside me when nobody else would.","You're family now. Brookhollow family. That's for life."]); } },
+    10: async love=>{
+      if(love){ await N(["*The house is finished. Stone footings, a blue door, two chairs by the fire. The fire is small. He sits close to it now.*"]);
+        await romSay('nyle',["I used to say the names every morning so I wouldn't forget them.","Now I say one more. Not so I won't forget. Just because I like saying it.","Welcome home."],'smile'); }
+      else { await N(["*The house is finished. There's a carved sign over the spare room: FOR WHEN YOU NEED IT.*"]);
+        await romSay('nyle',["Don't be a stranger. That's an order."]); } } },
+  duo: async ()=>{ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.22)); hitAnim('e'); await changeHp('e',f,-d); const h=P(); h.ward=(h.ward||0)+Math.floor(stats(h).hp*.1); bRefresh(); await bMsg(`Back to back! Nyle's axe and ${G.name} strike together: ${mName(f)} takes ${d} damage, and Nyle shields ${G.name}.`,1500); },
+};
+if(typeof ROM_HOOK==='function') ROM_HOOK();
+
 </script></body></html>
