@@ -7497,10 +7497,10 @@ function mgPlay(sk, o){
           const AS=Math.max(0,Math.min(1,1.15-d*1.3))*(1+e*.4);   // aim help: strong at low levels, gone near the top
           const N=3+Math.round(d*2)+Math.round(X*3), GR=(.00045+d*.00055)*(1+X*.6), VOL=1+Math.round(d*1.2+X*1.5), SWAY=d>.55?(10+X*26):0, BW=46*(1+AS*.45), BH=40*(1+AS*.25), BY=Hh-44;
           const LIGHT=['galefeather','moonplume','rimeplume','ectoplasm','pixiewing','staticfur'], HEAVY=['goblintusk','horn','imphorn','brasscog','geodecore','fang','moonpelt'];
-          const JUNK=['ore_iron','rune_white','ore_copper'], junkCh=d>.2?(.12+d*.12+X*.2):0, prizeAt=Math.random()<.55+d*.2?1+Math.floor(Math.random()*Math.max(1,N-1)):-1;
+          const JUNK=['junk_nail','junk_curse','junk_rock'], junkCh=d>.2?(.12+d*.12+X*.2):0, prizeAt=Math.random()<.55+d*.2?1+Math.floor(Math.random()*Math.max(1,N-1)):-1;
           let items=[], spawned=0, nextS=IN0+700, miss=0, grab=null, streak=0, best=0, bagPop=0, bagOpen=0, BX=W-52, slow=1, trail=[];
           const kindOf=k=>{ const m=k.slice(4); return LIGHT.includes(m)?'light':HEAVY.includes(m)?'heavy':'mid'; };
-          const spawn1=(prize)=>{ const junk=!prize&&Math.random()<junkCh, k=junk?JUNK[Math.floor(Math.random()*JUNK.length)]:'mat:'+loot[spawned%loot.length], kind=junk?'heavy':kindOf(k), x=40+Math.random()*150;
+          const COIN=['coinpouch','coins'], spawn1=(prize)=>{ const junk=!prize&&Math.random()<junkCh, coin=!junk&&!prize&&spawned%3===2, k=junk?JUNK[Math.floor(Math.random()*JUNK.length)]:coin?COIN[spawned%2]:'mat:'+loot[spawned%loot.length], kind=junk?'heavy':coin?(k==='coinpouch'?'heavy':'mid'):kindOf(k), x=40+Math.random()*150;
             items.push({k, junk, prize, kind, x, y:Hh+14, vx:(Math.random()-.5)*.1, vy:-(.36+Math.random()*.07)*(kind==='heavy'?1.08:kind==='light'?.86:1)*(prize?1.14:1), rot:0, spin:(Math.random()-.5)*.01*(kind==='mid'?2.5:1), sw:Math.random()*6, st:'air'}); if(!junk) spawned++; };
           const g=it=>GR*(it.kind==='light'?.38:it.kind==='heavy'?1.3:1)*(it.prize?1.1:1);
           const inMouth=it=>it.x>BX-BW*.42&&it.x<BX+BW*.42&&it.y>BY-BH*.55&&it.y<BY+BH*.3, onRim=it=>Math.abs(it.y-(BY-BH*.5))<7&&Math.abs(Math.abs(it.x-BX)-BW*.48)<7;
@@ -7509,11 +7509,11 @@ function mgPlay(sk, o){
           const lost=it=>{ it.st='lost'; if(it.junk) return; miss++; streak=0; fxAt=[Math.max(20,Math.min(W-20,it.x)),Hh-20]; hit(0); };
           const aim=(x,y,vx,vy,gg)=>{ c.save(); c.fillStyle='rgba(255,236,180,.85)'; for(let k2=1;k2<=9;k2++){ const tt=k2*55; const px=x+vx*tt, py=y+vy*tt+.5*gg*.45*tt*tt; if(py>Hh) break; c.globalAlpha=1-k2/11; c.beginPath(); c.arc(px,py,2.2,0,Math.PI*2); c.fill(); } c.restore(); };
           return { dm:()=>null, hint:'Grab a piece and fling it into the satchel. Flick junk away.', draw:()=>{ if(intro()) return; bubble(o2.line,Math.min(1,(t-IN0)/300));
-              const bag=mgSpr('satchel')||mgSpr('catchbox'); if(bag){ const sc=1+bagOpen*.16+Math.sin(bagPop*Math.PI)*.12, h=BH*1.3*sc, w=h*bag.naturalWidth/bag.naturalHeight*(1+bagOpen*.1); c.drawImage(bag,BX-w/2,BY-h/2+(1-sc)*6,w,h); }
+              const bag=mgSpr(bagPop>0?'satchel_full':t<IN0+600?'satchel_closed':'satchel_open')||mgSpr('catchbox'); if(bag){ const sc=1+bagOpen*.16+Math.sin(bagPop*Math.PI)*.12, h=BH*1.3*sc, w=h*bag.naturalWidth/bag.naturalHeight*(1+bagOpen*.1); c.drawImage(bag,BX-w/2,BY-h/2+(1-sc)*6,w,h); }
               label('satchel',BX,BY+BH/2+12,'800 10px system-ui,sans-serif','#fbf1de','center');
               items.forEach(it=>{ if(it.st==='in'||it.st==='lost') return; c.save(); c.translate(it.x,it.y); c.rotate(it.rot);
-                if(it.prize){ const gl=c.createRadialGradient(0,0,2,0,0,24); gl.addColorStop(0,'rgba(255,210,80,.75)'); gl.addColorStop(1,'rgba(255,210,80,0)'); c.fillStyle=gl; c.beginPath(); c.arc(0,0,24,0,Math.PI*2); c.fill(); }
-                if(it.junk) mgSprDraw(c,it.k,-12,-12,24); else ico(it.k,-13,-13,26); c.restore(); });
+                if(it.prize){ const gi=mgSpr('prizeglow'); if(gi) c.drawImage(gi,-34,-34,68,68); }
+                if(it.k.startsWith('mat:')) ico(it.k,-13,-13,26); else { const im=mgSpr(it.k); if(im){ const s2=26/Math.max(im.naturalWidth,im.naturalHeight); c.drawImage(im,-im.naturalWidth*s2/2,-im.naturalHeight*s2/2,im.naturalWidth*s2,im.naturalHeight*s2); } } c.restore(); });
               if(grab){ const vx=grab.fvx||0, vy=grab.fvy||0; aim(grab.x,grab.y,vx,vy,g(grab)); }
               const nIn=items.filter(i=>i.st==='in'&&!i.junk).length; label(`${nIn} / ${N}`,30,Hh-10,'900 12px system-ui,sans-serif','#ffd84a','left');
               if(streak>=2) label(`streak ×${streak}`,30,Hh-26,'900 11px system-ui,sans-serif','#7dff8a','left'); },
@@ -8040,7 +8040,7 @@ function mgPlay(sk, o){
     }
     // ===== how to play, for every mini game: a card first (nothing moves until you tap), then your hand acts the move out once =====
     // (butchering prep shows its own card before each step)
-    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','brew_mask','brew_purple','brew_gold','brew_red','fx_bubbles_purple','fx_bubbles_gold','fx_bubbles_red'].forEach(k=>mgSpr(k));
+    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','satchel_closed','satchel_open','satchel_full','junk_nail','junk_curse','junk_rock','coinpouch','coins','prizeglow','brew_mask','brew_purple','brew_gold','brew_red','fx_bubbles_purple','fx_bubbles_gold','fx_bubbles_red'].forEach(k=>mgSpr(k));
     const lblG=(txt,x,y,font,col,align)=>{ c.font=font; c.textAlign=align||'center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(txt,x,y); c.fillStyle=col; c.fillText(txt,x,y); c.textAlign='left'; };
     const wrapG=(txt,maxW,font)=>{ c.font=font; const out=[]; let line=''; String(txt).split(' ').forEach(wd=>{ const t2=line?line+' '+wd:wd; if(c.measureText(t2).width>maxW&&line){ out.push(line); line=wd; } else line=t2; }); if(line) out.push(line); return out; };
     const POPG=[]; const popG=(txt,x,y,col,big)=>POPG.push({txt,x,y,col,big,t:0});
@@ -14787,7 +14787,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101152614';   // stamped with a new id on every release
+const BUILD='20270101152815';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
