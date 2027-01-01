@@ -3332,9 +3332,10 @@ async function battleMats(opts, say){
   if(opts.kind==='wild'){
     const f=B.foe[0], d=monDrops(f.sp);
     if(!BEAST_PART(d.mat)) give(d.mat, Math.random()<.3?2:1);
-    if(!SPECIES[f.sp].pet){ addRemains(f.sp,1); got['rm_'+f.sp]=1; }   // tamable creatures are never butchered: they leave no remains
+    if(!noButcher(f.sp)){ addRemains(f.sp,1); got['rm_'+f.sp]=1; }   // tamable creatures are never butchered: they leave no remains
     else { const X2=SP_PARTS[f.sp]; if(X2) X2.parts.forEach(([k,q])=>{ if(Math.random()<Math.min(.5,q*.35)) give(k,1); });   // tamables leave a shed piece now and then (feather, fur, glob, dust)
-      if(!G.flags.tameNoRemains){ G.flags.tameNoRemains=1; await say(['Tamable creatures leave no remains. Gorran won\'t butcher a creature that could have been someone\'s partner.','Sometimes they leave a shed feather, a tuft of fur or a bit of dust behind instead.']); } }
+      if(SPECIES[f.sp].dragon){ if(!G.flags.dragonNoRemains){ G.flags.dragonNoRemains=1; await say(['Dragons leave no remains. Gorran won\'t butcher your hatchling\'s kind.','Sometimes one leaves a shed scale behind instead.']); } }
+      else if(!G.flags.tameNoRemains){ G.flags.tameNoRemains=1; await say(['Tamable creatures leave no remains. Gorran won\'t butcher a creature that could have been someone\'s partner.','Sometimes they leave a shed feather, a tuft of fur or a bit of dust behind instead.']); } }
     if(Math.random()*100<RARE_PCT){ addItem(d.rare,1); playJingle('tame'); await say(`✨ Rare drop! The ${SPECIES[f.sp].n} left behind a ${ITEMS[d.rare].n}!`); }
     if(tb('herbFind') && Math.random()<.5) give('herb',1);
     if(Math.random()<.08) give('crystal',1);
@@ -5014,7 +5015,9 @@ const PART_GROUP = k => MATS[k]&&MATS[k].meat ? 'meat' : k==='hide'||k==='prime'
 const PART_GROUPS = [['all','Everything'],['meat','Meat'],['hide','Hides'],['bone','Bones'],['trophy','Horns, scales, fangs, feathers']];
 function remainsKey(sp){ const k='rm_'+sp; if(!MATS[k]){ const S=SPECIES[sp]; MATS[k]={ n:`${S?S.n.replace(/^Wild /,''):sp} ${typeof MG_SALVAGE!=='undefined'&&MG_SALVAGE.has(sp)?'Spoils':'Remains'}`, c:'#a07060', emo:'🦴', remains:sp }; } return k; }
 function addRemains(sp,n){ addMat(remainsKey(sp), n||1); }
-function remainsInit(){ craftInit(); Object.keys(G.mats).forEach(k=>{ if(k.startsWith('rm_')){ const sp=k.slice(3); if(SPECIES[sp]&&SPECIES[sp].pet){ delete G.mats[k]; return; } remainsKey(sp); } }); /* old remains of tamables are dropped */ return Object.keys(G.mats).filter(k=>k.startsWith('rm_')&&G.mats[k]>0); }
+/* tamables and dragons (your hatchling's kind) are never butchered */
+function noButcher(sp){ const S=SPECIES[sp]; return !!(S&&(S.pet||S.dragon)); }
+function remainsInit(){ craftInit(); Object.keys(G.mats).forEach(k=>{ if(k.startsWith('rm_')){ const sp=k.slice(3); if(noButcher(sp)){ delete G.mats[k]; return; } remainsKey(sp); } }); /* old remains of tamables are dropped */ return Object.keys(G.mats).filter(k=>k.startsWith('rm_')&&G.mats[k]>0); }
 function remainsParts(sp){
   if(sp.startsWith('an_')){ const A=ANIMALS[sp.slice(3)]; return A?A.drop.map(([k,q])=>[k,q]):[]; }
   const S=SPECIES[sp]; if(!S) return [['bone',1]]; const i=S.fam?Math.max(0,S.fam.indexOf(sp)):0, X=SP_PARTS[sp];
@@ -14787,7 +14790,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101165934';   // stamped with a new id on every release
+const BUILD='20270101171646';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
