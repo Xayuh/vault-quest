@@ -6895,7 +6895,7 @@ const MG_BG = {}; function mgBgDraw(c,k,W,H,fb){ let im=MG_BG[k]; if(!im){ im=MG
 const MG_TIC = new Image(); MG_TIC.src='art/tool_icons.webp?v=1';
 const MG_SPR={}, MG_SPRT={};
 // art that exists so far for the newer pieces (names are added here as the art arrives, so nothing tries to load a missing file)
-const MG_ART_READY=new Set(['prep_brutus_a','prep_gobbo_a','prep_shiv_a','prep_gobwarlord_a','prep_hare_a','prep_hare_b','prep_hare_c','prep_boar_a','prep_boar_b','prep_boar_c','prep_deer_a','prep_deer_b','prep_deer_c','prep_elk_a','prep_elk_b','prep_elk_c','prep_bear_a','prep_bear_b','prep_bear_c','prep_fowl_a','prep_fowl_b','prep_fowl_c','prep_crab_a','prep_crab_b','prep_crab_c','stump','logs_oak','fell_oak','fell_birch','fell_iron','fell_silver','fell_elder','logs_birch','logs_iron','logs_silver','logs_elder']);
+const MG_ART_READY=new Set(['prep_warchief_a','prep_ghoulie_a','prep_gale_a','prep_tempestra_a','prep_voltwing_a','prep_howlfang_a','prep_mossgut_a','prep_mosstitan_a','prep_bonejack_a','prep_boneking_a','prep_hornfiend_a','prep_hexling_a','prep_lunarfang_a','prep_brutus_a','prep_gobbo_a','prep_shiv_a','prep_gobwarlord_a','prep_hare_a','prep_hare_b','prep_hare_c','prep_boar_a','prep_boar_b','prep_boar_c','prep_deer_a','prep_deer_b','prep_deer_c','prep_elk_a','prep_elk_b','prep_elk_c','prep_bear_a','prep_bear_b','prep_bear_c','prep_fowl_a','prep_fowl_b','prep_fowl_c','prep_crab_a','prep_crab_b','prep_crab_c','stump','logs_oak','fell_oak','fell_birch','fell_iron','fell_silver','fell_elder','logs_birch','logs_iron','logs_silver','logs_elder']);
 const mgSpr=k=>{ let i=MG_SPR[k]; if(!i){ i=new Image(); i.src='art/mg_'+k+'.webp?v='+(/^prep_(gobbo|gobwarlord)_/.test(k)?2:k.startsWith('ring_')?3:k.startsWith('fx_')||k.startsWith('pull_')||k.startsWith('fell_')?2:1); MG_SPR[k]=i; } return i.complete&&i.naturalWidth?i:null; };
 ['ore','plant','fish','bobber','ladle','hammer','blade','runestone','bar_h','bar_v','marker','fill_track','fill_green','fill_gold','fill_red','ring_silver','ring_green','ring_gold','fx_hits','fx_chips','rock_0','rock_1','rock_2','rock_3',
  'ore_copper','ore_iron','ore_silver','ore_black','ore_mythril','trunk_oak','trunk_birch','trunk_iron','trunk_silver','trunk_elder','notch_0','notch_1','notch_2','plant_sunleaf','plant_frostmint','plant_emberroot','plant_mistbloom','plant_moonpetal','plant_bloodthorn','pull_plant','pull_plant_sunleaf','pull_plant_frostmint','pull_plant_bloodthorn','pull_plant_moonpetal','pull_plant_mistbloom','pull_plant_emberroot','ring_red','fx_dirt','fx_woodchips',
@@ -7487,7 +7487,7 @@ function mgPlay(sk, o){
       };
 
       // ----- salvage samples: shared black screen + word bubble -----
-      const bubble=(line,f,narrow)=>{ c.fillStyle='#000'; c.fillRect(0,0,W,Hh); c.globalAlpha=f; const bx2=narrow?10:18, by2=12, bw=narrow?W-62:W-36, bh=58; c.fillStyle='#fff'; c.beginPath(); c.roundRect(bx2,by2,bw,bh,14); c.fill(); c.beginPath(); c.moveTo(bx2+40,by2+bh); c.lineTo(bx2+52,by2+bh+10); c.lineTo(bx2+62,by2+bh); c.fill();
+      const bubble=(line,f,narrow)=>{ c.fillStyle='#000'; c.fillRect(0,0,W,Hh); c.globalAlpha=f; const bx2=narrow?10:18, by2=12, bw=narrow?W-62:W-36, bh=58; const bim=mgSpr('ui_bubble'); if(bim) c.drawImage(bim,bx2-3,by2-3,bw+6,(bh+6)*bim.naturalHeight/(bim.naturalHeight*.835)); else { c.fillStyle='#fff'; c.beginPath(); c.roundRect(bx2,by2,bw,bh,14); c.fill(); c.beginPath(); c.moveTo(bx2+40,by2+bh); c.lineTo(bx2+52,by2+bh+10); c.lineTo(bx2+62,by2+bh); c.fill(); }
         c.fillStyle='#1a1208'; c.font='800 12px system-ui,sans-serif'; c.textAlign='left'; const L=wrap(line,bw-26); L.forEach((ln,i)=>c.fillText(ln,bx2+13,by2+20+i*16-(L.length-1)*3)); c.globalAlpha=1; };
       const ICON_OK=k=>MG_I3.includes(k)||MG_I4.includes(k);
       const tellPlus=(o2,done)=>{ let t=0; const IN0=o2.first?1300:500, intro=()=>{ if(o2.first&&t<IN0){ carcass(); c.fillStyle='#000'; c.globalAlpha=Math.max(0,Math.min(1,(t-800)/500)); c.fillRect(0,0,W,Hh); c.globalAlpha=1; return true; } return false; };
@@ -8040,7 +8040,7 @@ function mgPlay(sk, o){
     }
     // ===== how to play, for every mini game: a card first (nothing moves until you tap), then your hand acts the move out once =====
     // (butchering prep shows its own card before each step)
-    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','satchel_closed','satchel_open','satchel_full','junk_nail','junk_curse','junk_rock','coinpouch','coins','prizeglow','brew_mask','brew_purple','brew_gold','brew_red','fx_bubbles_purple','fx_bubbles_gold','fx_bubbles_red'].forEach(k=>mgSpr(k));
+    ['card_panel','hand','hand_moves','tap_ripple','prompt_tag','cast','fx_perfect','fx_miss','spot_silver','spot_gold','spot_green','spot_red','satchel_closed','satchel_open','satchel_full','junk_nail','junk_curse','junk_rock','coinpouch','coins','prizeglow','ui_bubble','brew_mask','brew_purple','brew_gold','brew_red','fx_bubbles_purple','fx_bubbles_gold','fx_bubbles_red'].forEach(k=>mgSpr(k));
     const lblG=(txt,x,y,font,col,align)=>{ c.font=font; c.textAlign=align||'center'; c.lineWidth=3; c.strokeStyle='rgba(30,16,6,.9)'; c.strokeText(txt,x,y); c.fillStyle=col; c.fillText(txt,x,y); c.textAlign='left'; };
     const wrapG=(txt,maxW,font)=>{ c.font=font; const out=[]; let line=''; String(txt).split(' ').forEach(wd=>{ const t2=line?line+' '+wd:wd; if(c.measureText(t2).width>maxW&&line){ out.push(line); line=wd; } else line=t2; }); if(line) out.push(line); return out; };
     const POPG=[]; const popG=(txt,x,y,col,big)=>POPG.push({txt,x,y,col,big,t:0});
@@ -14787,7 +14787,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101165154';   // stamped with a new id on every release
+const BUILD='20270101165934';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
