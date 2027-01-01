@@ -9707,7 +9707,7 @@ Object.assign(MAPS, {
       { id:'dragon', x:7, y:3, sp:['mon_dragon',0], big:1, name:'A Dying Dragon', onTalk:n=>dragonScene(n), hideIf:g=>g.flags.dragon_gone },
       { id:'sun_sanct', x:4, y:6, sp:['Y',4], vest:'#e08ab0', name:'Sune', portrait:'npc_sune', walk:'sune', walkH:1.45, onTalk:n=>say(G.flags.dragon_gone?["Her egg is in the capital. Of course it is. The crown keeps everything it steals in one place.","...I'm coming with you. Somebody has to make sure you don't do something stupid and noble."]:["Don't you feel it? It's like the whole forest is holding its breath.","Whatever's lying over there, it's been waiting a long time."],n.name,n.portrait),
         hideIf:g=>!g.flags.crest_void },
-      { id:'ter_sanct', x:10, y:7, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran', walk:'terran', onTalk:n=>terranTalk(n), hideIf:g=>!g.flags.dragon_gone },
+      { id:'ter_sanct', x:10, y:7, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran18', walk:'terran', onTalk:n=>terranTalk(n), hideIf:g=>!g.flags.dragon_gone },
     ],
     deco:[ ['statue',2,2],['statue',12,2],['stonelantern',3,8],['stonelantern',11,8] ],
   },
@@ -9910,7 +9910,7 @@ async function takumiCave(n){
   await warpTo('saltmere',17,11);
 }
 async function oldFaces(n){
-  const D='npc_daiki', S='npc_sho', E='npc_ember', TR='npc_terran', SO='npc_sora';
+  const D='npc_daiki', S='npc_sho', E='npc_ember', TR='npc_terran18', SO='npc_sora';
   if(!G.flags.of_intro){
     await say(["*At the north docks, five figures in brand-new hero gear block the way. Two of them you'd know anywhere.*"]);
     await say(["Hey, hey. Look what crawled out of the cave.","…Wait. No way. Sho. SHO. Look at its face."],'Daiki',D);
@@ -10276,9 +10276,9 @@ const PARTY = [
   { id:'sune', name:'Sune', walk:'sune', walkH:1.45, portrait:'npc_sune', vest:'#e08ab0', sp:['Y',4], join:g=>g.flags.dragon_gone, gone:g=>false,
     assist:'Illusion: once a battle, Sune\'s fox-fire illusions throw off the foe (its Attack falls).',
     talk:()=>{ const n=MAPS.sanctuary.npcs.find(x=>x.id==='sun_sanct'); return n.onTalk(n); } },
-  { id:'terran', name:'Terran', walk:'terran', portrait:'npc_terran', vest:'#6a5a3a', sp:['R',1], join:g=>g.flags.terran_join||g.flags.a3_ch6, gone:g=>g.flags.terran_taken&&!g.flags.a3_ch6,
+  { id:'terran', name:'Terran', walk:'terran', portrait:'npc_terran18', vest:'#6a5a3a', sp:['R',1], join:g=>g.flags.terran_join||g.flags.a3_ch6, gone:g=>g.flags.terran_taken&&!g.flags.a3_ch6,
     assist:'Earth Wall: once a battle, Terran raises stone around you (a Ward worth a fifth of your health).',
-    talk:()=>terranTalk({ name:'Terran', portrait:'npc_terran' }) },
+    talk:()=>terranTalk({ name:'Terran', portrait:'npc_terran18' }) },
   { id:'nyle', name:'Nyle', walk:'nyle', portrait:'npc_nyle', vest:'#6a7a3a', sp:['R',3], join:g=>g.flags.nyle_friend, gone:g=>false,
     assist:'Father\'s Axe: once a battle, Nyle charges in with his father\'s wood-axe for heavy damage.',
     talk:()=>nyleScene({ name:'Nyle', portrait:'npc_nyle' }) },
@@ -10503,7 +10503,7 @@ Object.entries({ silverroad:'silver', silverroad2:'silver', brookhollow:'ashen',
   bramble1:'bramble', bramble2:'bramble', oldcistern:'cistern', gloom1:'gloom', gloom2:'gloom', crypt1:'crypt', crypt2:'crypt', grotto1:'grotto', grotto2:'grotto', weir_heal:'weir', weir_mart:'weir', wren_study:'sylvaris', sy_vault:'sylvaris', sy_hall:'sylvaris' }).forEach(([k,r])=>{ if(MAPS[k]) MAPS[k].region=r; });
 { const g=MAPS.oldcistern, t=g.tiles, open=(x,y)=>t[y]&&t[y][x]&&!SOLID.has(t[y][x])&&t[y][x]!=='u';
   let bx=0, by=0; for(let y=1;y<t.length-1;y++) for(let x=1;x<t[0].length-1;x++) if(open(x,y) && x>=bx){ bx=x; by=y; }
-  g.npcs.push({ id:'oc_shaft', x:bx, y:by, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran', walk:'terran', hideIf:g=>g.flags.hatched||!g.flags.festival_done, onTalk:()=>cisternShaft() }); }
+  g.npcs.push({ id:'oc_shaft', x:bx, y:by, sp:['R',1], vest:'#6a5a3a', name:'Terran', portrait:'npc_terran18', walk:'terran', hideIf:g=>g.flags.hatched||!g.flags.festival_done, onTalk:()=>cisternShaft() }); }
 // Silver Road's east end now reaches the gate
 { const w=MAPS.silverroad2.warps.find(w=>w.to==='sylvaris_gate'); delete w.req; delete w.reqMsg; }
 Object.assign(ANIMAL_POOL, { sylvaris_gate:['deer','fowl'] });
@@ -10517,7 +10517,7 @@ Object.assign(ANIMAL_POOL, { sylvaris_gate:['deer','fowl'] });
       $('#hud').style.display='none'; await fade(true); sceneBg('sylvaris'); await sleep(300); await fade(false);
       await N(["Day twenty-nine on the Silver Road.","Then the trees open, and there it is.","Sylvaris. A white city stacked up a cliff in terraces, the Moonspire at the top like a needle of moonlight.","And above it, seven islands of stone hang in the sky. The Driftholds."]);
       await say(["*From the islands, something reaches your core: a faint pulse. Gold, and gray. You can't explain it.*"]);
-      await say(["The Driftholds. Holy ground, the priests say. The elves raised them in the old war, and they've floated ever since.","…That's the public story, anyway."],'Terran','npc_terran');
+      await say(["The Driftholds. Holy ground, the priests say. The elves raised them in the old war, and they've floated ever since.","…That's the public story, anyway."],'Terran','npc_terran18');
       await fade(true); sceneEnd(); $('#hud').style.display='flex'; await fade(false);
       await say(["The festival of the two moons. Five days until the moons are full.","There's a warding stone in every gate. If you walk under one, it'll light up like a bonfire.","…There are other ways into a city. Look for a lantern mark."],'Sune','npc_sune');
       storyCheck(); save(true); }
@@ -10610,7 +10610,7 @@ async function kaitoScene(n){
   await say(["*A tall boy in a palace guard-trainee's coat leans on the railing. Kaito. Class 3-B. Front row, loud.*","Hey, Kenta's been sneaking off every night, so I— oh.","…Oh. Hey, uh. Furniture. Long time. Haha. Remember when we put your desk on the roof?"],n.name,'npc_kaito');
   await say(["*You flinch. You can't help it. He laughs, nervous.*","*You don't laugh. You just look at him until he stops.*"]);
   await say(["…Right. Not funny. I won't tell anybody. I swear.","*He goes back up the stairs. Halfway up, he stops, and looks back, and for the first time, he wonders.*"],n.name,'npc_kaito');
-  await say(["I looked away. Back then. Every time. That's worse than what Kaito did, I think."],'Terran','npc_terran');
+  await say(["I looked away. Back then. Every time. That's worse than what Kaito did, I think."],'Terran','npc_terran18');
 }
 
 // ---------- Wren (heist path) ----------
@@ -10650,7 +10650,7 @@ async function festivalNight(){
   $('#hud').style.display='none'; await fade(true); sceneBg('festival'); await sleep(300); await fade(false);
   await N(["The last night of the festival. Two full moons over the white city.","On the Dawn Terrace: Kenta's lantern-moths. Mio and Mei, the twins. Yusuke. Prince Valerian. Haruto, with two chained shadow-hounds."]);
   await say(["*The Hero of Light's parade blazes across the terraces. Ren, golden, smiling, waving.*","*Rina projects his face onto the waterfalls. Somewhere in the crowd, someone whispers: furniture.*"]);
-  if(path==='heist') await say(["Five steps. One: Nyle draws the guards. Two: Sune blinds the gate stone. Three: Terran and Nell take the Old Cistern. Four: the Moonbell rings. Five: we walk out with an egg.","…Nothing ever goes five steps."],'Terran','npc_terran');
+  if(path==='heist') await say(["Five steps. One: Nyle draws the guards. Two: Sune blinds the gate stone. Three: Terran and Nell take the Old Cistern. Four: the Moonbell rings. Five: we walk out with an egg.","…Nothing ever goes five steps."],'Terran','npc_terran18');
   else await say(["^Servants' stair, below the east kitchens^. When the ^Moonbell^ rings. Twenty breaths.","…She said come alone. Nyle's going to start a fight anyway. For cover."],'Kenta','npc_kenta');
   await say(["*In the square below, a drunk farmer in a paper-wolf mask picks a fight with three guards and the Lantern Gate empties. Daiki goes in the fountain.*","*Sune's mist-glass vial blinds the gate stone. You walk through.*"]);
   await say(["*Then Pudding drops onto your shoulder with a note in Kenta's handwriting, too late:*","THE PAPER WOLVES. THEIR EYES ARE DETECTION CRYSTALS."]);
@@ -10687,7 +10687,7 @@ async function festivalNight(){
   return vaultEntry('letter');
 }
 async function cisternShaft(){
-  await say(["The shaft mouth's up there. Thirty feet of wall and a hundred years of rubble.","…Stand back."],'Terran','npc_terran');
+  await say(["The shaft mouth's up there. Thirty feet of wall and a hundred years of rubble.","…Stand back."],'Terran','npc_terran18');
   await say(["*Terran plants both palms on the flooded floor. The whole cistern floor lifts out of the water, stone grinding on stone, and bursts the forgotten shaft wide open.*","*Above: the bottom of the vault stair. The guard post is empty, as Wren's schedule promised.*","*The vault door stands open, with lamplight inside. That, the schedule didn't promise.*"]);
   return vaultEntry('heist');
 }
@@ -10743,7 +10743,7 @@ async function renFight(n){
 async function act2Escape(){
   $('#hud').style.display='none'; await fade(true); sceneBg('sylvaris'); await sleep(300); await fade(false);
   await N(["The four of you break out of the Hall and run for the Moonspire gate.","Guards behind. Guards ahead."]);
-  await say(["Go. GO. I've got the gate.","*Terran plants his palms. A wall of stone rises across the gate road behind you, higher than the gate itself.*","*He stays on the wrong side of it.*"],'Terran','npc_terran');
+  await say(["Go. GO. I've got the gate.","*Terran plants his palms. A wall of stone rises across the gate road behind you, higher than the gate itself.*","*He stays on the wrong side of it.*"],'Terran','npc_terran18');
   await say(["*Ember reaches the gate as the wall rises. Across the gap, she meets your eyes, and doesn't strike.*","*When a royal guard captain raises her sword at Terran, Ember stops her arm.*","*Captain Aiko arrests him instead. Terran doesn't fight.*"]);
   G.flags.terran_taken=1;
   await N(["Nell leads you down through the Weir. Haruto, without his hounds, searches the rooftops overhead.","Under Greyhold, Sune stops. Her mother's row is one floor below. She can't reach it.","Then out behind the falls, into the night."]);
@@ -11218,7 +11218,7 @@ SCENE_BG.greyhold = 'linear-gradient(180deg,#1a1c22 0%,#2a2c34 50%,#101116 100%)
 SCENE_BG.lowrow   = 'radial-gradient(ellipse at 50% 40%,#5a2020 0%,#2a1414 30%,#0c0808 100%)';
 SCENE_BG.ariaroom = 'radial-gradient(ellipse at 50% 60%,#e8d8b0 0%,#8a7a5a 25%,#2a2418 70%,#0e0c08 100%)';
 SCENE_BG.lab      = 'radial-gradient(ellipse at 50% 50%,#ffffff 0%,#d8dce8 30%,#6a6e7a 70%,#1a1c22 100%)';
-const P3={ terran:'npc_terran', sora:'npc_sora', ember:'npc_ember', aria:'npc_aria', takumi:'npc_takumi', wren:'npc_wren', val:'npc_valerian', yusuke:'npc_yusuke', ren:'npc_ren', nell:'npc_nell', daiki:'npc_daiki', haruto:'npc_haruto', kenta:'npc_kenta', kaito:'npc_kaito' };
+const P3={ terran:'npc_terran18', sora:'npc_sora', ember:'npc_ember', aria:'npc_aria', takumi:'npc_takumi', wren:'npc_wren', val:'npc_valerian', yusuke:'npc_yusuke', ren:'npc_ren', nell:'npc_nell', daiki:'npc_daiki', haruto:'npc_haruto', kenta:'npc_kenta', kaito:'npc_kaito' };
 
 async function a3Interlude(bgKey, fn){
   $('#hud').style.display='none'; await fade(true); sceneBg(bgKey); await sleep(300); await fade(false);
@@ -11631,7 +11631,7 @@ MAPS.oldroot.npcs.push(
     talk:["Nine years I sang that song to a wall. Tonight I sing it to my daughter.","Thank you for opening the door, little flame."] },
   { id:'or_sora', x:8, y:10, sp:['R',6], walk:'sora', name:'Sora', portrait:'npc_sora', dir:'up', hideIf:g=>!g.flags.a3_ch6,
     talk:["Thirty-one people. I'm checking every one of them twice.","You dropped something once, and I picked it up. I'm glad I did."] },
-  { id:'or_terran', x:9, y:10, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'up', hideIf:g=>true,
+  { id:'or_terran', x:9, y:10, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran18', dir:'up', hideIf:g=>true,
     talk:["I planted the root from my cell by the spring. It's the only green thing in the ash.","…My grandfather would've liked this place. Even burned."] },
   { id:'or_kenta', x:4, y:8, sp:['R',1], walk:'kenta', name:'Kenta', portrait:'npc_kenta', dir:'right', hideIf:g=>!g.flags.a3_ch6,
     talk:["Pudding wants you to know he held the stair personally.","…I'm sorry. For the classroom. All of it."] },
@@ -12761,7 +12761,7 @@ Object.assign(MAPS, {
     npcs:[
       { id:'af_relay', x:8, y:6, sp:['R',9], vest:'#4a5a3a', name:'Relay Keeper', dir:'right', talk:g=>g.flags.a5_c4?["The bridge guards on the Kaldmark side doubled overnight.","They're nailing paper to every post. Big teeth on it. Your teeth, I think."]:["The Lantern Road ends here, at the river. Across it is Kaldmark.","Mind the bridge guards. They hold a crystal up to every face."] },
       { id:'af_sune', x:14, y:6, sp:['Y',4], walk:'sune', walkH:1.45, name:'Sune', portrait:'npc_sune', dir:'left', hideIf:g=>!g.flags.a5_c2||g.flags.a5_c4, onTalk:()=>a5Relay() },
-      { id:'af_terran', x:15, y:7, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'left', hideIf:g=>!g.flags.a5_c2||g.flags.a5_c4,
+      { id:'af_terran', x:15, y:7, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran18', dir:'left', hideIf:g=>!g.flags.a5_c2||g.flags.a5_c4,
         talk:["The new circle in the Iron Hall has one straight line where every line should curve.","That's not a mistake. Somebody cut it that way on purpose."] },
     ],
     signs:[ { x:6, y:4, text:'ASHENFLOW RELAY. Last lantern of the Lantern Road. Across the river: KALDMARK. Hollin Crag, half a day.' } ],
@@ -12844,7 +12844,7 @@ Object.assign(MAPS, {
       { id:'df_hina', x:6, y:2, sp:['R',6], walk:'hina', vest:'#2a3a6a', name:'A Girl in a Navy Blazer', portrait:'npc_hina', dir:'down', hideIf:g=>!g.flags.a5_c4||g.flags.a5_c5, onTalk:()=>a5Hina() },
       { id:'df_halvard', x:4, y:1, sp:['M2',3], walk:'halvard', big:1, walkH:1.8, name:'Halvard', portrait:'npc_halvard', dir:'right', hideIf:g=>!g.flags.a5_c4||g.flags.a5_hina },
       { id:'df_souta', x:11, y:6, sp:['R',3], vest:'#6a6a72', name:'Souta, Hero of Iron', portrait:'npc_souta', walk:'souta', walkH:1.75, dir:'up', hideIf:g=>!g.flags.a5_hina||g.flags.a5_c5, onTalk:()=>a5Standoff() },
-      { id:'df_camp', x:13, y:1, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'down', hideIf:g=>!g.flags.a5_c5,
+      { id:'df_camp', x:13, y:1, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran18', dir:'down', hideIf:g=>!g.flags.a5_c5,
         onTalk:n=>g_a5Camp(n) },
     ],
     signs:[ { x:9, y:9, text:'THE WHITE DEMON — ON SIGHT. (Somebody has drawn a tiny fox next to the fangs.)' }, { x:9, y:3, text:'Tarrow 2 mi. ← The sign has been painted over: GONE.' } ],
@@ -13547,7 +13547,7 @@ async function priceScene(){
       { kind:'house', art:'bld_tent_kal', artW:3.6, x:17, y:2, w:3, h:2, door:[18,3], label:'Kaldmark Tents', onEnter:()=>say(G.flags.a6_c2?["King Osric's command tent. An iron crown on a camp stool. A soldier's cot.","He's been sleeping in his boots."]:["The heroes' tents. Navy blazers drying on a line. A board eraser on a pillow."]) },
     ],
     npcs:[
-      { id:'ac_terran', x:11, y:4, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran', dir:'down', onTalk:n=>g_a5Camp(n) },
+      { id:'ac_terran', x:11, y:4, sp:['R',1], walk:'terran', name:'Terran', portrait:'npc_terran18', dir:'down', onTalk:n=>g_a5Camp(n) },
       { id:'ac_fire1', x:6, y:7, sp:['M2',3], obj:'fire', name:'The Movement\'s Fire', onTalk:async()=>{ G.team.forEach(healMon); await say(["Takumi's drawn a seating chart in the dirt by the fire. Everyone mixed. The window seat empty.","You rest. Your whole team is restored."]); } },
       { id:'ac_fire2', x:16, y:7, sp:['M2',3], obj:'fire', name:'The Heroes\' Fire', onTalk:async()=>{ G.team.forEach(healMon); await say(G.flags.a6_c2?["Kaldmark soldiers and Elvaran guards sharing one fire. Nobody's sure who started it.","You rest. Your whole team is restored."]:["The heroes' fire. They go quiet when you come close. Then one of them scoots over.","You rest. Your whole team is restored."]); } },
       { id:'ac_kenta', x:4, y:8, sp:['R',3], walk:'kenta', name:'Kenta', portrait:'npc_kenta', dir:'right',
@@ -14797,7 +14797,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101222004';   // stamped with a new id on every release
+const BUILD='20270101222627';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
@@ -15318,7 +15318,7 @@ ROM.kiyoha = { name:'Kiyoha', portrait:'npc_kiyoha', fem:true, him:()=>'her', hi
 };
 
 // ---------- Terran ----------
-ROM.terran = { name:'Terran', portrait:'npc_terran', fem:false, him:()=>'him', his:()=>'his', met:g=>g.flags.terran_join||g.flags.a3_ch6,
+ROM.terran = { name:'Terran', portrait:'npc_terran18', fem:false, him:()=>'him', his:()=>'his', met:g=>g.flags.terran_join||g.flags.a3_ch6,
   likeHint:'rocks and crystals, maps, warm bread',
   loves:['geodecore','crystal','gem'], likes:['amber','ore','copper','silver','meal_pie','meal_broth'],
   dislikes:['imphorn','slimejelly'], hates:['ectoplasm','goblintusk'],
