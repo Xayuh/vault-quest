@@ -845,9 +845,9 @@ const SPECIES = {
               L:[[1,'scratch'],[1,'ember'],[9,'quickstrike'],[14,'firefang'],[22,'flamethrower'],[32,'inferno']] },
   batty:    { n:'Batty',     t:'Shadow',  sp:['P',8], b:{hp:40,atk:46,def:36,spd:72}, cr:.6, xp:48,
               L:[[1,'tackle'],[1,'venomfang'],[9,'quickstrike'],[15,'batswarm'],[22,'hex'],[30,'nightmare']] },
-  gobbo:    { n:'Gobbo',     t:'Earth',   sp:['M',2], b:{hp:50,atk:58,def:46,spd:42}, cr:.55, xp:56, evo:[24,'gobwarlord'],
+  gobbo:    { n:'Gobbo',     t:'Earth',   sp:['mon_gobbo',0], b:{hp:50,atk:58,def:46,spd:42}, cr:.55, xp:56, evo:[24,'gobwarlord'],
               L:[[1,'scratch'],[1,'pebbleshot'],[7,'roar'],[12,'headbutt'],[18,'rockslam'],[28,'quake']] },
-  gobwarlord:{n:'Gob Warlord',t:'Earth',  sp:['M',12],b:{hp:78,atk:90,def:70,spd:60}, cr:.1, xp:180, L:[[1,'scratch'],[30,'crushblow']] },
+  gobwarlord:{n:'Gob Warlord',t:'Earth',  sp:['mon_gobwarlord',0],b:{hp:78,atk:90,def:70,spd:60}, cr:.1, xp:180, L:[[1,'scratch'],[30,'crushblow']] },
   gale:     { n:'Gale',      t:'Storm',   sp:['M',5], b:{hp:46,atk:56,def:40,spd:72}, cr:.45, xp:60, evo:[30,'tempestra'],
               L:[[1,'scratch'],[1,'spark'],[9,'galeslash'],[16,'quickstrike'],[22,'thunderclaw'],[34,'tempest']] },
   tempestra:{ n:'Tempestra', t:'Storm',   sp:['M',15],b:{hp:72,atk:88,def:62,spd:104},cr:.08, xp:200, L:[[1,'scratch']] },
@@ -865,7 +865,7 @@ const SPECIES = {
               L:[[1,'scratch'],[1,'hex'],[12,'toxicspit'],[18,'bubble'],[24,'nightmare'],[32,'tidalwave']] },
   hexling:  { n:'Hexling',   t:'Verdant', sp:['M2',14],b:{hp:48,atk:62,def:46,spd:54},cr:.45, xp:64,
               L:[[1,'vinewhip'],[1,'hex'],[12,'sleepspore'],[18,'leechsap'],[26,'thornstorm']] },
-  shiv:     { n:'Shiv',      t:'Earth',   sp:['M2',15],b:{hp:46,atk:64,def:42,spd:70},cr:.45, xp:62,
+  shiv:     { n:'Shiv',      t:'Earth',   sp:['mon_shiv',0],b:{hp:46,atk:64,def:42,spd:70},cr:.45, xp:62,
               L:[[1,'scratch'],[1,'quickstrike'],[12,'venomfang'],[18,'rockslam'],[26,'shadowclaw']] },
   impish:   { n:'Impish',    t:'Shadow',  sp:['M2',13],b:{hp:50,atk:66,def:48,spd:66},cr:.4, xp:70,
               L:[[1,'spearthrust'],[1,'ember'],[16,'hex'],[24,'firefang'],[32,'voidrend']] },
@@ -1495,7 +1495,7 @@ const IMG = {};
 // images that fail to load (spotty mobile data) retry a few times instead of staying broken until a reload
 function retryImg(i, src){ i.onerror=()=>{ i._t=(i._t||0)+1; if(i._t<=6) setTimeout(()=>{ i.src=src+(src.includes('?')?'&':'?')+'r='+i._t; }, 600*i._t); }; i.src=src; return i; }
 function loadImg(src){ if(IMG[src]) return IMG[src]; const i=retryImg(new Image(), src); IMG[src]=i; return i; }
-['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf','mon_whitewolf_back'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
+['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf','mon_whitewolf_back','mon_gobbo','mon_shiv','mon_gobwarlord'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
 Object.values(SHEETS).forEach(s=>loadImg(s.src));
 
 // CSS background for a sheet cell, fit to element box
@@ -14787,7 +14787,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101152815';   // stamped with a new id on every release
+const BUILD='20270101154120';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
