@@ -2531,7 +2531,7 @@ const LK_V=35; // bump when rune portraits change
 // put the tamer's current portrait (rune skin or base art) into a box
 // ===== SKINS: cosmetic characters unlocked by a code. A skin replaces your look everywhere; runes are off while one is worn.
 // Stats, lore and story still come from the race you picked. Codes are stored only as SHA-256 hashes.
-const SKINS={ founder:{ n:'Founder', c:'#e3b24a', sub:'White wolf spellblade', body:'skin_founder_body', pf:'skin_founder_pf', walk:true, h:'d575e90cf6364274923939b46aaa36458ac7d7ba5cfd03a2f389bdf171adc248' } };
+const SKINS={ founder:{ n:'Founder', c:'#e3b24a', sub:'White wolf spellblade', body:'skin_founder_body', pf:'skin_founder_pf', walk:true, fx:false, h:'d575e90cf6364274923939b46aaa36458ac7d7ba5cfd03a2f389bdf171adc248' } };
 Object.keys(SKINS).forEach(k=>SHEETS['sk_'+k]={ src:`art/${SKINS[k].body}.webp?v=1`, c:1, r:1 });
 function skinOn(){ return !!(G&&G.skin&&SKINS[G.skin]&&G.skins&&G.skins[G.skin]); }
 function heroSp(){ return skinOn()?['sk_'+G.skin,0]:['lk_'+(G.rune||'base'),G.look[1]]; }
@@ -8626,11 +8626,12 @@ const fxImg=k=>{ const im=loadImg(`art/${k}.webp`); return im.complete&&im.natur
 function hexHue(c){ const n=parseInt(c.slice(1),16), r=(n>>16&255)/255, g=(n>>8&255)/255, b=(n&255)/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; if(!d) return 0;
   let h= mx===r ? ((g-b)/d)%6 : mx===g ? (b-r)/d+2 : (r-g)/d+4; return Math.round(h*60+360)%360; }
 function atkFxPlan(){ const st=heroStyle(), R=G.rune&&RUNES.find(r=>r.id===G.rune);
+  if(skinOn() && SKINS[G.skin].fx && fxImg('fx_lw_sk_'+G.skin)) return { lw:'fx_lw_sk_'+G.skin, c:SKINS[G.skin].c };   // a skin's own signature attack
   if(R && fxImg('fx_lw_'+R.id)) return { lw:'fx_lw_'+R.id, c:R.c };            // a rune awakens its legendary weapon
   const el=heroElem(), E=el&&el!=='Neutral'?RUNES.find(r=>r.id===el.toLowerCase()):R;  // otherwise the weapon's own element
   const w=fxImg('fx_w_'+st)?'fx_w_'+st:null, b=E&&fxImg('fx_r_'+E.id)?'fx_r_'+E.id:null;
   if(!w&&!b) return null; return { w, b, c:E?E.c:null }; }
-function preloadAtkFx(){ const st=heroStyle(), el=(heroElem()||'').toLowerCase(); ['fx_w_'+st].concat(el&&el!=='neutral'?['fx_r_'+el]:[]).concat(G.rune?['fx_r_'+G.rune,'fx_lw_'+G.rune]:[]).forEach(k=>loadImg(`art/${k}.webp`)); }
+function preloadAtkFx(){ const st=heroStyle(), el=(heroElem()||'').toLowerCase(); ['fx_w_'+st].concat(el&&el!=='neutral'?['fx_r_'+el]:[]).concat(G.rune?['fx_r_'+G.rune,'fx_lw_'+G.rune]:[]).concat(skinOn()&&SKINS[G.skin].fx?['fx_lw_sk_'+G.skin]:[]).forEach(k=>loadImg(`art/${k}.webp`)); }
 function playStrip(side, key, o){
   o=o||{}; return new Promise(res=>{
     const tgt=$(spSel(side)), st=$('#battle .stage'); if(!tgt||!st) return res();
@@ -14778,7 +14779,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101030736';   // stamped with a new id on every release
+const BUILD='20270101034752';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
