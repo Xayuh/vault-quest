@@ -13872,7 +13872,7 @@ Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; con
 
 const NEWS = [
   { id:'2027-01-01-bonds', date:'Jan 1, 2027', title:'Bonds and romance, part 1',
-    body:'• Talk to Sune or Nyle while they travel with you to spend time together: a daily talk, a gift, and (at 3 hearts) a trip somewhere you\'ve both been.\n• Hearts go up to 10. At 2, 4, 5, 6, 8 and 10 hearts a heart scene opens up; it has to play before you can grow closer.\n• Everyone has things they love and hate. Try a few gifts and watch how they react.\n• At 8 hearts, the Moonbound Charm appears in shops. Give it to the one you love to confess. You can only be with one person.\n• Your partner sometimes fights beside you in a duo attack.\n• Characters of your own gender become close friends instead, with their own versions of the scenes.\n• Bonds are listed on the Team screen. More love interests are on the way.' },
+    body:'• Talk to Sune or Nyle while they travel with you to spend time together: a daily talk, a gift, and (at 3 hearts) a trip somewhere you\'ve both been.\n• Hearts go up to 10. At 2, 4, 5, 6, 8 and 10 hearts a heart scene opens up; it has to play before you can grow closer.\n• Everyone has things they love and hate. Try a few gifts and watch how they react.\n• At 8 hearts, the Moonbound Charm (3,000 g) appears in shops. Give it to the one you love to confess. You can only be with one person.\n• At 10 hearts with your partner, the Vow Ring (15,000 g) appears. Give it to them to get married. You only get married once.\n• Your partner sometimes fights beside you in a duo attack.\n• Characters of your own gender become close friends instead, with their own versions of the scenes.\n• Bonds are listed on the Team screen. More love interests are on the way.' },
   { id:'2026-12-31-tamables', date:'Dec 31, 2026', title:'Tamable creatures are never butchered',
     body:'• Tamable creatures (the ones marked TAMABLE in battle) no longer leave Remains, and Gorran won\'t butcher them. Any tamable remains you were carrying have been removed.\n• Instead, a beaten tamable sometimes leaves a shed piece behind: Slime Jelly, Royal Gel, Moonlit Plume, Static Fur, Rime Plume, Aegis Scute, Wisp Ember, and the renamed Dusk Down (was Leather Wing), Crimson Dust (was Crimson Vein), Mimic Lure (was Mimic Tongue) and Pixie Dust (was Pixie Wing).\n• Hunted animals and the untamable monsters (goblins, bog beasts, skeletons, stone giants, spiders, eyes and the rest) still leave Remains as before.' },
   { id:'2026-12-08-outpost', date:'Dec 8, 2026', title:'Guild Outpost, tavern, stables and the Guild ID',
@@ -14795,7 +14795,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101195052';   // stamped with a new id on every release
+const BUILD='20270101221249';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
@@ -14855,8 +14855,9 @@ function romGiftList(){ const out=[];
   return out; }
 
 // the Moonbound Charm: what you give the one you choose
-ITEMS.moonbound = { n:'Moonbound Charm', price:2500, d:'A silver charm threaded with moonlight. Give it to the one you love at 8 hearts to confess. Only one person can hold yours.', rom:1, get noShop(){ return !romAnyAt(7); } };
-{ const _ii=itemIcon; itemIcon=function(id,px){ if(typeof id==='string' && ITEMS[id] && ITEMS[id].rom) return `<span style="display:inline-flex;flex:none;align-items:center;justify-content:center;width:${px}px;height:${px}px"><img src="art/ic_moonbound.webp?v=1" style="width:${px}px;height:${px}px;object-fit:contain" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'♥',style:'color:#ff8fab;font-size:${Math.round(px*.6)}px'}))" alt=""></span>`; return _ii(id,px); }; }
+ITEMS.moonbound = { n:'Moonbound Charm', price:3000, d:'A silver charm threaded with moonlight. Give it to the one you love at 8 hearts to confess. Only one person can hold yours.', rom:1, get noShop(){ return !romAnyAt(7); } };
+ITEMS.vowring = { n:'Vow Ring', price:15000, d:'Two moons worked into one band. Give it to your partner at 10 hearts to marry. You only do this once.', rom:2, get noShop(){ return !(G && G.partner && romHearts(G.partner)>=9); } };
+{ const _ii=itemIcon; itemIcon=function(id,px){ if(typeof id==='string' && ITEMS[id] && ITEMS[id].rom) return `<span style="display:inline-flex;flex:none;align-items:center;justify-content:center;width:${px}px;height:${px}px"><img src="art/ic_${id}.webp?v=1" style="width:${px}px;height:${px}px;object-fit:contain" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'♥',style:'color:#ff8fab;font-size:${Math.round(px*.6)}px'}))" alt=""></span>`; return _ii(id,px); }; }
 
 // portrait by mood/expression once his art for it exists; falls back to the normal portrait
 const ROM_EXPR_READY = new Set([]);
@@ -14868,7 +14869,9 @@ async function romMenu(id, storyTalk){
   while(true){
     const s=romS(id), d=romDay(), love=romIsLove(id), h=romHearts(id), ready=romSceneReady(id);
     const opts=[], acts=[];
-    if(ready && !(ready===8 && love)) { opts.push(`♥ Spend time with ${R.name}`); acts.push('scene'); }
+    const needRing = ready===10 && love;
+    if(ready && !(ready===8 && love) && !needRing) { opts.push(`♥ Spend time with ${R.name}`); acts.push('scene'); }
+    if(needRing){ if((G.bag.vowring||0)>0){ opts.push('♥ Give the Vow Ring'); acts.push('ring'); } else { opts.push('♥ (You need a Vow Ring)'); acts.push('noring'); } }
     if(ready===8 && love){
       if(G.partner && G.partner!==id){ opts.push(`♥ (You're with ${ROM[G.partner].name})`); acts.push('taken'); }
       else if((G.bag.moonbound||0)>0){ opts.push('♥ Give the Moonbound Charm'); acts.push('charm'); }
@@ -14887,6 +14890,8 @@ async function romMenu(id, storyTalk){
     if(a==='date') await romDate(id);
     if(a==='scene'){ await romScene(id, ready); }
     if(a==='charm'){ await romScene(id, 8); }
+    if(a==='ring'){ await romScene(id, 10); }
+    if(a==='noring') await say(['You\'ve thought about forever. You want to ask properly.','A Vow Ring is sold in shops once your partner is this close to you.']);
     if(a==='taken') await say([`You already gave your charm to ${ROM[G.partner].name}.`]);
     if(a==='nocharm') await say(['You want to say something, but not empty-handed.','A Moonbound Charm is sold in shops once someone is this close to you.']);
     save(true);
@@ -14948,11 +14953,13 @@ async function romScene(id, h){
   const R=ROM[id], s=romS(id), love=romIsLove(id);
   if(s.seen.includes(h)) return;
   if(h===8 && love){ addItem('moonbound',-1); }
+  if(h===10 && love){ addItem('vowring',-1); }
   await fade(true); await fade(false);
   await R.scenes[h](love);
   s.seen.push(h);
   if(h===8 && love){ G.partner=id; G.flags['partner_'+id]=1; toast(`♥ You and ${R.name} are together.`); }
-  if(h===10) toast(love?`♥ ${R.name}: a promise kept.`:`★ ${R.name}: a friend for life.`);
+  if(h===10 && love){ G.spouse=id; G.flags['married_'+id]=1; }
+  if(h===10) toast(love?`♥ You and ${R.name} are married.`:`★ ${R.name}: a friend for life.`);
   s.a=Math.max(s.a, h*100); save(true);
 }
 
@@ -14977,7 +14984,7 @@ var ROM_HOOK;
   const sc=[...document.querySelectorAll('.screen')].pop(); if(!sc) return; const body=sc.querySelector('.body'); if(!body) return;
   const box=el('div',''); box.appendChild(el('div','tt-title','Bonds'));
   known.forEach(id=>{ const R=ROM[id], love=romIsLove(id), ready=romSceneReady(id);
-    box.appendChild(el('div','card row',`<img src="art/${R.portrait}.webp?v=16" style="width:46px;height:60px;object-fit:cover;object-position:top;border-radius:8px" alt=""><div style="flex:1"><b>${R.name}</b>${G.partner===id?' <span class="small" style="color:#ff8fab">♥ Partner</span>':''}<div style="font-size:15px;letter-spacing:1px">${romHeartsHTML(id)}</div><div class="small">${ready?'Something is on '+R.his()+' mind. Talk to '+R.him()+'.':(love?'Romance':'Friendship')+' · likes '+R.likeHint}</div></div>`)); });
+    box.appendChild(el('div','card row',`<img src="art/${R.portrait}.webp?v=16" style="width:46px;height:60px;object-fit:cover;object-position:top;border-radius:8px" alt=""><div style="flex:1"><b>${R.name}</b>${G.partner===id?` <span class="small" style="color:#ff8fab">♥ ${G.spouse===id?'Spouse':'Partner'}</span>`:''}<div style="font-size:15px;letter-spacing:1px">${romHeartsHTML(id)}</div><div class="small">${ready?'Something is on '+R.his()+' mind. Talk to '+R.him()+'.':(love?'Romance':'Friendship')+' · likes '+R.likeHint}</div></div>`)); });
   body.appendChild(box); }; }
 
 // ---------- Sune ----------
@@ -15040,7 +15047,9 @@ ROM.sune = { name:'Sune', portrait:'npc_sune', fem:true, him:()=>'her', his:()=>
       else { await N(["*The festival of the two moons. Sune drags you to the best spot on the bridge and buys you a sweet you didn't ask for.*"]);
         await romSay('sune',["I never had a sister. Hina's close. You're closer, somehow. Don't let it go to your head.","*She bumps your shoulder with hers, hard.*","Family, then. The kind you pick."]); } },
     10: async love=>{
-      if(love){ await N(["*A quiet morning. Sune has bought a narrow little shop with a crooked sign. Inside it smells like sugar and fox-fire.*"]);
+      if(love){ await N(["*You hold out the Vow Ring. Sune stares at it for a very long time.*"]);
+        await romSay('sune',["You know foxes mate for life, right? That's not a figure of speech. That's a threat.","…Yes. Put it on me before my hands start shaking."],'flustered');
+        await N(["*The wedding is small: Hina crying, Kiyoha singing, Terran holding the rings and dropping one. Half the city's lanterns are lit for it anyway.*","*Later, a quiet morning. Sune has bought a narrow little shop with a crooked sign. Inside it smells like sugar and fox-fire.*"]);
         await romSay('sune',["I said I'd open a sweet shop. I didn't say I'd do it alone.","Upstairs is ours. Hina gets the room with the window. You get me.","*She doesn't look away this time.*","I'm not three steps ahead anymore. I'm right here. Stay."],'smile'); }
       else { await N(["*Sune's new sweet shop. There's a sign on one stool: RESERVED FOR IDIOT HOLLOWBORN.*"]);
         await romSay('sune',["Don't complain, it's the good stool.","Whatever happens out there, you have a seat here. Always."]); } } },
@@ -15106,7 +15115,9 @@ ROM.nyle = { name:'Nyle', portrait:'npc_nyle', fem:false, him:()=>'him', his:()=
       else { await N(["*Brookhollow's first harvest festival since the fire. Nyle hands you a cup and clinks his against it.*"]);
         await romSay('nyle',["To the one who dug beside me when nobody else would.","You're family now. Brookhollow family. That's for life."]); } },
     10: async love=>{
-      if(love){ await N(["*The house is finished. Stone footings, a blue door, two chairs by the fire. The fire is small. He sits close to it now.*"]);
+      if(love){ await N(["*You hold out the Vow Ring. Nyle sets down his axe.*"]);
+        await romSay('nyle',["I was going to ask you. I had a whole thing planned. I practiced on a tree.","…Yes. Obviously yes. Come here."],'flustered');
+        await N(["*The whole of Brookhollow turns out for the wedding, under the new roofs, with bread from every oven in the village.*","*Later: the house is finished. Stone footings, a blue door, two chairs by the fire. The fire is small. He sits close to it now.*"]);
         await romSay('nyle',["I used to say the names every morning so I wouldn't forget them.","Now I say one more. Not so I won't forget. Just because I like saying it.","Welcome home."],'smile'); }
       else { await N(["*The house is finished. There's a carved sign over the spare room: FOR WHEN YOU NEED IT.*"]);
         await romSay('nyle',["Don't be a stranger. That's an order."]); } } },
