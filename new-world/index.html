@@ -13871,6 +13871,8 @@ Object.entries(STABLES).forEach(([mk,S])=>{ const m=MAPS[mk]; if(!m) return; con
 });
 
 const NEWS = [
+  { id:'2027-01-01-bonds2', date:'Jan 1, 2027', title:'Four more bonds: Ember, Hina, Kiyoha and Terran',
+    body:'• Ember, Hina, Kiyoha and Terran now have full routes when they travel with you: daily talks, moods, gifts they love and hate, trips, six heart scenes each, a confession and a wedding.\n• Each has a duo attack with you once you\'re together.\n• Kiyoha is Sune\'s mother. Sune has opinions about that.' },
   { id:'2027-01-01-bonds', date:'Jan 1, 2027', title:'Bonds and romance, part 1',
     body:'• Talk to Sune or Nyle while they travel with you to spend time together: a daily talk, a gift, and (at 3 hearts) a trip somewhere you\'ve both been.\n• Hearts go up to 10. At 2, 4, 5, 6, 8 and 10 hearts a heart scene opens up; it has to play before you can grow closer.\n• Everyone has things they love and hate. Try a few gifts and watch how they react.\n• At 8 hearts, the Moonbound Charm (3,000 g) appears in shops. Give it to the one you love to confess. You can only be with one person.\n• At 10 hearts with your partner, the Vow Ring (15,000 g) appears. Give it to them to get married. You only get married once.\n• Your partner sometimes fights beside you in a duo attack.\n• Characters of your own gender become close friends instead, with their own versions of the scenes.\n• Bonds are listed on the Team screen. More love interests are on the way.' },
   { id:'2026-12-31-tamables', date:'Dec 31, 2026', title:'Tamable creatures are never butchered',
@@ -14795,7 +14797,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101221249';   // stamped with a new id on every release
+const BUILD='20270101222004';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
@@ -15122,6 +15124,259 @@ ROM.nyle = { name:'Nyle', portrait:'npc_nyle', fem:false, him:()=>'him', his:()=
       else { await N(["*The house is finished. There's a carved sign over the spare room: FOR WHEN YOU NEED IT.*"]);
         await romSay('nyle',["Don't be a stranger. That's an order."]); } } },
   duo: async ()=>{ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.22)); hitAnim('e'); await changeHp('e',f,-d); const h=P(); h.ward=(h.ward||0)+Math.floor(stats(h).hp*.1); bRefresh(); await bMsg(`Back to back! Nyle's axe and ${G.name} strike together: ${mName(f)} takes ${d} damage, and Nyle shields ${G.name}.`,1500); },
+};
+if(typeof ROM_HOOK==='function') ROM_HOOK();
+
+
+// ---------- Ember ----------
+ROM.ember = { name:'Ember', portrait:'npc_ember', fem:true, him:()=>'her', his:()=>'her', met:g=>g.flags.a3_ch6,
+  likeHint:'good steel, sparring, straight answers',
+  loves:['mithril','moltenheart','meal_emberroast'], likes:['silver','blackmetal','venison','fang','meal_feast','meal_stew'],
+  dislikes:['pixiewing','moonplume','slimejelly'], hates:['ectoplasm','mimictongue'],
+  favSpots:['ironpeak','lumenhold'],
+  react:{
+    love:['*She actually gasps, then coughs to cover it.*','This is… good metal. Very good metal.','Don\'t read into it. I\'m going to treasure it. Those are different things.'],
+    like:['Practical. I approve.'],
+    neutral:['Thank you. I\'ll find a use for it.'],
+    dislike:['Is this a joke? It feels like a joke.'],
+    hate:['*She takes one step back and puts her hand on her sword.*','Get that thing away from me.'] },
+  giftAgain:['One is plenty. A knight doesn\'t hoard.'],
+  again:love=>love?['You\'re back.','…I wasn\'t waiting. I was polishing. There\'s a difference.']:['Back already? Fine. Spar with me, then.'],
+  dateAgain:['We already went out today. Discipline.'],
+  moods:{
+    tired:{ open:['*Ember is standing at perfect attention. She\'s swaying very slightly.*'], q:'She trained all night again.',
+      opts:[['"Sit down before you fall down."',1,['I do not fall down.','*She sits. She falls asleep sitting up. You keep watch.*']],['"Impressive posture."',0,['Thank you. I\'ve had a lot of practice.']],['"Want to spar?"',0,['…Always. *She nearly drops her sword.*']]] },
+    proud:{ open:['The new recruits asked me to teach them the low guard.','Me. Not my father. Me.'], q:'This matters to her.',
+      opts:[['"They picked the best one."',1,['*She goes pink to the ears.*','…I was going to say that. You said it first.']],['"Your father must be proud."',0,['…That wasn\'t the point.']],['"Can I watch?"',1,['Only if you don\'t laugh when I shout.']]] },
+    upset:{ open:['*Ember is glaring at a letter with her family crest on it.*','My father writes that a Von Ashford does not travel with fugitives.'], q:'What do you say?',
+      opts:[['"You\'re not a crest. You\'re Ember."',1,['…','*She folds the letter very small.* Say that again sometime. When I need it.']],['"He\'s not wrong."',0,['*She looks at you for a long, cold moment.* No. He isn\'t. That\'s what I hate.']],['"Tear it up."',0,['I don\'t tear up letters. I answer them.']]] } },
+  talk:[
+    love=>[["Your footwork is sloppy. Left foot, not right."],["I was sent to arrest you. I want that on record. I was very good at it, until I wasn't."],["A knight keeps her word. So don't ask me for promises I can't keep."],["You eat standing up. Sit. Knights sit."]],
+    love=>[[love?"You're staring at me. Is it the armor? It's new.":"You're staring at my armor. It's new. Thank you for noticing."],["My mother had red hair too. Father never mentions her.","…I don't know why I told you that."],["I lost a spar to you once. I still think about it. Every parry."],["The Guard called you a monster. I've met monsters. You're not one."]],
+    love=>[[love?"When you fight beside me, I forget to be afraid. I don't like how much I like that.":"When you fight beside me, I forget to be afraid. That's high praise."],["I don't want to be my father's daughter. I want to be the knight who chose right."],["You're the only one who's ever let me lose honestly."],[love?"…Stand closer. For tactical reasons.":"Stand closer. We cover more ground that way."]],
+    love=>[["Morning. I sharpened your sword. It was embarrassing. You're welcome."],["I told the recruits about you. I said you're my partner. They saluted. I almost died."],["Say my name. Not Von Ashford. Just Ember.","…Good."],["I swore an oath to the crown once. I'd rather keep the one I made you."]] ],
+  dates:{
+    ironpeak:love=>love?["*She sinks into the hot spring on her side of the divider with a groan you will remember forever.*","Don't tell anyone a knight made that noise.","…Thank you for bringing me. I didn't know I was this tired."]:["*She sinks into the hot spring on her side of the divider and groans.*","This is the best idea you've had. Don't let it go to your head."],
+    lumenhold:love=>["*She walks the canal streets she once patrolled, armor off for once.*","I used to march past the lanterns and never look at them.","…They're pretty. Don't tell my captain."],
+    any:love=>love?["*She insists on walking on the outside, between you and the street.*","Habit. …No. It's you."]:["*She turns the outing into a patrol. You let her.*"] },
+  dateEnd:love=>["*At the door she salutes you, then, furious with herself, kisses your cheek and marches away very fast.*"],
+  scenes:{
+    2: async love=>{ await N(["*Dawn. Ember is already on the training ground, running drills alone.*"]);
+      await romSay('ember',["Spar with me. No magic. No holding back. If you let me win I'll know."]);
+      const k=await choose('Do you hold back?',['Fight her for real.','Let her win.','Refuse and sit down.']);
+      if(k===0){ await N(["*It's close. It's very close. You win by a hair, and she laughs, really laughs, flat on her back in the dirt.*"]); await romSay('ember',["Again. Tomorrow. Same time.","…Thank you for not going easy. Everyone goes easy on a Von Ashford."]); romAdd('ember',10,true); }
+      else if(k===1){ await N(["*She wins. She stands over you. Then she sees your face.*"]); await romSay('ember',["You let me win.","…Don't ever do that again. I mean it. It's the worst thing you can do to me."],'upset'); }
+      else { await romSay('ember',["You're refusing me? Nobody refuses me.","*She sits down next to you anyway, confused.*","…This is nice too, I suppose."]); } },
+    4: async love=>{ await N(["*A Royal Guard patrol corners you in an alley. Their captain salutes Ember.*"]);
+      await say(["Dame Ember. Stand aside and we'll take the Hollowborn. Your father will be pleased."],'Guard Captain','npc_guard');
+      await N(["*Ember's hand is on her sword. You can't tell which way she'll draw it.*"]);
+      await romSay('ember',["My father can write me a letter.","*She steps in front of you.* This one is under my protection. Go."]);
+      await N(["*They go. Ember doesn't move until they're gone. Then her knees give out.*"]);
+      await romSay('ember',["I just drew steel on my own captain.","…I'd do it again. What have you done to me?"],'flustered'); },
+    5: async love=>{ await N(["*Ember leads you to a small grave behind an old chapel in Sylvaris. The stone just says MAREN.*"]);
+      await romSay('ember',["My mother. Father had her name taken off the family records when she left him.","She taught me the low guard. Not him. Her.","I've never brought anyone here."]);
+      const k=await choose('She\'s looking at the stone, not at you.',['Kneel beside her.','"Tell me about her."']);
+      await romSay('ember', k===0?["*She kneels too. After a while her shoulder touches yours.*","…She'd have liked you. She liked people who break rules for the right reasons."]:["She sang off-key. She fought like a storm. She called me 'little ember.'","…That's where the name came from. I never told anyone that."]); },
+    6: async love=>{ await N(["*Ember takes a hit meant for you. It's not deep, but she won't let the healer near her. She lets you.*"]);
+      await romSay('ember',["It's nothing. It's a scratch. Stop looking at me like that.","…","When it swung at you, I didn't think. I just moved.","Knights are trained to protect the crown. I wasn't thinking about the crown."]);
+      await romSay('ember',[love?"I was thinking about you. Only you. That's dangerous for a knight.":"I was thinking about you. You're my shield-partner now. That's final."]); },
+    8: async love=>{
+      if(love){ await N(["*Night on the palace walls, where she once stood guard. You hold out the Moonbound Charm.*"]);
+        await romSay('ember',["…","*She takes off her gauntlet to take it. You've never seen her without one.*","I've been preparing a speech for weeks. It had sections. Footnotes.","I forgot all of it."],'flustered');
+        await romSay('ember',["Yes. I swear it. On my own name, not my father's.","Ember chooses you."],'smile'); }
+      else { await N(["*Ember takes you to the Guard's old oath hall and draws her sword.*"]);
+        await romSay('ember',["I swore an oath to the crown here once. This one is to you.","Shield-sworn. Whatever comes. That's the highest honor a knight can give a friend."]); } },
+    10: async love=>{
+      if(love){ await N(["*You hold out the Vow Ring. Ember stares at it. Then she kneels, which is not how this is supposed to go.*"]);
+        await romSay('ember',["I'm sorry, I panicked, this is what knights do when something important happens.","…Yes. Of course yes. Put it on me before I salute."],'flustered');
+        await N(["*The wedding is in the old chapel, beside a grave that says MAREN. Natsuki cries and denies it. Half the Royal Guard comes out of uniform. Her father sends no letter. She doesn't look for one.*"]);
+        await romSay('ember',["I spent my whole life trying to be a Von Ashford.","I'd rather be yours."],'smile'); }
+      else { await N(["*Ember presents you with a blade she forged herself. The hilt is wrapped in red.*"]);
+        await romSay('ember',["Sworn friends carry each other's steel. Don't lose it. Don't let me lose you."]); } } },
+  duo: async ()=>{ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.22)); hitAnim('e'); await changeHp('e',f,-d); if(!f.st && f.hp>0) f.st='brn'; await bMsg(`Crossed blades! Ember and ${G.name} strike as one: ${mName(f)} takes ${d} damage and is set ablaze.`,1500); },
+};
+
+// ---------- Hina ----------
+ROM.hina = { name:'Hina', portrait:'npc_hina', fem:true, him:()=>'her', his:()=>'her', met:g=>g.flags.a5_c5,
+  likeHint:'rainy days, drawing, quiet corners',
+  loves:['feather','mistbloom','meal_glowsoup'], likes:['moonfin','pearl','moonplume','silverfin','spidersilk','meal_pie'],
+  dislikes:['fang','goblintusk','horn'], hates:['imphorn','ectoplasm'],
+  favSpots:['brookhollow','saltmere'],
+  react:{
+    love:['*Her eyes go wide. She hugs it to her chest and says nothing at all for a while.*','…I\'ll keep it forever. Sorry. Is that weird?'],
+    like:['Oh. Thank you. *A very small smile.*'],
+    neutral:['Thank you… I think I can draw it.'],
+    dislike:['*She holds it at arm\'s length.* …Okay.'],
+    hate:['*Her shadow twitches toward it. She takes a step back.*','P-please take it back.'] },
+  giftAgain:['You already gave me something today. You don\'t have to…'],
+  again:love=>love?['*She\'s already saved you a seat. She pretends she didn\'t.*']:['*She waves a tiny wave.* Hi again.'],
+  dateAgain:['We already went out today… it was nice though.'],
+  moods:{
+    tired:{ open:['*Hina\'s shadow is stretched longer than it should be. She looks exhausted.*','It was loud last night. In my head.'], q:'She doesn\'t want a fuss.',
+      opts:[['Sit with her and draw something together.',1,['*You draw a terrible cat. She laughs, once, and her shadow shrinks back to normal.*']],['"Should I get Sora?"',0,['No… I don\'t want anyone worried.']],['"You\'ll be fine."',0,['…Okay.']]] },
+    proud:{ open:['*Hina holds out her sketchbook.* I… finished one. You can look. If you want.'], q:'It\'s a drawing of the whole party. You\'re in the middle.',
+      opts:[['"It\'s beautiful, Hina."',1,['*She hides behind the sketchbook, delighted.*']],['"Why am I in the middle?"',1,['…Because you are. In the middle. Of everything. *She goes bright red.*']],['"Sune\'s tail is too small."',0,['Don\'t tell her that. She\'ll make me redraw it.']]] },
+    upset:{ open:['*Hina is sitting very small in a corner.*','Someone in town pointed at my shadow. A little kid. He cried.'], q:'What do you say?',
+      opts:[['"Your shadow saved my life. Twice."',1,['…It did, didn\'t it.','*She uncurls, a little.*']],['"Kids cry at everything."',0,['…That doesn\'t help.']],['Sit beside her, shoulder to shoulder.',1,['*She leans on you. She doesn\'t say anything for a long time. That\'s okay.*']]] } },
+  talk:[
+    love=>[["*She's drawing. She turns the book around: it's you, asleep, mouth open.*","…Sorry."],["I was cleaning the board when the circle lit. Alone. Nobody noticed I was still there."],["Sune says I should talk more.","…This is me talking more."],["It's raining. I like rain. It's quiet."]],
+    love=>[[love?"You're… easy to be around. I don't get that with people.":"You're easy to be around. I don't get that with most people."],["My shadow doesn't pull when you're near. I noticed."],["I drew the two moons. They look lonely together. Is that silly?"],["Thank you for saying my name right. Everyone here says it wrong."]],
+    love=>[[love?"I think about you when I draw. Then I draw you. I have a lot of pages of you.":"I have a whole sketchbook of the party now. You're on most pages. Don't ask."],["I asked my shadow to hold a door for Terran. It did.","…I think it likes me now."],[love?"Can I hold your sleeve? Just the sleeve.":"Walk with me? You don't have to talk."],["I'm not scared of being noticed anymore. As long as it's you noticing."]],
+    love=>[["Good morning. I drew you a morning. *It's a sunrise with two little people in it.*"],["I said 'I love you' out loud to the mirror to practice.","…I'm practicing on you now. I love you."],["Sune threatened you, right? She threatens everyone who likes me. It means she approves."],["I take up space now. Right here. Next to you."]] ],
+  dates:{
+    brookhollow:love=>["*You sit on flat stones by the river. She sketches the new roofs. You watch her sketch.*",love?"…You can hold my hand. If you want. You don't have to ask.":"This is my favorite place now. Quiet. Thank you."],
+    saltmere:love=>["*The docks at sunset. She draws the gulls. Then she draws you, quickly, before the light goes.*","Keep it. It's yours."],
+    any:love=>love?["*Rain starts. You share one umbrella. She stands very close and doesn't look up.*","…I hoped it would rain."]:["*She finds the quietest corner of the whole place and it's perfect.*"] },
+  dateEnd:love=>["*At the door, she stands on her toes, kisses you very fast, and vanishes into her own shadow.*","*A small voice from the dark:* …Goodnight."],
+  scenes:{
+    2: async love=>{ await N(["*You find Hina in the rain, under a bridge, her shadow pooled wide around her like spilled ink.*"]);
+      await romSay('hina',["Don't come closer. It grabs things when I'm upset."]);
+      const k=await choose('Her shadow is reaching toward your feet.',['Step into the shadow and sit next to her.','"It won\'t hurt me."','Wait for her to calm down.']);
+      if(k===2) await romSay('hina',["*It takes a long time. You wait the whole time.*","…You stayed. People don't stay."]);
+      else { await N(["*The shadow curls around your ankle, cold, and then, slowly, it lets go.*"]); await romSay('hina',["It… let you in.","It's never let anyone in. Not even Sune."],'flustered'); } },
+    4: async love=>{ await N(["*At the Duskmoor market, a vendor shouts at Hina: curse-touched, get away from my stall.*"]);
+      const k=await choose('Hina is frozen. What do you do?',['Buy the whole stall\'s sweets and hand them to her.','Tell the vendor to apologize.','Take her hand and walk away with her.']);
+      await romSay('hina', k===0?["*She stares at the pile of sweets. Then she laughs, a real laugh.*","That's so stupid. …Thank you."]:k===1?["*The vendor mumbles sorry. Hina looks at you like you hung the moons.*","Nobody's ever done that for me."]:["*She holds on tight the whole way back.*","…You didn't let go. Even after."]); },
+    5: async love=>{ await N(["*Hina shows you her real sketchbook. Not the one she shows people. The old one, from Japan.*"]);
+      await romSay('hina',["These are from the classroom. Everyone, from the back row, where nobody looked.","*There's one page of you. You're laughing at something. It's from before.*","I drew you before. I just never said."]); },
+    6: async love=>{ await N(["*In a hard fight, Hina's shadow rises up around you like a wall, and holds.*"]);
+      await romSay('hina',["I didn't tell it to do that.","…I did. I wanted it to. It listened.","I've never wanted something that much before."], love?'flustered':'smile'); },
+    8: async love=>{
+      if(love){ await N(["*It's raining. Of course it's raining. You hold out the Moonbound Charm under the umbrella.*"]);
+        await romSay('hina',["*She looks up. All the way up. At you.*","I practiced saying this in the mirror for a month.","I like you. I love you. I've loved you since the back row.","…Yes. Yes. Please."],'flustered'); }
+      else { await N(["*Hina gives you a page from her sketchbook: the two of you, back to back, her shadow curled around you both.*"]);
+        await romSay('hina',["Best friends. That's what it says. I wrote it very small. …Keep it?"]); } },
+    10: async love=>{
+      if(love){ await N(["*You hold out the Vow Ring. Hina bursts into tears so fast that Sune draws a knife before she understands.*"]);
+        await romSay('hina',["Yes. Yes. Sorry. Happy tears. Yes."],'flustered');
+        await N(["*The wedding is small and quiet, in the rain, the way she wanted. Sune gives her away and threatens you during the vows. Hina's shadow holds the umbrella.*"]);
+        await romSay('hina',["I used to think nobody would notice if I disappeared.","You'd notice. You'd come find me. Every time."],'smile'); }
+      else { await N(["*Hina gives you the last page of her sketchbook. It's everyone, and you're in the middle, and so is she.*"]);
+        await romSay('hina',["I put myself in the picture. First time ever. …You did that."]); } } },
+  duo: async ()=>{ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.16)); hitAnim('e'); await changeHp('e',f,-d); B.eS.spd=Math.max(-4,B.eS.spd-2); bRefresh(); await bMsg(`Hina's shadow binds ${mName(f)} while ${G.name} strikes! It takes ${d} damage and its Speed sharply fell.`,1500); },
+};
+
+// ---------- Kiyoha ----------
+ROM.kiyoha = { name:'Kiyoha', portrait:'npc_kiyoha', fem:true, him:()=>'her', his:()=>'her', met:g=>g.flags.a3_ch6,
+  likeHint:'songs, moonlight, warm tea',
+  loves:['moonpetal','moonplume','wispember'], likes:['mistbloom','sunleaf','pearl','glowfish','meal_broth','meal_pie'],
+  dislikes:['bone','copper'], hates:['blackmetal','mithril'],
+  favSpots:['lumenhold','saltmere'],
+  react:{
+    love:['*All nine tails fan out at once.*','Oh, little flame. You remembered what I love. Nine years, and nobody remembered anything about me.'],
+    like:['How thoughtful. *She hums a bar of something happy.*'],
+    neutral:['Thank you, dear.'],
+    dislike:['*A polite smile that doesn\'t reach her eyes.* …Thank you.'],
+    hate:['*She goes pale.*','That\'s cell metal. Please. Take it away.'] },
+  giftAgain:['One gift is enough, dear. Don\'t spoil an old fox.'],
+  again:love=>love?['Back so soon? I might start thinking you like me.','…I hope you do.']:['Back again, little flame? Sit. I\'ll pour.'],
+  dateAgain:['We already went out today. Save some for tomorrow.'],
+  moods:{
+    tired:{ open:['*Kiyoha is humming the lullaby very quietly, over and over, the way she did in the cell.*'], q:'She\'s back in Greyhold, in her head.',
+      opts:[['Hum the song with her.',1,['*You get the middle wrong. Of course you do. She laughs, and the spell breaks.*']],['"You\'re safe now."',1,['I know. Tell me again anyway.']],['Leave her be.',0,['*She hums on, alone.*']]] },
+    proud:{ open:['Sune let me braid her hair this morning. She hasn\'t let me since she was six.'], q:'Her tails are swishing.',
+      opts:[['"She missed you."',1,['*Her eyes are wet.* She did, didn\'t she.']],['"It looks great."',1,['It does! I\'m very good at braids.']],['"Sune, braided?"',0,['Don\'t tease her about it. She\'ll never let me again.']]] },
+    upset:{ open:['Sune won\'t talk to me about the years I was gone.','She was a child alone in that city. Because of me.'], q:'What do you say?',
+      opts:[['"She survived because of what you taught her."',1,['…The lanterns. She read the lanterns.','*She smiles through it.*']],['"Give her time."',1,['Time. Yes. I\'m good at waiting. I just hate it.']],['"It wasn\'t your fault."',0,['It was the crown\'s fault. It was still my daughter.']]] } },
+  talk:[
+    love=>[["Little flame. That's what you are. Something small and warm in a cold place."],["Nine years I sang that song to a wall. The boy upstairs hummed it back. Wrong in the middle."],["Sune pretends she doesn't need me. She gets that from me."],["The moon will keep the road. My mother used to say that."]],
+    love=>[[love?"You look at me like I'm not nine hundred years old. It's very distracting.":"You don't treat me like an antique. I like that."],["I sang in the court once, before. Kings wept. I don't miss kings."],["Do you sing? Everyone should sing. Badly is fine."],["I watch you with Sune. You're good for her. You're good for all of us."]],
+    love=>[[love?"When you're near, the song comes easier. I haven't felt that since I was young.":"When you're near, the song comes easier. You're good company."],["I was so afraid of being left again. I'm less afraid now."],[love?"Sit with me under the moon tonight. Just us.":"Sit with me under the moon tonight. Sune can come, if she stops sulking."],["I'm going to teach you the whole song. Even the middle."]],
+    love=>[["Good morning, my flame. I made tea. I always make tea."],["Sune gave us her blessing. Well. She said 'gross' and then hugged me. That's a blessing."],["Sing the middle for me.","…Still wrong. Perfect."],["I waited nine years for someone to open the door. It was worth every one."]] ],
+  dates:{
+    lumenhold:love=>love?["*A lantern boat drifts down the canal. She sings, and people on the bridges stop to listen.*","*At the end, she sings the middle of the lullaby to you. The right way. Only to you.*"]:["*A lantern boat on the canal. She sings, and the whole bridge goes quiet.*","That's for you, little flame. For opening the door."],
+    saltmere:love=>["*She takes off her sandals and stands in the surf.*","I didn't see the sea for nine years. I thought I'd forgotten what it smelled like. I hadn't."],
+    any:love=>love?["*She walks close enough that one of her tails keeps brushing your arm. She knows.*"]:["*She hums the whole way. You find yourself humming too.*"] },
+  dateEnd:love=>["*At the door she presses a kiss to your forehead, then, after a pause, to your lips, very gently.*","Goodnight, my flame."],
+  scenes:{
+    2: async love=>{ await N(["*Kiyoha is singing alone on the roof at midnight. She stops when she sees you.*"]);
+      await romSay('kiyoha',["Nine years in that cell, I sang the same song every night, so I'd remember I was still me.","When the door opened, I was afraid I'd stop. That I'd forget how."]);
+      const k=await choose('She\'s waiting.',['"Sing it for me?"','Hum the part you know.']);
+      await romSay('kiyoha', k===0?["*She sings. It's the most beautiful thing you've heard in this world.*","…Thank you for asking. Nobody asks."]:["*You get the middle wrong. She laughs so hard she has to sit down.*","Just like the boy upstairs. Oh, I needed that."]); },
+    4: async love=>{ await N(["*Sune walks in on you and Kiyoha sharing tea. She stops dead.*"]);
+      await say([love?"Mother. Are you— is this— are you flirting with my—":"Mother. What are you two laughing about?","*She narrows her eyes at you.*"],'Sune','npc_sune');
+      await romSay('kiyoha',[love?"Sit down, dear, your tail's puffing. I'm allowed to like people.":"Sit down, dear. We were talking about you. Nicely, mostly."]);
+      await say([love?"I'm going to be sick. …Be good to her. I mean it. I'll know.":"…Fine. Pour me one."],'Sune','npc_sune'); },
+    5: async love=>{ await N(["*Kiyoha takes you to the cliffs above Mistwood Shrine, where the moon rises huge over the trees.*"]);
+      await romSay('kiyoha',["This is where I taught Sune the lanterns. Where I was taken from.","I haven't been brave enough to come back. I'm brave enough with you."]); },
+    6: async love=>{ await N(["*After a brutal fight, you're hurt. Kiyoha sings over you until the wound closes, and keeps singing after.*"]);
+      await romSay('kiyoha',["Don't ever frighten me like that again.","I've lost enough people. I will not lose my flame."], love?'flustered':'smile'); },
+    8: async love=>{
+      if(love){ await N(["*Under a full moon, petals falling. You hold out the Moonbound Charm.*"]);
+        await romSay('kiyoha',["*Her song stops mid-note.*","Oh.","I'm very old, you know. I've been asked many things by many people.","No one has ever made me forget the words before."],'flustered');
+        await romSay('kiyoha',["Yes, little flame. With all nine tails."],'smile'); }
+      else { await N(["*Under a full moon, Kiyoha sings you the whole lullaby, the middle too.*"]);
+        await romSay('kiyoha',["Only family gets the middle. That means you."]); } },
+    10: async love=>{
+      if(love){ await N(["*You hold out the Vow Ring. Kiyoha laughs and cries at once.*"]);
+        await romSay('kiyoha',["Nine hundred years, and I get to be a bride.","Yes. Yes, my flame."],'flustered');
+        await N(["*The wedding is at Mistwood Shrine under the two moons. Sune walks her mother down the aisle and glares at you the entire way. Terran hums the lullaby. He gets the middle right.*"]);
+        await romSay('kiyoha',["I waited nine years for a door to open.","I'd wait nine hundred for you."],'smile'); }
+      else { await N(["*Kiyoha ties a red thread around your wrist, the way her people mark family.*"]);
+        await romSay('kiyoha',["Now the moon knows you're one of mine."]); } } },
+  duo: async ()=>{ const h=P(), st=stats(h), amt=Math.max(1,Math.floor(st.hp*.3)); await changeHp('p',h,Math.min(amt,st.hp-h.hp)); const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.12)); hitAnim('e'); await changeHp('e',f,-d); await bMsg(`Kiyoha sings as ${G.name} fights! Foxfire mends ${G.name}'s wounds and sears ${mName(f)} for ${d} damage.`,1500); },
+};
+
+// ---------- Terran ----------
+ROM.terran = { name:'Terran', portrait:'npc_terran', fem:false, him:()=>'him', his:()=>'his', met:g=>g.flags.terran_join||g.flags.a3_ch6,
+  likeHint:'rocks and crystals, maps, warm bread',
+  loves:['geodecore','crystal','gem'], likes:['amber','ore','copper','silver','meal_pie','meal_broth'],
+  dislikes:['imphorn','slimejelly'], hates:['ectoplasm','goblintusk'],
+  favSpots:['ironpeak','brookhollow'],
+  react:{
+    love:['*He pushes his glasses up. Then again.*','Is this— this is a real one. Do you know how rare— thank you. Sorry. Thank you.'],
+    like:['Oh, nice! I can use this.'],
+    neutral:['Thanks! I\'ll… find a place for it.'],
+    dislike:['Um. Thank you? I think?'],
+    hate:['*He goes green.*','Sorry, I can\'t, that\'s— please take it back.'] },
+  giftAgain:['You already gave me something today! You don\'t have to keep giving me things.'],
+  again:love=>love?['Oh! Hi. Again. *He\'s pretending he wasn\'t looking for you.*']:['Hey! Need something? I\'m not busy. I\'m never busy.'],
+  dateAgain:['We already went out today. Not that I\'d say no. But we did.'],
+  moods:{
+    tired:{ open:['*Terran is asleep sitting up, a map open on his lap, glasses crooked.*'], q:'He was up all night planning routes.',
+      opts:[['Take off his glasses and put a blanket on him.',1,['*In the morning: "Did you… was that you?" He\'s very red.*']],['Wake him up.',0,['Huh? I\'m awake! I\'m awake. What happened?']],['Finish the map for him.',1,['You did the whole east road? That\'s… that\'s really kind. It\'s wrong, but it\'s kind.']]] },
+    proud:{ open:['I raised a wall today without thinking about it. It just came. The Earth Wardens took years to get that.'], q:'He\'s trying not to brag.',
+      opts:[['"You\'re amazing, Terran."',1,['*His ears go red.* I\'m not— I mean. Thanks. Really.']],['"Show me."',1,["*He does. It's a very good wall.*"]],['"Walls are boring."',0,['…Walls have saved your life four times.']]] },
+    upset:{ open:["A soldier called me a deserter in town. To my face.","…He's not wrong. I did desert."], q:'What do you say?',
+      opts:[['"You deserted them to save me."',1,["…Yeah. I'd do it again. Every time."]],['"Who cares what he thinks?"',0,["I do. I wish I didn't."]],['"You\'re the bravest person I know."',1,["*He stares at you.* Me? I'm scared all the time.","…Oh. That's the point, isn't it."]]] } },
+  talk:[
+    love=>[["This rock is eighty thousand years old. Sorry. You didn't ask. It's just really cool."],["I didn't speak up for you. In the classroom. When they called you Furniture.","I think about it every day."],["Maps are easy. People are hard. Maps don't look at you."],["Sune says I walk like a lost dog. I think that's a compliment."]],
+    love=>[[love?"You're really easy to talk to. I don't usually— I mean, I'm talking a lot. Sorry.":"You're easy to talk to. I'm usually bad at this."],["Kiyoha and I hummed through the wall for a year. I got the middle wrong every night."],["I want to map the whole continent someday. Every road. Every hill."],["Do you want half? *It's bread. It's always bread.*"]],
+    love=>[[love?"When you laugh at my rock facts I don't mind. I actually like it. Is that weird?":"When you laugh at my rock facts I don't mind. You're a good friend."],["I'm not scared of the Wardens anymore. I'm scared of losing you. That's different."],[love?"Stand behind me in the next fight. I want to be the wall for you.":"Stay behind my wall in the next fight. That's what it's for."],["I should've said something, back then. I'm saying things now."]],
+    love=>[["Good morning! I made bread. It's a little burnt. It's perfect."],["I put your name on my map. On every town we've been to. Is that— that's romantic, right?"],["Say the thing. …I love you too. I'll never get tired of that."],["I spent so long wishing I'd been brave in the classroom.","I'm brave now. For you."]] ],
+  dates:{
+    ironpeak:love=>["*He drags you to a canyon full of crystals near the springs and talks for an hour about strata.*",love?"…I'm rambling. You're smiling. Why are you smiling?":"Sorry. I got carried away. Thanks for listening."],
+    brookhollow:love=>["*He raises little stone lanterns along the river path for the village kids. They shriek with joy.*","I've never done magic just to make someone happy before."],
+    any:love=>love?["*He holds his map out so you can both see it, which means standing very close. He's definitely planned this.*"]:["*He narrates every building's history. You learn a lot.*"] },
+  dateEnd:love=>["*At the door he pushes his glasses up, opens his mouth, closes it, and kisses you very carefully, like you might break.*","…Was that okay? Okay. Good. Goodnight!"],
+  scenes:{
+    2: async love=>{ await N(["*Terran finds you alone and blurts it out before he can stop himself.*"]);
+      await romSay('terran',["In the classroom, when they called you Furniture, I laughed. Once. I've hated myself for it every day since.","I'm sorry. That's all. I'm sorry."]);
+      const k=await choose('He\'s bracing himself.',['"You came for me in the end. That\'s what counts."','"It hurt. But I forgive you."','"Why tell me now?"']);
+      await romSay('terran', k===2?["Because I'm scared you'll die before I say it. This world does that.","…That came out wrong. It came out true, though."]:["*He lets out a breath he's been holding for a year.*","Thank you. I'm going to deserve that. I promise."]); },
+    4: async love=>{ await N(["*Earth Wardens stop you on the road. Their leader points at Terran.*"]);
+      await say(["Deserter. Come back quietly and the Council might let you keep your mantle."],'Warden','npc_soldier');
+      await N(["*Terran's hands are shaking. Then he plants his feet, and the ground rises in a wall between the Wardens and you.*"]);
+      await romSay('terran',["No. I'm not coming back. I'm where I'm supposed to be."]);
+      await N(["*They leave. Terran sits down hard.*"]);
+      await romSay('terran',["I just said no to the Wardens. Me. …Did you see that?"],'flustered'); },
+    5: async love=>{ await N(["*Terran unrolls a huge map he's been drawing in secret. Every road you've walked together is on it, in careful ink.*"]);
+      await romSay('terran',["I mark every place we've been. Little stars.","That one's where you saved me. That one's where we first laughed at the same time.", love?"I think I've been drawing a map of falling for you.":"It's a map of the best year of my life."]); },
+    6: async love=>{ await N(["*A blow meant for you hits Terran's wall, and the wall cracks, and he holds it anyway, blood on his lip.*"]);
+      await romSay('terran',["I'm fine. I'm fine. You're okay? Good. That's all that matters.","I was useless in the classroom. I'm never being useless for you again."], love?'flustered':'smile'); },
+    8: async love=>{
+      if(love){ await N(["*A quiet canyon at night, full of glowing crystals he found just for this. You hold out the Moonbound Charm.*"]);
+        await romSay('terran',["*He pushes his glasses up. Twice. Three times.*","I had a whole plan. I was going to ask you. I mapped the route here. There's a crystal shaped like a heart, I was going to— you went first.","…Yes. Yes! Sorry. Yes. Obviously."],'flustered'); }
+      else { await N(["*Terran shows you his finished map. There's a little star in the middle labeled BEST FRIEND.*"]);
+        await romSay('terran',["Every map needs a true north. You're mine. …That sounded cooler in my head."]); } },
+    10: async love=>{
+      if(love){ await N(["*You hold out the Vow Ring. Terran drops his map, his glasses, and very nearly the ring.*"]);
+        await romSay('terran',["Sorry— yes— sorry— YES."],'flustered');
+        await N(["*The wedding is at the canyon of crystals. Kiyoha sings. The whole class comes, even the ones who laughed. Terran raises stone arches for the aisle and cries through every vow.*"]);
+        await romSay('terran',["I was too scared to say one word for you in the classroom.","Now I get to say these for the rest of my life."],'smile'); }
+      else { await N(["*Terran gives you a small carved stone with a star on it.*"]);
+        await romSay('terran',["It's from the canyon. Eighty thousand years old. It'll outlast both of us. So will this. Friends."]); } } },
+  duo: async ()=>{ const f=E(), d=Math.max(1,Math.floor(tickHp(f)*.14)); hitAnim('e'); await changeHp('e',f,-d); const h=P(); h.ward=(h.ward||0)+Math.floor(stats(h).hp*.25); bRefresh(); await bMsg(`Terran raises a stone wall as ${G.name} charges from behind it! ${mName(f)} takes ${d} damage and ${G.name} is warded.`,1500); },
 };
 if(typeof ROM_HOOK==='function') ROM_HOOK();
 
