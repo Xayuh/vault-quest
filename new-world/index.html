@@ -1900,6 +1900,8 @@ function openSound(){
     const r=c.querySelector('input'); r.oninput=()=>{ AUD.opt[key]=r.value/100; c.querySelector('#sv_'+key).textContent=r.value+'%'; audInit(); audApply(); audSave(); };
     r.onchange=()=>{ if(key==='sfx') sfx('coin'); }; sc.body.appendChild(c); };
   row('Music','music'); row('Sound effects','sfx');
+  { const c=el('div','card'); c.innerHTML=`<b>Redeem a code</b><div class="small" style="margin:4px 0 8px">Codes unlock skins from promotions and creators.</div><div class="row" style="gap:6px"><input id="rdmIn" placeholder="ENTER CODE" style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid #c9953e88;background:#0006;color:#f3dcae;font:800 14px system-ui;text-transform:uppercase;letter-spacing:1px"></div>`;
+    const go=el('div','btn','Redeem'); go.style.marginTop='8px'; go.onclick=async()=>{ await redeemCode(c.querySelector('#rdmIn').value); c.querySelector('#rdmIn').value=''; }; c.appendChild(go); sc.body.appendChild(c); }
   const m=el('div','btn',AUD.opt.mute?'Unmute all':'Mute all'); m.style.marginTop='10px';
   m.onclick=()=>{ AUD.opt.mute=AUD.opt.mute?0:1; m.textContent=AUD.opt.mute?'Unmute all':'Mute all'; audInit(); audApply(); audSave(); };
   sc.body.appendChild(m);
@@ -2180,7 +2182,7 @@ function pxForLook(look, rune, ar){
   if(o.walk && rune && RUNE_WALKS.has(look[1]+'_'+rune)) o.walk='p'+look[1]+'_'+rune;   // pixel rune skin, when its sheet exists
   return o;
 }
-function playerPx(){ const a=G.gear && G.gear.equip.armor; return pxForLook(G.look, G.rune, a?a.r:null); }
+function playerPx(){ const a=G.gear && G.gear.equip.armor; const o=pxForLook(G.look, G.rune, a?a.r:null); if(skinOn()&&SKINS[G.skin].walk) o.walk='sk_'+G.skin; return o; }
 
 // ---------- Hollowborn screen (your character: equipped gear) ----------
 // gear details with Equip / Unequip / Scrap; host = the screen element to float over, after = redraw callback
@@ -2527,10 +2529,22 @@ function runeStill(id){
 const LK_V=35; // bump when rune portraits change
 ['base',...RUNES.map(r=>r.id)].forEach(k=>SHEETS['lk_'+k]={ src:`art/lk_${k}.webp?v=${LK_V}`, c:5, r:2 });
 // put the tamer's current portrait (rune skin or base art) into a box
+// ===== SKINS: cosmetic characters unlocked by a code. A skin replaces your look everywhere; runes are off while one is worn.
+// Stats, lore and story still come from the race you picked. Codes are stored only as SHA-256 hashes.
+const SKINS={ founder:{ n:'Founder', c:'#e3b24a', sub:'White wolf spellblade', body:'skin_founder_body', pf:'skin_founder_pf', walk:true, h:'d575e90cf6364274923939b46aaa36458ac7d7ba5cfd03a2f389bdf171adc248' } };
+Object.keys(SKINS).forEach(k=>SHEETS['sk_'+k]={ src:`art/${SKINS[k].body}.webp?v=1`, c:1, r:1 });
+function skinOn(){ return !!(G&&G.skin&&SKINS[G.skin]&&G.skins&&G.skins[G.skin]); }
+function heroSp(){ return skinOn()?['sk_'+G.skin,0]:['lk_'+(G.rune||'base'),G.look[1]]; }
+function wearSkin(id){ if(id){ if(!G.skin) G.skinRune=G.rune; G.skin=id; G.rune=null; } else { if(G.skin){ G.skin=null; if(G.skinRune&&G.runes&&G.runes[G.skinRune]) G.rune=G.skinRune; G.skinRune=null; } } updateHud(); save(true); }
+async function redeemCode(raw){ const code=String(raw||'').trim().toUpperCase(); if(!code) return toast('Enter a code');
+  let hex=''; try{ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)); hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join(''); }catch(e){ return toast('Codes need a secure connection'); }
+  const id=Object.keys(SKINS).find(k=>SKINS[k].h===hex); if(!id) return toast('That code isn\'t valid');
+  if(!G.skins) G.skins={}; if(G.skins[id]) return toast(`You already have the ${SKINS[id].n} skin`);
+  G.skins[id]=1; wearSkin(id); sfx('coin'); toast(`${SKINS[id].n} skin unlocked and equipped!`); }
 function tamerPortrait(box, runeId){
   box.innerHTML='';
   const id = runeId===undefined ? G.rune : runeId;
-  const hd=sprDiv(['lk_'+(id||'base'), G.look[1]]);
+  const hd=sprDiv(typeof runeId==='string'&&runeId.startsWith('sk:')?['sk_'+runeId.slice(3),0]:runeId===undefined?heroSp():['lk_'+(id||'base'), G.look[1]]);
   const big=box.dataset.big; hd.style.cssText+=`;position:absolute;left:50%;bottom:${big?'-1%':'0'};height:${big?'114%':'100%'};aspect-ratio:1;transform:translateX(-50%);filter:drop-shadow(0 6px 10px #000a)`;
   if(big){ // ground shadow under the feet, and a soft dark silhouette cast behind the character
     const gr=el('div',''); gr.style.cssText='position:absolute;left:50%;bottom:0;width:42%;height:11%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,#000e,#0009 55%,#0000);pointer-events:none'; box.appendChild(gr);
@@ -2551,12 +2565,12 @@ function runeAttack(box, id){
 function openRuneShop(){
   if(!G.runes) G.runes={};
   const sc=screen('Rune Shop', ()=>save(true));
-  let sel = G.rune || RUNES[0].id, keep=0, curStage=null, flipTo=null;
+  let sel = skinOn()?'sk:'+G.skin:(G.rune || RUNES[0].id), keep=0, curStage=null, flipTo=null;
   const ORDER=['none'].concat(RUNES.map(r=>r.id));
   // pick a rune: redraw, keep the list in view, and play its attack straight away
   const pickRune=(id, reveal)=>{ sel=id; draw(); const st=curStage;
     if(reveal){ const r=sc.body.querySelector('.rs-scroll .card.row.sel'); if(r) r.scrollIntoView({block:'nearest',behavior:'smooth'}); }
-    if(id!=='none') setTimeout(()=>{ if(curStage===st) runeAttack(st,id); },220); };
+    if(id!=='none'&&!String(id).startsWith('sk:')) setTimeout(()=>{ if(curStage===st) runeAttack(st,id); },220); };
   flipTo=d=>{ const i=ORDER.indexOf(sel); pickRune(ORDER[(i+d+ORDER.length)%ORDER.length], true); };
   // the preview stays pinned at the top; only the rune list below it scrolls
   sc.body.style.cssText+=';display:flex;flex-direction:column;overflow:hidden;gap:8px';
@@ -2587,23 +2601,32 @@ function openRuneShop(){
     // list
     const list=el('div',''); list.style.cssText='display:flex;flex-direction:column;gap:6px';
     const row=(r)=>{
-      const owned = !r || G.runes[r.id], on = r ? G.rune===r.id : !G.rune;
+      const owned = !r || G.runes[r.id], on = !skinOn() && (r ? G.rune===r.id : !G.rune);
       const id = r ? r.id : 'none';
       const d=el('div','card row'+(sel===id?' sel':'')); d.style.cssText+=';padding:6px 8px;cursor:pointer'+(r?`;border-color:${r.c}88`:'');
       d.innerHTML = r ? `${runeIcon(r,44)}<div style="flex:1"><div style="font-weight:900;color:${r.c}">${r.n}</div><div class="small">${r.lw} · ${r.wt}</div></div>`
                       : `${ui2(14,44)}<div style="flex:1"><div style="font-weight:900">Default Look</div><div class="small">Your original outfit</div></div>`;
       let b;
       if(on) b=el('div','small gold','✔ Equipped');
-      else if(owned){ b=el('div','btn sm','Equip'); b.onclick=e=>{ e.stopPropagation(); G.rune = r?r.id:null; sel=id; toast(r?r.n+' equipped':'Default look equipped'); draw(); }; }
+      else if(owned){ b=el('div','btn sm','Equip'); b.onclick=e=>{ e.stopPropagation(); if(skinOn()) wearSkin(null); G.rune = r?r.id:null; sel=id; toast(r?r.n+' equipped':'Default look equipped'); draw(); }; }
       else { b=el('div','btn sm gold'+(G.gold<r.price?' dis':''),`${r.price.toLocaleString()} g`); b.onclick=async e=>{ e.stopPropagation(); sel=id; draw();
         const c=await choose(`Buy the ${r.n} for ${r.price.toLocaleString()} gold?`,['Buy & equip','Cancel']); if(c!==0) return;
-        if(G.gold<r.price) return toast('Not enough gold'); G.gold-=r.price; G.runes[r.id]=1; G.rune=r.id; updateHud(); save(true); toast(r.n+' unlocked!'); draw(); }; }
+        if(G.gold<r.price) return toast('Not enough gold'); G.gold-=r.price; G.runes[r.id]=1; if(skinOn()) wearSkin(null); G.rune=r.id; updateHud(); save(true); toast(r.n+' unlocked!'); draw(); }; }
       d.appendChild(b);
       d.onclick=()=>pickRune(id);
       return d;
     };
     list.appendChild(row(null)); RUNES.forEach(r=>list.appendChild(row(r)));
     box.appendChild(list);
+    // skins you own (from codes): a whole custom character; runes are off while one is worn
+    const mine=Object.keys(SKINS).filter(k=>G.skins&&G.skins[k]);
+    if(mine.length){ box.appendChild(el('div','tt-title','Skins')); box.appendChild(el('div','small','A custom character look. You keep your race\'s stats and story; runes are off while a skin is worn.')).style.margin='0 2px 6px';
+      const sl=el('div',''); sl.style.cssText='display:flex;flex-direction:column;gap:6px';
+      mine.forEach(k=>{ const S=SKINS[k], id='sk:'+k, on=G.skin===k; const d=el('div','card row'+(sel===id?' sel':'')); d.style.cssText+=`;padding:6px 8px;cursor:pointer;border-color:${S.c}88`;
+        d.innerHTML=`<div style="width:44px;height:44px;border-radius:10px;overflow:hidden;background:#0004;flex:none"><img src="art/${S.pf}.webp" style="width:100%;height:100%;object-fit:cover"></div><div style="flex:1"><div style="font-weight:900;color:${S.c}">${S.n} Skin</div><div class="small">${S.sub}</div></div>`;
+        const b=on?el('div','small gold','✔ Equipped'):el('div','btn sm','Equip'); if(!on) b.onclick=e=>{ e.stopPropagation(); wearSkin(k); sel=id; toast(S.n+' skin equipped'); draw(); };
+        d.appendChild(b); d.onclick=()=>pickRune(id); sl.appendChild(d); });
+      box.appendChild(sl); }
     // runestones: consumables that awaken Tamables
     box.appendChild(el('div','tt-title','Runestones'));
     box.appendChild(el('div','small','Use one on a Tamable of the same element once it reaches its evolution level, and it awakens into its next form.')).style.margin='0 2px 6px';
@@ -8581,7 +8604,7 @@ function setBSprite(side, m){ const d=$(spSel(side)); d.classList.remove('ally')
   if(m.person){ d.classList.remove('mir','hero'); d.classList.add('person'); d.style.cssText=`background:url(art/${m.person}.webp) center bottom/contain no-repeat`; return; }
   d.classList.remove('person');
   if(m.hero && B && B.wolf>0){ d.classList.remove('hero'); d.classList.remove('mir'); d.style.cssText=sprCss(['mon_whitewolf_back',0])+';filter:drop-shadow(0 0 10px #ffffffaa);scale:1.25;transform-origin:50% 100%'; return; }
-  if(m.hero){ d.style.cssText=sprCss(['lk_'+(G.rune||'base'), G.look[1]]); d.classList.remove('mir'); d.classList.add('hero'); return; }
+  if(m.hero){ d.style.cssText=sprCss(heroSp()); d.classList.remove('mir'); d.classList.add('hero'); return; }
   d.classList.remove('hero'); const mine=side==='p'||side==='c', back=mine&&BACKS[m.sp]; d.style.cssText=sprCss(back?BACKS[m.sp]:monSpr(m.sp))+`;scale:${bSize(m.sp)};transform-origin:50% 100%`; d.classList.toggle('mir', mine&&!back); }
 async function animEnter(side){ const d=$(spSel(side)); d.classList.remove('faint'); d.classList.add('enter'); await sleep(30); d.classList.remove('enter'); await sleep(260); }
 
@@ -14249,7 +14272,7 @@ function coopSide(m, mine){
   let spr, cls='';
   if(m.person){ spr={ person:m.person }; }
   else if(m.coop){ spr={ sp:['lk_'+(m.coop.rune||'base'),(m.coop.look||['R',0])[1]] }; cls='ally'; }
-  else if(m.hero){ spr={ sp:['lk_'+(G.rune||'base'),G.look[1]] }; cls='hero'; }
+  else if(m.hero){ spr={ sp:heroSp() }; cls='hero'; }
   else { const back=mine&&BACKS[m.sp]; spr={ sp:back?BACKS[m.sp]:monSpr(m.sp), mir:mine&&!back }; }
   return { n:mName(m), lvl:m.lvl, hp:Math.max(0,m.hp), max:s.hp, st:m.st||null, t:SPECIES[m.sp]?SPECIES[m.sp].t:'Neutral', role:m.role||null, spr, cls, me:!!m.coop };
 }
@@ -14755,7 +14778,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20261231234958';   // stamped with a new id on every release
+const BUILD='20270101030736';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
