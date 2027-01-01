@@ -888,9 +888,9 @@ const SPECIES = {
   mossgut:  { n:'Mossgut',   t:'Verdant', sp:['M',7], b:{hp:76,atk:64,def:62,spd:24}, cr:.4, xp:74, evo:[32,'mosstitan'],
               L:[[1,'tackle'],[1,'vinewhip'],[14,'leechsap'],[20,'rockslam'],[26,'thornstorm']] },
   mosstitan:{ n:'Moss Titan',t:'Verdant', sp:['M',17],b:{hp:110,atk:90,def:90,spd:36},cr:.08, xp:220, L:[[1,'tackle'],[36,'quake']] },
-  brutus:   { n:'Brutus',    t:'Earth',   sp:['M',8], b:{hp:80,atk:72,def:52,spd:26}, cr:.4, xp:74, evo:[32,'warchief'],
+  brutus:   { n:'Brutus',    t:'Earth',   sp:['mon_brutus',0], b:{hp:80,atk:72,def:52,spd:26}, cr:.4, xp:74, evo:[32,'warchief'],
               L:[[1,'tackle'],[1,'roar'],[14,'headbutt'],[20,'rockslam'],[28,'crushblow']] },
-  warchief: { n:'Warchief',  t:'Earth',   sp:['M',18],b:{hp:112,atk:100,def:76,spd:38},cr:.08,xp:220, L:[[1,'tackle'],[36,'quake']] },
+  warchief: { n:'Warchief',  t:'Earth',   sp:['mon_warchief',0],b:{hp:112,atk:100,def:76,spd:38},cr:.08,xp:220, L:[[1,'tackle'],[36,'quake']] },
   oculus:   { n:'Oculus',    t:'Shadow',  sp:['M2',17],b:{hp:58,atk:70,def:58,spd:58},cr:.35, xp:84,
               L:[[1,'hex'],[1,'sleepspore'],[20,'nightmare'],[28,'moonbeam']] },
   goldem:   { n:'Aurumite',    t:'Earth',   sp:['M2',12],b:{hp:70,atk:72,def:90,spd:24},cr:.25, xp:100,
@@ -1495,7 +1495,7 @@ const IMG = {};
 // images that fail to load (spotty mobile data) retry a few times instead of staying broken until a reload
 function retryImg(i, src){ i.onerror=()=>{ i._t=(i._t||0)+1; if(i._t<=6) setTimeout(()=>{ i.src=src+(src.includes('?')?'&':'?')+'r='+i._t; }, 600*i._t); }; i.src=src; return i; }
 function loadImg(src){ if(IMG[src]) return IMG[src]; const i=retryImg(new Image(), src); IMG[src]=i; return i; }
-['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf','mon_whitewolf_back','mon_gobbo','mon_shiv','mon_gobwarlord'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
+['mon_brinecoil','mon_vorgath','mon_hornfiend','mon_dragon','mon_stonehide','mon_halvard','mon_whitewolf','mon_whitewolf_back','mon_gobbo','mon_shiv','mon_gobwarlord','mon_brutus','mon_warchief'].forEach(k=>SHEETS[k]={ src:`art/${k}.webp`, c:1, r:1 });
 Object.values(SHEETS).forEach(s=>loadImg(s.src));
 
 // CSS background for a sheet cell, fit to element box
@@ -14787,7 +14787,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101154120';   // stamped with a new id on every release
+const BUILD='20270101155151';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
