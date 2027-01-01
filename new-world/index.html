@@ -2667,6 +2667,7 @@ Object.assign(MOVES, {
   wpn4:      { n:'Masterwork Strike',t:'Neutral', p:85, a:100, fx:'crit',   pp:15, wpn:1 },
   r_ember:   { n:'Solbrand Cleave', t:'Ember',    p:90, a:95,  fx:'flame',  pp:12, wpn:1, eff:{st:'burn',ch:15} },
   r_frost:   { n:'Rimefang Arc',    t:'Frost',    p:90, a:95,  fx:'crystal',pp:12, wpn:1, eff:{st:'slow',ch:15} },
+  sk_founder:{ n:'Thunder Wolf',    t:'Storm',    p:90, a:95,  fx:'bolt',   pp:12, wpn:1, eff:{st:'stun',ch:15} },   // Founder skin signature
   r_storm:   { n:'Thundercall',     t:'Storm',    p:90, a:95,  fx:'bolt',   pp:12, wpn:1, eff:{st:'stun',ch:15} },
   r_shadow:  { n:'Nightreaver Reap',t:'Shadow',   p:90, a:95,  fx:'voidslash',pp:12, wpn:1 },
   r_verdant: { n:'Thornheart Volley',t:'Verdant', p:90, a:95,  fx:'hex',    pp:12, wpn:1 },
@@ -2682,6 +2683,7 @@ const hasSkill = k => !!(G && G.skills && G.skills[k]);
 function heroWeaponMove(){
   let mv='strike';
   const w=G.gear && G.gear.equip && G.gear.equip.weapon;
+  if(typeof skinOn==='function'&&skinOn()&&MOVES['sk_'+G.skin]) return 'sk_'+G.skin;   // a skin's signature attack takes the weapon slot
   if(G.rune && MOVES['r_'+G.rune]) mv='r_'+G.rune; else if(w) mv='wpn'+Math.min(4,1+(w.r||0));
   const t=typeof bestTech==='function' && bestTech();
   if(t && MOVES[t].p>MOVES[mv].p) mv=t;
@@ -3951,6 +3953,7 @@ const cs = k => (typeof tb==='function'?tb(k):0) + gearEx(k);
 
 // ---------- weapon element & spells ----------
 function heroElem(){
+  if(typeof skinOn==='function'&&skinOn()&&MOVES['sk_'+G.skin]) return MOVES['sk_'+G.skin].t;
   if(G.rune && MOVES['r_'+G.rune]) return MOVES['r_'+G.rune].t;
   const w=G.gear && G.gear.equip && G.gear.equip.weapon;
   return (w && w.el) || 'Neutral';
@@ -14784,7 +14787,7 @@ function openMailbox(tab){
   if(NW.state==='on') nwRefresh();
 }
 
-const BUILD='20270101064036';   // stamped with a new id on every release
+const BUILD='20270101152614';   // stamped with a new id on every release
 async function checkUpdate(){ try{ const r=await fetch('index.html?b='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const BUILD='([^']+)'/);
   if(m && m[1]!==BUILD && !$('#upd')){ const d=el('div','',`✦ Update ready · <b>tap to reload</b>`); d.id='upd'; d.onclick=()=>{ try{ if(G) save(true); }catch(e){} location.reload(); }; document.body.appendChild(d); } }catch(e){} }
 setTimeout(checkUpdate,4000); setInterval(checkUpdate,5*60*1000);
